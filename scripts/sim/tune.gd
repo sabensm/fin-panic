@@ -140,6 +140,68 @@ const HAZARDS := [
 	[2000.0, 4, 2, 2, 3, 3],
 ]
 
+# --- Water set pieces (Mike, round 3: "boats going across, nets and buoys force you to take a certain path, currents
+# and whirlpools") -----------------------------------------------------------------------------------------------
+# Boats: a speedboat crosses the lane. It honks first (a lane lights up across the water), then roars across.
+const BOAT_SEE := 15.0  ## m ahead of you when the horn sounds
+const BOAT_TELL := 0.8  ## s of horn before it sets off
+const BOAT_SPEED := 17.0  ## m/s across
+const BOAT_START_X := 19.0  ## starts this far out to the side
+const BOAT_LEN := 4.6  ## along its travel (sideways)
+const BOAT_HALF_W := 1.0  ## half its beam (along the swim)
+const BOAT_HIT_STAMINA := 0.15
+const BOAT_SHOVE := 4.0  ## m a hit throws you along with it
+const WAKE_HALF := 2.2  ## m either side of the boat's row
+const WAKE_LIFE := 1.8  ## s a wake keeps pushing after the boat passes
+const WAKE_PUSH := 7.0  ## m/s sideways, fading over its life (you and the shark)
+
+# Buoy lines: a rope of buoys across the lane with gaps. The rope stops you; sharks dive under.
+const ROPE_GAP := 3.4  ## m wide gap
+const ROPE_STUCK_CLOSE := 2.2  ## m/s the shark closes while you're pressed against a rope or caught in a net
+const CHANNEL_HALF := 2.6  ## half-width of a buoy channel
+const CHANNEL_LEN := [14.0, 20.0]
+
+# Nets: a floating fishing net. Swim in and you're caught until you dash free or wriggle out; sharks get caught too.
+const NET_SIZE := Vector2(5.0, 3.2)  ## width, depth
+const NET_HOLD := 1.4  ## s before you wriggle out on your own
+const NET_MULT := 0.2  ## speed while caught
+const NET_SHARK_HOLD := 2.2  ## s a shark thrashes in a net
+
+# Whirlpools pull you toward the middle and swirl you round; the middle spins you out. Dash to pull free.
+const WHIRL_RADIUS := [4.2, 5.4]
+const WHIRL_PULL := 4.0  ## m/s toward the middle at the edge, more inside
+const WHIRL_SWIRL := 5.0  ## m/s around
+const WHIRL_CORE := 1.1  ## m: the spin-out
+const WHIRL_STAMINA := 0.12
+const WHIRL_SPIN := 1.1  ## s spinning (stunned)
+
+# Rip currents: a band across the water that sweeps you sideways.
+const RIP_PUSH := 5.0  ## m/s sideways
+const RIP_LEN := [7.0, 11.0]  ## m deep
+
+## Set pieces per gap by distance: [from, boats, buoy lines, whirlpools, rips]. Later stretches mix them.
+## A buoy-line piece is one of: a line with one gap, two lines with gaps on opposite sides, a channel, a line whose
+## second gap hides a net (nets come with buoy lines from 300 m).
+const SET_PIECES := [
+	[0.0, 1, 0, 0, 0],
+	[110.0, 1, 1, 0, 0],
+	[300.0, 1, 1, 1, 0],
+	[550.0, 1, 1, 1, 1],
+	[900.0, 2, 2, 1, 1],
+	[1500.0, 2, 2, 2, 2],
+]
+const SET_PIECES_FROM := 25.0  ## m: nothing in the way just off the beach
+const NETS_FROM := 300.0
+const CHANNEL_FROM := 550.0
+
+
+static func set_pieces_at(y: float) -> Array:
+	var row: Array = SET_PIECES[0]
+	for r: Array in SET_PIECES:
+		if y >= float(r[0]):
+			row = r
+	return row
+
 
 static func gap_at(y: float) -> float:
 	return lerpf(GAP_START, GAP_END, clampf(y / GAP_END_AT, 0.0, 1.0))

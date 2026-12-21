@@ -35,6 +35,7 @@ var _pause_btn: Button
 var _banner_t := 0.0
 var _center_t := 0.0
 var _hint_t := 0.0
+var _tips_seen := {}  ## water dangers already explained this session
 var _pops: Array[Dictionary] = []
 var _over_dist: Label
 var _over_head: Label
@@ -319,6 +320,33 @@ func on_event(e: Dictionary) -> void:
 			center("WAVE RIDER!", 1.6, Color("2fc97e"))
 		&"swamped":
 			center("SWAMPED!", 1.2, Color("90e0ef"))
+		&"boat_horn":
+			_first_tip(&"boat", "Boat! Swim behind it, or dash past first!")
+		&"boat_hit":
+			center("WHAM!", 1.0, Color("ff8c42"))
+		&"boat_shark":
+			pop("BOAT BONK!", Vector2(e.x, e.y), Color("2fc97e"))
+		&"rope_bump":
+			_first_tip(&"rope", "Buoy line! Swim through a gap!")
+		&"net_caught":
+			pop("NET!", Vector2(e.x, e.y), Color("d4a373"))
+			_first_tip(&"net", "Caught! Dash to tear free!")
+		&"net_free":
+			pop("Free!", Vector2(e.x, e.y), Color("2fc97e"))
+		&"shark_netted":
+			pop("Shark in the net!", Vector2(e.x, e.y), Color("2fc97e"))
+		&"spin_out":
+			center("WHIRLPOOL!", 1.0, Color("90e0ef"))
+		&"shark_spun":
+			pop("Dizzy shark!", Vector2(e.x, e.y), Color("2fc97e"))
+
+
+## A short how-to the first time each new water danger shows up in a run.
+func _first_tip(key: StringName, text: String) -> void:
+	if _tips_seen.has(key):
+		return
+	_tips_seen[key] = true
+	hint(text, 2.6)
 
 
 # --- Frame -----------------------------------------------------------------------------------------------------
@@ -358,6 +386,7 @@ func _draw() -> void:
 		_draw_stamina(font)
 		_draw_island_marker(font)
 		_draw_shark_marker()
+		_draw_boat_markers()
 	for p in _pops:
 		var sp := view.screen_of(Vector2(p.at), 1.0) + Vector2(0, -60.0 - float(p.t) * 70.0)
 		var a := clampf(1.3 - float(p.t), 0.0, 1.0)
@@ -437,6 +466,27 @@ func _draw_shark_marker() -> void:
 	draw_colored_polygon(PackedVector2Array([tip, at + dir * 36.0 + side, at + dir * 36.0 - side]), c)
 
 
+## A boat on its way but off the side of the screen: an orange "!" bubble at that edge, at the row it'll cross.
+func _draw_boat_markers() -> void:
+	for it in sim.items:
+		if it.kind != &"boat" or not it.state in [&"tell", &"go"]:
+			continue
+		var p := Vector2(it.x, it.y)
+		var row := view.screen_of(Vector2(0.0, it.y))
+		if row.y < _top + 180.0 or row.y > size.y:
+			continue
+		var sp := view.screen_of(p)
+		if sp.x > 40.0 and sp.x < size.x - 40.0:
+			continue
+		var dir := float(it.dir)
+		var at := Vector2(56.0 if dir > 0.0 else size.x - 56.0, row.y)
+		var k := 0.4 + 0.6 * clampf(float(it.st) / maxf(float(it.wait), 0.01), 0.0, 1.0) if it.state == &"tell" else 1.0
+		var c := Color("ff8c1a") if fmod(Time.get_ticks_msec() / 1000.0, 0.24) < 0.12 or k < 0.9 else Color("ff3b30")
+		_draw_bang_c(at, k, c)
+		var tip := at + Vector2(dir * 58.0, 0)
+		draw_colored_polygon(PackedVector2Array([tip, at + Vector2(dir * 38.0, -14), at + Vector2(dir * 38.0, 14)]), c)
+
+
 ## The next island is usually past the top of the screen: a sand bubble on the top edge says which way and how far.
 func _draw_island_marker(font: Font) -> void:
 	if sim.mode != RunSim.Mode.SWIM:
@@ -468,10 +518,14 @@ func _draw_island_marker(font: Font) -> void:
 
 ## A red "!" bubble over a shark that's winding up its move; it pops in and beats faster toward the strike.
 func _draw_bang(at: Vector2, k: float) -> void:
+	_draw_bang_c(at, k, Color("ff3b30"))
+
+
+func _draw_bang_c(at: Vector2, k: float, c: Color) -> void:
 	var pop := minf(1.0, k * 4.0)
 	var r := (26.0 + 6.0 * sin(Time.get_ticks_msec() / lerpf(70.0, 35.0, k))) * pop
 	draw_circle(at, r + 6.0, INK)
-	draw_circle(at, r, Color("ff3b30"))
+	draw_circle(at, r, c)
 	var font := Slip3Ui.font(900)
 	var fs := int(40.0 * pop)
 	if fs > 4:

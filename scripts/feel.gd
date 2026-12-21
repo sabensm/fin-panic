@@ -22,6 +22,8 @@ static func register_all() -> void:
 	Sound.register(&"whoosh", _sweep_noise(0.5, 300.0, 1600.0, 0.45))
 	Sound.register(&"rumble", _noise(1.4, 260.0, 0.6, 1.5))
 	Sound.register(&"tick", _notes([[1047.0, 0.03]], 0.2, &"sine"))
+	Sound.register(&"horn", _notes([[392.0, 0.16], [0.0, 0.05], [392.0, 0.28]], 0.35, &"square"))
+	Sound.register(&"motor", _sweep_noise(0.9, 180.0, 700.0, 0.35))
 
 
 static func on_event(e: Dictionary) -> void:
@@ -73,6 +75,30 @@ static func on_event(e: Dictionary) -> void:
 		&"swamped":
 			Sound.play(&"splash", 0.0, 0.7)
 			Haptics.tap("heavy")
+		&"boat_horn":
+			Sound.play(&"horn", -5.0)
+			Haptics.tap("light")
+		&"boat_go":
+			Sound.play(&"motor", -7.0)
+		&"boat_hit":
+			Sound.play(&"bonk", 0.0, 0.8)
+			Sound.play(&"splash", -2.0)
+			Haptics.tap("heavy")
+		&"boat_shark", &"shark_spun", &"shark_netted":
+			Sound.play(&"bonk", -4.0, 1.3)
+			Haptics.tap("medium")
+		&"rope_bump":
+			Sound.play(&"bonk", -8.0, 1.6)
+			Haptics.tap("light")
+		&"net_caught":
+			Sound.play(&"bonk", -5.0, 0.7)
+			Haptics.tap("rigid")
+		&"net_free":
+			Sound.play(&"pop", -4.0, 0.8)
+			Haptics.tap("medium")
+		&"spin_out":
+			Sound.play(&"whoosh", -3.0, 1.6)
+			Haptics.buzz(60, 0.5)
 
 
 static func _wav(samples: PackedFloat32Array) -> AudioStreamWAV:

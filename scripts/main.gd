@@ -68,6 +68,19 @@ func _new_run(title: bool) -> void:
 	if Slip3.flag("--meg"):
 		sim.meg_next = 60.0
 		sim.meg_chance = 1.0
+	# Debug: -- --far=600 swims a shark-free autopilot that far before the run shows (to look at later water).
+	if Slip3.arg("--far") != "":
+		var far := float(Slip3.arg("--far"))
+		var keep := sim.no_sharks
+		sim.no_sharks = true
+		var fb := SwimBot.new(3, true, 1.0)
+		var guard := 0
+		while sim.dist < far and guard < 60 * 600:
+			sim.step(1.0 / 60.0, fb.input(sim, 1.0 / 60.0))
+			sim.events.clear()
+			guard += 1
+		sim.no_sharks = keep
+		title = false
 	view.title_mode = title
 	view.set_sim(sim)
 	hud.reset(sim, view, title)

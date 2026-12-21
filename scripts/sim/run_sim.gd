@@ -27,6 +27,12 @@ var safe_t := 0.0  ## after an inner tube pops: a moment nobody can bite
 var has_tube := false
 var tangled := false
 var on_current := 0.0  ## push this frame (for the view)
+var net_t := 0.0  ## caught in a net: time left before you wriggle out (a dash tears free at once)
+var net_id := -1
+var pressed := false  ## pressed against a buoy line this frame (the shark closes in)
+var kick := Vector2.ZERO  ## a shove that fades: a boat hit, a whirlpool spin-out
+var spin_t := 0.0  ## spinning out of a whirlpool (for the view)
+var water_push := Vector2.ZERO  ## rips, wakes and whirlpools on you this frame (for the view)
 
 var islands: Array[Dictionary] = []
 var rest_island: Dictionary = {}
@@ -122,9 +128,16 @@ func _step_swim(dt: float, input: Dictionary) -> void:
 	surf_t = maxf(0.0, surf_t - dt)
 	ride_t = maxf(0.0, ride_t - dt)
 	safe_t = maxf(0.0, safe_t - dt)
+	spin_t = maxf(0.0, spin_t - dt)
+	if net_t > 0.0:
+		net_t -= dt
+		if net_t <= 0.0:
+			_free_net()
 	if input.get("dash", false) and can_dash():
 		stamina = maxf(0.0, stamina - Tune.DASH_COST)
 		dash_t = Tune.DASH_TIME
+		if net_t > 0.0:
+			_free_net()
 		if not shark.is_empty():
 			shark.stalk = minf(9.0, float(shark.stalk) + Tune.DASH_GAIN)
 		_emit(&"dash", {"x": pos.x, "y": pos.y})
@@ -154,14 +167,21 @@ func _step_swim(dt: float, input: Dictionary) -> void:
 		mult *= Tune.SEAWEED_MULT
 	if stun_t > 0.0:
 		mult *= Tune.STUN_MULT
+	if net_t > 0.0:
+		mult *= Tune.NET_MULT
 	on_current = _current_push(pos) if surf_t <= 0.0 else 0.0
 	var vy := Tune.SWIM_SPEED * mult + on_current
-	var side_cap := Tune.SIDE_SPEED * (0.5 if stun_t > 0.0 else 1.0) * (0.6 if tangled else 1.0)
+	var side_cap := Tune.SIDE_SPEED * (0.5 if stun_t > 0.0 else 1.0) * (0.6 if tangled else 1.0) * (0.15 if net_t > 0.0 else 1.0)
 	var want := clampf((target_x - pos.x) * Tune.SIDE_FOLLOW, -side_cap, side_cap)
 	var vx := move_toward(vel.x, want, 60.0 * dt)
 	vel = Vector2(vx, vy)
-	pos += vel * dt
+	water_push = _water_push(pos, true) if surf_t <= 0.0 and ride_t <= 0.0 and net_t <= 0.0 else Vector2.ZERO
+	kick = kick.move_toward(Vector2.ZERO, 14.0 * dt)
+	var old := pos
+	pos += (vel + water_push + kick) * dt
 	pos.x = clampf(pos.x, -Tune.LANE_HALF, Tune.LANE_HALF)
+	_ropes(old)
+	_nets_and_whirls()
 	if pos.y > dist:
 		dist = pos.y
 	if best > 0.0 and not passed_best and dist > best:
@@ -259,6 +279,8 @@ func _step_sharks(dt: float) -> void:
 		s.st = float(s.st) + dt
 		s.flash = maxf(0.0, float(s.flash) - dt)
 		var m := Tune.shark_mult(pos.y) * (Tune.SEAWEED_MULT if _in_seaweed(s.pos) else 1.0)
+		if _shark_water(s, dt):
+			continue
 		_step_shark(s, dt, m)
 		if s == shark and mode == Mode.SWIM:
 			_check_bite(s)
@@ -274,6 +296,8 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 			close = -2.0
 		if _ink_t > 0.0:
 			close = 0.0
+		elif pressed or net_t > 0.0:
+			close += Tune.ROPE_STUCK_CLOSE
 		s.stalk = clampf(float(s.stalk) - close * dt, 0.0, 9.0)
 	if s.state in [&"gw_tell", &"gw_lunge", &"hh_pause", &"hh_leg", &"tg_face", &"tg_charge", &"bl_charge", &"bl_tell"]:
 		s.closest = minf(float(s.get("closest", 99.0)), _mouth(s).distance_to(me))
@@ -636,6 +660,10 @@ func _current_push(p: Vector2) -> float:
 func _step_items(dt: float) -> void:
 	for it in items.duplicate():
 		match it.kind:
+			&"boat":
+				_step_boat(it, dt)
+			&"whirl":
+				it.cool = maxf(0.0, float(it.cool) - dt)
 			&"junk":
 				if it.flying:
 					var v := Vector2(it.vx, it.vy)
@@ -695,6 +723,217 @@ func _pickup(it: Dictionary) -> void:
 	if it.kind in [&"coconut", &"surfboard"] and not shark.is_empty():
 		shark.stalk = minf(9.0, float(shark.stalk) + 1.0)
 	_emit(&"pickup", {"item": it.kind, "id": it.id, "x": it.x, "y": it.y})
+
+
+# --- Water set pieces: boats, buoy lines, nets, whirlpools, rips ---------------------------------------------
+
+## Sideways and swirling pushes at a point: rip currents, boat wakes and (for you) whirlpools.
+func _water_push(p: Vector2, me: bool) -> Vector2:
+	var f := Vector2.ZERO
+	for it in items:
+		match it.kind:
+			&"rip":
+				if me and p.y > float(it.y) and p.y < float(it.y) + float(it.len):
+					f.x += Tune.RIP_PUSH * float(it.dir)
+			&"boat":
+				f.x += _wake(it, p)
+			&"whirl":
+				if not me or float(it.cool) > 0.0:
+					continue
+				var d := Vector2(it.x, it.y) - p
+				var r := d.length()
+				var big := float(it.r)
+				if r < big and r > 0.01:
+					var k := 1.0 - r / big
+					var n := d / r
+					var g := n * Tune.WHIRL_PULL * (0.45 + k) + Vector2(-n.y, n.x) * float(it.spin) * Tune.WHIRL_SWIRL * (0.35 + k * 0.65)
+					f += g * (0.3 if dash_t > 0.0 else 1.0)
+	return f
+
+
+## A boat's wake pushes sideways along its row for a moment after the boat goes by.
+func _wake(it: Dictionary, p: Vector2) -> float:
+	if not it.state in [&"go", &"gone"]:
+		return 0.0
+	var dy := absf(p.y - float(it.y))
+	if dy > Tune.WAKE_HALF:
+		return 0.0
+	var dir := float(it.dir)
+	var behind := (float(it.x) - p.x) * dir - Tune.BOAT_LEN * 0.5
+	if behind < 0.0:
+		return 0.0
+	var age := behind / Tune.BOAT_SPEED
+	if age > Tune.WAKE_LIFE:
+		return 0.0
+	return dir * Tune.WAKE_PUSH * (1.0 - age / Tune.WAKE_LIFE) * (1.0 - 0.5 * dy / Tune.WAKE_HALF)
+
+
+func _gap_of(it: Dictionary, x: float) -> Array:
+	for g: Array in it.gaps:
+		if absf(x - float(g[0])) < float(g[1]) - 0.35:
+			return g
+	return []
+
+
+## Buoy lines stop you; you get through only at a gap. Channel walls (ropes along the swim) stop you sideways.
+func _ropes(old: Vector2) -> void:
+	pressed = false
+	var rr := Tune.SWIMMER_RADIUS + 0.1
+	for it in items:
+		if it.kind == &"rope":
+			var y := float(it.y)
+			var front := y - rr
+			if old.y <= front + 0.02 and pos.y > front:
+				if _gap_of(it, pos.x).is_empty() and _gap_of(it, old.x).is_empty():
+					pos.y = front
+					pressed = true
+					if not it.get("bumped", false):
+						it.bumped = true
+						_emit(&"rope_bump", {"x": pos.x, "y": pos.y})
+			# Inside a gap: the rope's ends hold you in it until you're through.
+			if absf(pos.y - y) < rr:
+				var g := _gap_of(it, old.x)
+				if not g.is_empty():
+					pos.x = clampf(pos.x, float(g[0]) - float(g[1]) + rr, float(g[0]) + float(g[1]) - rr)
+		elif it.kind == &"wall":
+			var x := float(it.x)
+			if pos.y > float(it.y) - 0.3 and pos.y < float(it.y) + float(it.len) + 0.3:
+				var side := signf(old.x - x)
+				if side == 0.0:
+					side = 1.0
+				if (pos.x - x) * side < rr:
+					pos.x = x + side * rr
+
+
+func _nets_and_whirls() -> void:
+	for it in items:
+		match it.kind:
+			&"net":
+				if net_t <= 0.0 and not it.torn and surf_t <= 0.0 and ride_t <= 0.0 and _in_net(it, pos):
+					net_t = Tune.NET_HOLD
+					net_id = it.id
+					vel = Vector2.ZERO
+					kick = Vector2.ZERO
+					_emit(&"net_caught", {"x": pos.x, "y": pos.y})
+			&"whirl":
+				var c := Vector2(it.x, it.y)
+				if float(it.cool) <= 0.0 and pos.distance_to(c) < Tune.WHIRL_CORE and surf_t <= 0.0 and ride_t <= 0.0:
+					it.cool = 2.2
+					stun_t = Tune.WHIRL_SPIN
+					spin_t = Tune.WHIRL_SPIN
+					stamina = maxf(0.0, stamina - Tune.WHIRL_STAMINA)
+					var out := Vector2(signf(pos.x - c.x + 0.01) * 0.6, 1.0).normalized()
+					kick = out * 11.0
+					_emit(&"spin_out", {"x": pos.x, "y": pos.y})
+
+
+func _in_net(it: Dictionary, p: Vector2) -> bool:
+	return absf(p.x - float(it.x)) < float(it.w) * 0.5 and absf(p.y - float(it.y)) < float(it.h) * 0.5
+
+
+func _free_net() -> void:
+	net_t = 0.0
+	var it := _item(net_id)
+	if not it.is_empty():
+		it.torn = true
+	net_id = -1
+	_emit(&"net_free", {"x": pos.x, "y": pos.y})
+
+
+## Boats ram sharks aside, wakes shove them, nets hold them, whirlpools spin them out. Returns true while the shark
+## is held (it doesn't hunt that frame).
+func _shark_water(s: Dictionary, dt: float) -> bool:
+	if s.state in [&"gulp", &"sulk", &"leave"]:
+		return false
+	var p: Vector2 = s.pos
+	s.whirl_cool = maxf(0.0, float(s.get("whirl_cool", 0.0)) - dt)
+	if float(s.get("net_t", 0.0)) > 0.0:
+		s.net_t = float(s.net_t) - dt
+		s.wiggle = 1.0
+		s.speed = 0.0
+		s.warn = 0.0
+		if s.net_t <= 0.0:
+			var n := _item(int(s.get("net_id", -1)))
+			if not n.is_empty():
+				n.torn = true
+			s.stalk = 9.0
+			_go(s, &"recover")
+		return true
+	if s.state == &"rise":
+		return false
+	var push := 0.0
+	for it in items:
+		match it.kind:
+			&"boat":
+				push += _wake(it, p)
+				if it.state == &"go" and int(s.get("boat_hit", -1)) != int(it.id) and absf(p.x - float(it.x)) < Tune.BOAT_LEN * 0.5 + 0.9 and absf(p.y - float(it.y)) < Tune.BOAT_HALF_W + 0.9:
+					s.boat_hit = it.id
+					s.pos = p + Vector2(float(it.dir) * 3.5, -1.0)
+					s.stalk = 9.0
+					s.bulge = 0.0
+					s.fin = 1.0
+					s.flash = 0.6
+					_go(s, &"recover")
+					_emit(&"boat_shark", {"x": p.x, "y": p.y})
+					return false
+			&"net":
+				if not it.torn and _in_net(it, p):
+					s.net_t = Tune.NET_SHARK_HOLD
+					s.net_id = it.id
+					s.bulge = 0.0
+					s.fin = 1.0
+					_emit(&"shark_netted", {"x": p.x, "y": p.y})
+					return true
+			&"whirl":
+				if float(s.whirl_cool) <= 0.0 and p.distance_to(Vector2(it.x, it.y)) < Tune.WHIRL_CORE + 0.6:
+					s.whirl_cool = 3.0
+					s.spin = 1.0
+					s.stalk = 9.0
+					s.bulge = 0.0
+					s.fin = 1.0
+					_go(s, &"recover")
+					_emit(&"shark_spun", {"x": p.x, "y": p.y})
+	if push != 0.0:
+		s.pos = Vector2(s.pos) + Vector2(push * 0.8 * dt, 0.0)
+	s.spin = maxf(0.0, float(s.get("spin", 0.0)) - dt)
+	return false
+
+
+func _step_boat(it: Dictionary, dt: float) -> void:
+	it.st = float(it.st) + dt
+	match it.state:
+		&"idle":
+			if mode == Mode.SWIM and pos.y >= float(it.y) - Tune.BOAT_SEE and pos.y < float(it.y):
+				# Time the run so the bow crosses your line about when you'd get there: steer toward where it comes
+				# from to slip behind it, or dash to beat it across.
+				var fwd := maxf(vel.y, Tune.SWIM_SPEED * 0.8)
+				var arrive := (float(it.y) - pos.y) / fwd
+				var to_me := (pos.x - float(it.x)) * float(it.dir) / Tune.BOAT_SPEED
+				it.wait = clampf(arrive - to_me + rng.randf_range(-0.25, 0.2), Tune.BOAT_TELL, Tune.BOAT_TELL + 2.0)
+				it.state = &"tell"
+				it.st = 0.0
+				_emit(&"boat_horn", {"id": it.id, "dir": it.dir, "x": it.x, "y": it.y})
+		&"tell":
+			if it.st >= float(it.wait):
+				it.state = &"go"
+				it.st = 0.0
+				_emit(&"boat_go", {"id": it.id})
+		&"go":
+			it.x = float(it.x) + float(it.dir) * Tune.BOAT_SPEED * dt
+			if mode == Mode.SWIM and not it.hit and absf(pos.x - float(it.x)) < Tune.BOAT_LEN * 0.5 + Tune.SWIMMER_RADIUS \
+					and absf(pos.y - float(it.y)) < Tune.BOAT_HALF_W + Tune.SWIMMER_RADIUS:
+				it.hit = true
+				if has_tube:
+					has_tube = false
+					safe_t = 0.8
+					_emit(&"tube_pop", {"x": pos.x, "y": pos.y})
+				else:
+					stun_t = Tune.STUN_TIME * 1.4
+					stamina = maxf(0.0, stamina - Tune.BOAT_HIT_STAMINA)
+					_emit(&"boat_hit", {"x": pos.x, "y": pos.y})
+				kick = Vector2(float(it.dir) * Tune.BOAT_SHOVE * 3.0, -1.5)
+			if (float(it.x) * float(it.dir)) > Tune.BOAT_START_X + Tune.BOAT_SPEED * Tune.WAKE_LIFE:
+				it.state = &"gone"
 
 
 func ink_active() -> bool:
@@ -785,6 +1024,7 @@ func _fill_gap(y0: float, y1: float, isl: Vector2, isl_r: float) -> void:
 		return
 	var row := Tune.hazards_at(y0)
 	var placed: Array[Vector2] = []
+	_set_pieces(y0, y1, isl, isl_r, placed)
 	var free_spot := func(min_d: float) -> Vector2:
 		for _i in 12:
 			var p := Vector2(rng.randf_range(-Tune.LANE_HALF + 1.5, Tune.LANE_HALF - 1.5), rng.randf_range(y0, y1))
@@ -832,6 +1072,147 @@ func _fill_gap(y0: float, y1: float, isl: Vector2, isl_r: float) -> void:
 			continue
 		items.append({"id": _id(), "kind": &"junk", "x": p.x, "y": p.y, "r": Tune.BL_JUNK_RADIUS, "flying": false,
 			"vx": 0.0, "vy": 0.0, "wobble": 0.0, "travel": 0.0, "log": rng.randf() < 0.5, "hit": false})
+
+
+## The gap's set pieces, placed first so the loose items keep clear of them. Each takes a band of the swim.
+func _set_pieces(y0: float, y1: float, isl: Vector2, isl_r: float, placed: Array[Vector2]) -> void:
+	var row := Tune.set_pieces_at(y0)
+	var bands: Array[Vector2] = []
+	y0 = maxf(y0, Tune.SET_PIECES_FROM)
+	var take := func(depth: float) -> float:
+		for _i in 14:
+			var y := rng.randf_range(y0 + 3.0, y1 - depth - 4.0)
+			if y1 - depth - 4.0 <= y0 + 3.0:
+				return INF
+			if y + depth > isl.y - isl_r - 6.0 and y < isl.y + isl_r:
+				continue
+			var ok := true
+			for b in bands:
+				if y < b.y + 5.0 and y + depth > b.x - 5.0:
+					ok = false
+			if ok:
+				bands.append(Vector2(y, y + depth))
+				return y
+		return INF
+	var kinds: Array[String] = []
+	for _i in int(row[2]):
+		kinds.append("rope")
+	for _i in int(row[1]):
+		kinds.append("boat")
+	for _i in int(row[3]):
+		kinds.append("whirl")
+	for _i in int(row[4]):
+		kinds.append("rip")
+	for k in kinds:
+		match k:
+			"boat":
+				var y: float = take.call(4.0)
+				if y != INF:
+					_add_boat(y + 2.0)
+			"rope":
+				_rope_piece(y0, take, placed)
+			"whirl":
+				var r := rng.randf_range(Tune.WHIRL_RADIUS[0], Tune.WHIRL_RADIUS[1])
+				var y: float = take.call(r * 2.0 + 2.0)
+				if y == INF:
+					continue
+				var c := Vector2(rng.randf_range(-Tune.LANE_HALF + r * 0.6, Tune.LANE_HALF - r * 0.6), y + r + 1.0)
+				items.append({"id": _id(), "kind": &"whirl", "x": c.x, "y": c.y, "r": r, "cool": 0.0,
+					"spin": 1.0 if rng.randf() < 0.5 else -1.0})
+				for i in 8:
+					placed.append(c + Vector2.from_angle(i * TAU / 8.0) * r * 0.7)
+				placed.append(c)
+			"rip":
+				var length := rng.randf_range(Tune.RIP_LEN[0], Tune.RIP_LEN[1])
+				var y: float = take.call(length)
+				if y == INF:
+					continue
+				var dir := 1.0 if rng.randf() < 0.5 else -1.0
+				items.append({"id": _id(), "kind": &"rip", "x": 0.0, "y": y, "len": length, "dir": dir})
+				# A couple of jellies wait on the side it sweeps you to.
+				for i in 2:
+					var jp := Vector2(dir * rng.randf_range(Tune.LANE_HALF - 4.0, Tune.LANE_HALF - 1.0), y + length * (0.35 + 0.4 * i))
+					items.append({"id": _id(), "kind": &"jelly", "x": jp.x, "y": jp.y, "x0": jp.x, "ph": 0.0, "cool": 0.0, "still": true})
+					placed.append(jp)
+
+
+func _add_boat(y: float) -> void:
+	var dir := 1.0 if rng.randf() < 0.5 else -1.0
+	items.append({"id": _id(), "kind": &"boat", "x": -dir * Tune.BOAT_START_X, "y": y, "dir": dir,
+		"state": &"idle", "st": 0.0, "wait": 0.0, "hit": false, "color": rng.randi_range(0, 3)})
+
+
+func _rope(y: float, gaps: Array, placed: Array[Vector2]) -> void:
+	items.append({"id": _id(), "kind": &"rope", "x": 0.0, "y": y, "gaps": gaps})
+	var x := -Tune.LANE_HALF
+	while x <= Tune.LANE_HALF:
+		placed.append(Vector2(x, y))
+		x += 1.5
+
+
+func _gap_x(margin := 2.5) -> float:
+	return rng.randf_range(-Tune.LANE_HALF + margin, Tune.LANE_HALF - margin)
+
+
+## One buoy-line set piece. Which kinds can come up grows with distance.
+func _rope_piece(y0: float, take: Callable, placed: Array[Vector2]) -> void:
+	var half := Tune.ROPE_GAP * 0.5
+	var pick := [0, 1]
+	if y0 >= Tune.NETS_FROM:
+		pick.append(2)
+	if y0 >= Tune.CHANNEL_FROM:
+		pick.append(3)
+	if y0 >= 900.0:
+		pick.append(4)
+	var k: int = pick[rng.randi_range(0, pick.size() - 1)]
+	match k:
+		0:  # One line, one gap.
+			var y: float = take.call(2.0)
+			if y != INF:
+				_rope(y + 1.0, [[_gap_x(), half]], placed)
+		1:  # Two lines, gaps on opposite sides: a zigzag.
+			var y: float = take.call(10.0)
+			if y == INF:
+				return
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			_rope(y + 1.0, [[side * rng.randf_range(5.0, Tune.LANE_HALF - 2.5), half]], placed)
+			_rope(y + 9.0, [[-side * rng.randf_range(5.0, Tune.LANE_HALF - 2.5), half]], placed)
+		2:  # Two gaps, but one hides a net just past the line.
+			var y: float = take.call(5.0)
+			if y == INF:
+				return
+			var a := rng.randf_range(-Tune.LANE_HALF + 2.5, -2.5)
+			var b := rng.randf_range(2.5, Tune.LANE_HALF - 2.5)
+			_rope(y + 1.0, [[a, half], [b, half]], placed)
+			var nx := a if rng.randf() < 0.5 else b
+			items.append({"id": _id(), "kind": &"net", "x": nx, "y": y + 1.0 + Tune.NET_SIZE.y * 0.5 + 0.2,
+				"w": Tune.NET_SIZE.x, "h": Tune.NET_SIZE.y, "torn": false})
+		3:  # A channel: through the gap, then a corridor of ropes with a net in it to slip past.
+			var length := rng.randf_range(Tune.CHANNEL_LEN[0], Tune.CHANNEL_LEN[1])
+			var y: float = take.call(length + 2.0)
+			if y == INF:
+				return
+			var cx := _gap_x(Tune.CHANNEL_HALF + 2.0)
+			var cw := Tune.CHANNEL_HALF
+			_rope(y + 1.0, [[cx, cw]], placed)
+			for sx in [-1.0, 1.0]:
+				items.append({"id": _id(), "kind": &"wall", "x": cx + sx * cw, "y": y + 1.0, "len": length})
+				var py := y + 1.0
+				while py < y + 1.0 + length:
+					placed.append(Vector2(cx + sx * cw, py))
+					py += 1.5
+			var nside := 1.0 if rng.randf() < 0.5 else -1.0
+			items.append({"id": _id(), "kind": &"net", "x": cx + nside * cw * 0.5, "y": y + 1.0 + length * 0.55,
+				"w": cw, "h": 2.6, "torn": false})
+			for i in 3:
+				var p := Vector2(cx - nside * cw * 0.45, y + 3.0 + i * 2.0)
+				items.append({"id": _id(), "kind": &"nut", "x": p.x, "y": p.y})
+		4:  # Thread the gap, and a boat comes straight after it.
+			var y: float = take.call(9.0)
+			if y == INF:
+				return
+			_rope(y + 1.0, [[_gap_x(), half]], placed)
+			_add_boat(y + 7.0)
 
 
 ## A set piece somewhere in the gap. Reserves its rows so the loose items keep clear of it.

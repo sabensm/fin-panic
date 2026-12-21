@@ -22,6 +22,17 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Pickups: coconut (+25% stamina), inner tube (blocks one bite or bonk), squid ink (shark loses you 3 s),
   surfboard (5 s fast, no drain). Hazards: jellyfish (sting: slowed, -10%), seaweed (slows you or the shark),
   currents (push forward or back), floating junk (the Bull's ammo).
+- Water set pieces (Mike, 2026-12-21: "boats going across, nets and buoys force you to take a certain path, currents
+  and whirlpools"; he passed on a shadow-from-below and a splash meter): `Tune.SET_PIECES` brings them in by distance
+  and mixes them later (`RunSim._set_pieces`, placed first in each gap). Boat: honks when you're `BOAT_SEE` m short of
+  its row, times its run to meet you (steer toward where it came from to slip behind, or dash past), hits stun and
+  shove, its wake shoves you and the shark sideways, it rams sharks aside. Buoy line: a rope you can only cross at a
+  gap (green flag buoys); zigzag pairs, a gap hiding a net, a channel (`wall` ropes along the swim), rope + boat.
+  Pressed against a rope or caught in a net, the shark closes faster (`ROPE_STUCK_CLOSE`). Net: catches you until you
+  dash (tears it) or wriggle out; catches sharks too. Whirlpool: pulls and swirls, the middle spins you out; a shark
+  through the middle gets dizzy. Rip: a band that sweeps you sideways toward waiting jellies. Look:
+  `-- --autoplay --far=600` fast-forwards a shark-free bot that far first. Per-run event counts:
+  `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
 - `scripts/view/ocean_view.gd` — everything drawn from primitive meshes (placeholder art, brief): see-through water
   shader over a sea floor, islands (palm, lighthouse, sandbar, raft), swimmer, sharks with big eyes, items, wave.

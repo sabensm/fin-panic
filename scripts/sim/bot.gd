@@ -33,7 +33,23 @@ func input(sim: RunSim, dt: float) -> Dictionary:
 			goal_x = float(it.x) + (2.2 if sim.pos.x >= float(it.x) else -2.2)
 		if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"nut"] and float(it.y) > sim.pos.y and float(it.y) - sim.pos.y < 10.0 and absf(float(it.x) - sim.pos.x) < 4.0:
 			goal_x = float(it.x)
+	goal_x = _water_goal(sim, goal_x)
 	out.steer_x = goal_x
+	if sim.net_t > 0.0 and sim.stamina > 0.2:
+		out.dash = true
+	# Boats: slip behind one coming at you (steer toward where it came from), or dash if it's almost on you.
+	for it in sim.items:
+		if it.kind == &"boat" and it.state in [&"tell", &"go"]:
+			var dy := float(it.y) - sim.pos.y
+			if dy < -1.5 or dy > 15.0:
+				continue
+			var dir := float(it.dir)
+			var ahead_of_me := (sim.pos.x - float(it.x)) * dir  # > 0: it hasn't reached my line yet
+			if ahead_of_me > -Tune.BOAT_LEN and _react < skill + 0.2:
+				out.steer_x = clampf(float(it.x) - dir * 3.0, -Tune.LANE_HALF, Tune.LANE_HALF) if it.state == &"go" \
+					else clampf(sim.pos.x - dir * 6.0, -Tune.LANE_HALF, Tune.LANE_HALF)
+				if dy < 3.0 and ahead_of_me < 6.0 and ahead_of_me > 0.0 and sim.stamina > 0.15:
+					out.dash = true
 	_dodge_t = maxf(0.0, _dodge_t - dt)
 	if dodge and not sim.shark.is_empty():
 		var s := sim.shark
@@ -67,3 +83,45 @@ func input(sim: RunSim, dt: float) -> Dictionary:
 	if sim.meg_ride_window():
 		out.dash = true
 	return out
+
+
+## Lines up with a buoy-line gap (skipping the one with a net when it notices), keeps to the middle of a channel,
+## and steers round whirlpools.
+func _water_goal(sim: RunSim, goal_x: float) -> float:
+	var best_rope := {}
+	for it in sim.items:
+		if it.kind == &"rope" and float(it.y) > sim.pos.y - 0.3 and float(it.y) - sim.pos.y < 16.0:
+			if best_rope.is_empty() or float(it.y) < float(best_rope.y):
+				best_rope = it
+	if not best_rope.is_empty():
+		var best_gap := 0.0
+		var best_d := 999.0
+		for g: Array in best_rope.gaps:
+			var gx := float(g[0])
+			var d := absf(gx - sim.pos.x)
+			# A net behind this gap? A careful swimmer sees it.
+			for n in sim.items:
+				if n.kind == &"net" and not n.torn and absf(float(n.x) - gx) < 1.0 and absf(float(n.y) - float(best_rope.y)) < 4.0 \
+						and rng.randf() < skill:
+					d += 30.0
+			if d < best_d:
+				best_d = d
+				best_gap = gx
+		return best_gap
+	for it in sim.items:
+		if it.kind == &"wall" and sim.pos.y > float(it.y) - 1.0 and sim.pos.y < float(it.y) + float(it.len):
+			# In a channel: aim away from a net ahead in it.
+			var cx := float(it.x) + (Tune.CHANNEL_HALF if sim.pos.x > float(it.x) else -Tune.CHANNEL_HALF)
+			for n in sim.items:
+				if n.kind == &"net" and not n.torn and float(n.y) > sim.pos.y and float(n.y) - sim.pos.y < 10.0 and absf(float(n.x) - cx) < Tune.CHANNEL_HALF:
+					return cx + (Tune.CHANNEL_HALF * 0.6 if float(n.x) < cx else -Tune.CHANNEL_HALF * 0.6)
+			return cx
+		if it.kind == &"whirl":
+			var c := Vector2(it.x, it.y)
+			var r := float(it.r) + 1.2
+			if c.y - sim.pos.y < r + 6.0 and sim.pos.y - c.y < r and absf(sim.pos.x - c.x) < r:
+				var side := 1.0 if sim.pos.x >= c.x else -1.0
+				if absf(c.x + side * r) > Tune.LANE_HALF - 0.5:
+					side = -side
+				return c.x + side * r
+	return goal_x

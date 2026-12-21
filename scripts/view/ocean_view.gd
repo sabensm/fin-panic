@@ -89,6 +89,58 @@ void fragment() {
 }
 """
 
+## A floating fishing net: a brown mesh you can see the water through. torn opens a hole in it.
+const NET_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float torn = 0.0;
+uniform vec2 size = vec2(5.0, 3.0);
+void fragment() {
+	vec2 p = UV * size;
+	vec2 g = abs(fract(p * 1.6 + vec2(p.y * 0.35, 0.0)) - 0.5);
+	float line = 1.0 - smoothstep(0.05, 0.11, min(g.x, g.y));
+	float edge = 1.0 - smoothstep(0.0, 0.06, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y)));
+	vec2 c = UV - vec2(0.5, 0.55);
+	float hole = torn * (1.0 - smoothstep(0.18, 0.26, length(c * vec2(1.0, 1.6)) + sin(atan(c.y, c.x) * 7.0) * 0.03));
+	ALBEDO = mix(vec3(0.55, 0.36, 0.18), vec3(0.95, 0.85, 0.55), edge * 0.3);
+	ALPHA = max(line * 0.85, edge * 0.7) * (1.0 - hole) + 0.10 * (1.0 - hole);
+}
+"""
+
+## A whirlpool: arms of foam spiralling into a dark middle.
+const WHIRL_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float spin = 1.0;
+void fragment() {
+	vec2 c = UV * 2.0 - 1.0;
+	float r = length(c);
+	if (r > 1.0) discard;
+	float a = atan(c.y, c.x);
+	float arms = sin(a * 3.0 + spin * (r * 9.0 - TIME * 5.0));
+	float foam = smoothstep(0.55, 0.95, arms) * smoothstep(1.0, 0.55, r) * smoothstep(0.08, 0.3, r);
+	vec3 deep = vec3(0.02, 0.22, 0.38);
+	vec3 col = mix(vec3(0.10, 0.50, 0.66), deep, smoothstep(0.9, 0.0, r));
+	col = mix(col, vec3(0.92, 0.98, 1.0), foam * 0.9);
+	ALBEDO = col;
+	ALPHA = smoothstep(1.0, 0.8, r) * (0.55 + 0.4 * (1.0 - r)) + foam * 0.3;
+}
+"""
+
+## A boat's wake: foamy streaks, solid at the boat, fading out behind it.
+const WAKE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment() {
+	float head = UV.y;
+	float x = abs(UV.x - 0.5) * 2.0;
+	float streak = 0.5 + 0.5 * sin(UV.x * 40.0 + UV.y * 6.0 - TIME * 8.0);
+	float body = 1.0 - smoothstep(0.55, 1.0, x);
+	ALBEDO = vec3(0.95, 1.0, 1.0);
+	ALPHA = body * head * head * (0.35 + 0.4 * streak);
+}
+"""
+
 const FOAM_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -134,6 +186,7 @@ var _cap: Node3D
 var _cap_v := Vector3.ZERO
 var _fx: Array[Dictionary] = []  ## short-lived rings and splashes
 var _mats := {}
+var _shaders := {}
 var _stroke := 0.0
 var _gulp_t := -1.0
 
@@ -634,6 +687,25 @@ func _sync_items(dt: float) -> void:
 					n.rotation.y += dt * 9.0
 				else:
 					n.rotation.z = sin(sim.t * 25.0) * 0.25 * wob
+			&"boat":
+				_sync_boat(it, n)
+			&"whirl":
+				n.rotation.y += dt * 0.4 * float(it.spin)
+			&"rip":
+				var arrows: Node3D = n.get_child(1)
+				var dir := float(it.dir)
+				var span := Tune.LANE_HALF * 2.0 + 4.0
+				for i in arrows.get_child_count():
+					var a: Node3D = arrows.get_child(i)
+					var f := fposmod(float(i) / arrows.get_child_count() + sim.t * 0.22 * dir, 1.0)
+					a.position.x = -span * 0.5 + f * span
+			&"net":
+				if it.torn and not n.has_meta("torn"):
+					n.set_meta("torn", true)
+					var nm: ShaderMaterial = (n.get_child(0) as MeshInstance3D).material_override
+					nm.set_shader_parameter("torn", 1.0)
+				var caught: bool = sim.net_id == int(it.id) and sim.net_t > 0.0
+				n.position.y = sin(sim.t * 18.0) * 0.06 if caught else 0.0
 			&"current":
 				var arrows: Node3D = n.get_child(1)
 				var dir := float(it.dir)
@@ -712,6 +784,66 @@ func _make_item(it: Dictionary) -> Node3D:
 				arrows.add_child(a)
 				for s in [-1.0, 1.0]:
 					part(box(Vector3(0.18, 0.04, 1.2)), Color("e7fbff"), Vector3(s * 0.35, 0, 0), Vector3(0, s * dir * 40.0, 0), Vector3.ONE, a, true, 0.85)
+		&"boat":
+			_make_boat(it, n)
+		&"rope":
+			n.position = w(Vector2(0.0, it.y))
+			_rope_row(n, it)
+		&"wall":
+			n.position = w(Vector2(it.x, it.y))
+			_rope_span(n, Vector3.ZERO, Vector3(0, 0, -float(it.len)))
+			_gap_buoy(n, Vector3.ZERO)
+			_gap_buoy(n, Vector3(0, 0, -float(it.len)))
+		&"net":
+			var sz := Vector2(it.w, it.h)
+			var q := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = sz
+			q.mesh = pm
+			var sm := ShaderMaterial.new()
+			sm.shader = _shader("net", NET_SHADER)
+			sm.set_shader_parameter("size", sz)
+			sm.render_priority = 2
+			q.material_override = sm
+			q.position.y = 0.06
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(q)
+			var k := 0
+			for side in [-1.0, 1.0]:
+				var x := -sz.x * 0.5
+				while x <= sz.x * 0.5 + 0.01:
+					part(sphere(0.16, 8), Color("ffd23f") if k % 2 == 0 else Color("e8590c"), Vector3(x, 0.08, side * sz.y * 0.5), Vector3.ZERO, Vector3(1.0, 0.7, 1.0), n)
+					x += 0.8
+					k += 1
+		&"whirl":
+			var r := float(it.r)
+			var q := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(r * 2.0, r * 2.0)
+			q.mesh = pm
+			var sm := ShaderMaterial.new()
+			sm.shader = _shader("whirl", WHIRL_SHADER)
+			sm.set_shader_parameter("spin", float(it.spin))
+			sm.render_priority = 1
+			q.material_override = sm
+			q.position.y = 0.04
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(q)
+			n.add_child(foam_ring(r * 0.98))
+		&"rip":
+			n.position = w(Vector2(0.0, it.y))
+			var len := float(it.len)
+			var span := Tune.LANE_HALF * 2.0 + 4.0
+			part(box(Vector3(span, 0.02, len)), Color("b8f2ff"), Vector3(0, 0.02, -len * 0.5), Vector3.ZERO, Vector3.ONE, n, true, 0.28)
+			var arrows := Node3D.new()
+			n.add_child(arrows)
+			var dir := float(it.dir)
+			for i in 9:
+				var a := Node3D.new()
+				arrows.add_child(a)
+				for row in int(len / 3.0):
+					for sd in [-1.0, 1.0]:
+						part(box(Vector3(1.2, 0.04, 0.18)), Color("e7fbff"), Vector3(0, 0.04, -1.5 - row * 3.0 + sd * 0.35), Vector3(0, sd * dir * 40.0, 0), Vector3.ONE, a, true, 0.85)
 		&"junk":
 			if it.get("log", false):
 				part(capsule(0.35, 2.2), Color("8b5a2b"), Vector3.ZERO, Vector3(0, 0, 90), Vector3.ONE, n)
@@ -721,6 +853,137 @@ func _make_item(it: Dictionary) -> Node3D:
 				for z in [-0.3, 0.3]:
 					part(cyl(0.47, 0.47, 0.08, 14), Color("3d3d3d"), Vector3(0, 0, z), Vector3(90, 0, 0), Vector3.ONE, n)
 	return n
+
+
+# --- Water set pieces ------------------------------------------------------------------------------------------
+
+func _shader(key: String, code: String) -> Shader:
+	if not _shaders.has(key):
+		var sh := Shader.new()
+		sh.code = code
+		_shaders[key] = sh
+	return _shaders[key]
+
+
+const BOAT_STRIPES := [Color("e63946"), Color("1d6fd8"), Color("ffb703"), Color("2b9348")]
+
+
+## A cartoon speedboat (model faces -Z), its foam wake, and the horn lane across the water.
+func _make_boat(it: Dictionary, n: Node3D) -> void:
+	var b := Node3D.new()
+	b.name = "Boat"
+	n.add_child(b)
+	var stripe: Color = BOAT_STRIPES[int(it.get("color", 0)) % BOAT_STRIPES.size()]
+	var L := Tune.BOAT_LEN
+	part(box(Vector3(1.9, 0.6, L * 0.72)), Color.WHITE, Vector3(0, 0.25, L * 0.1), Vector3.ZERO, Vector3.ONE, b)
+	part(prism(Vector3(1.9, L * 0.32, 0.6)), Color.WHITE, Vector3(0, 0.25, -L * 0.42), Vector3(-90, 0, 0), Vector3.ONE, b)
+	part(box(Vector3(1.95, 0.16, L * 0.72)), stripe, Vector3(0, 0.12, L * 0.1), Vector3.ZERO, Vector3.ONE, b)
+	part(box(Vector3(1.3, 0.5, 1.2)), stripe, Vector3(0, 0.75, L * 0.15), Vector3.ZERO, Vector3.ONE, b)
+	part(box(Vector3(1.25, 0.45, 0.12)), Color("9be7ff"), Vector3(0, 0.85, L * 0.15 - 0.62), Vector3(-25, 0, 0), Vector3.ONE, b)
+	part(box(Vector3(0.5, 0.8, 0.45)), Color("3d3d3d"), Vector3(0, 0.45, L * 0.5 + 0.15), Vector3.ZERO, Vector3.ONE, b)
+	# A captain in sunglasses, waving.
+	part(sphere(0.28), Color("f2c29b"), Vector3(0.35, 1.15, L * 0.32), Vector3.ZERO, Vector3.ONE, b)
+	part(box(Vector3(0.4, 0.09, 0.08)), Color("1f1f1f"), Vector3(0.35, 1.2, L * 0.32 - 0.26), Vector3.ZERO, Vector3.ONE, b)
+	part(cyl(0.3, 0.3, 0.1, 12), Color.WHITE, Vector3(0.35, 1.42, L * 0.32), Vector3.ZERO, Vector3.ONE, b)
+	b.rotation.y = -float(it.dir) * PI * 0.5
+	var wake := MeshInstance3D.new()
+	wake.name = "Wake"
+	var wpm := PlaneMesh.new()
+	wpm.size = Vector2.ONE
+	wake.mesh = wpm
+	var wm := ShaderMaterial.new()
+	wm.shader = _shader("wake", WAKE_SHADER)
+	wm.render_priority = 2
+	wake.material_override = wm
+	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(wake)
+	var lane := MeshInstance3D.new()
+	lane.name = "Lane"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2.ONE
+	lane.mesh = pm
+	var lm := ShaderMaterial.new()
+	lm.shader = _shader("lane", LANE_SHADER)
+	lm.render_priority = 3
+	lane.material_override = lm
+	lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(lane)
+
+
+func _sync_boat(it: Dictionary, n: Node3D) -> void:
+	var dir := float(it.dir)
+	var bx := float(it.x)
+	var y := float(it.y)
+	n.position = Vector3.ZERO
+	var b: Node3D = n.get_node("Boat")
+	b.position = w(Vector2(bx, y), sin(sim.t * 9.0) * 0.06)
+	b.rotation.z = sin(sim.t * 7.0) * 0.04
+	b.visible = absf(bx) < Tune.BOAT_START_X + 6.0
+	var wake: MeshInstance3D = n.get_node("Wake")
+	var start := -dir * Tune.BOAT_START_X
+	var stern := bx - dir * Tune.BOAT_LEN * 0.5
+	var tail_x := stern - dir * Tune.BOAT_SPEED * Tune.WAKE_LIFE * 0.6
+	if dir > 0.0:
+		tail_x = maxf(tail_x, start)
+	else:
+		tail_x = minf(tail_x, start)
+	var wl := absf(stern - tail_x)
+	wake.visible = it.state in [&"go", &"gone"] and wl > 0.2
+	if wake.visible:
+		wake.position = w(Vector2((stern + tail_x) * 0.5, y), 0.05)
+		# Plane UV.y runs along local Z: turn it so UV.y = 1 is at the boat.
+		wake.rotation = Vector3(0.0, dir * PI * 0.5, 0.0)
+		wake.scale = Vector3(Tune.WAKE_HALF * 1.4 * (1.0 + 0.1 * sin(sim.t * 12.0)), 1.0, wl)
+	var lane: MeshInstance3D = n.get_node("Lane")
+	var k := 0.0
+	if it.state == &"tell":
+		k = clampf(float(it.st) / maxf(float(it.wait), 0.01), 0.0, 1.0)
+	elif it.state == &"go":
+		k = 1.0
+	lane.visible = it.state in [&"tell", &"go"] and (bx * dir) < Tune.LANE_HALF + 1.0
+	if lane.visible:
+		var from := maxf(bx * dir, -Tune.LANE_HALF - 6.0) * dir
+		var to := (Tune.LANE_HALF + 2.0) * dir
+		lane.position = w(Vector2((from + to) * 0.5, y), 0.07)
+		lane.rotation = Vector3(0.0, atan2(dir, 0.0), 0.0)
+		lane.scale = Vector3(2.4, 1.0, absf(to - from))
+		(lane.material_override as ShaderMaterial).set_shader_parameter("warn", 0.4 + 0.6 * k)
+	if it.state == &"go" and b.visible and Engine.get_process_frames() % 4 == 0:
+		splash(Vector2(stern, y + randf_range(-0.6, 0.6)), Color.WHITE, 0.7, 0.45)
+
+
+func _rope_span(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var len := d.length()
+	if len < 0.2:
+		return
+	var rope := part(cyl(0.08, 0.08, len, 6), Color("fff3b0"), (a + b) * 0.5 + Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, n)
+	rope.look_at_from_position(rope.position, rope.position + d.normalized(), Vector3.UP if absf(d.normalized().y) < 0.9 else Vector3.RIGHT)
+	rope.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	var steps := int(len / 1.4)
+	for i in steps + 1:
+		var q := a + d * (float(i) / maxf(steps, 1))
+		part(sphere(0.36, 10), Color("ffd23f") if i % 2 == 0 else Color("1d3557"), q + Vector3(0, 0.14, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0), n)
+
+
+## A big gap-end buoy with a pole and a flag, so the way through reads from far off.
+func _gap_buoy(n: Node3D, at: Vector3) -> void:
+	part(sphere(0.55, 12), Color("2fc97e"), at + Vector3(0, 0.18, 0), Vector3.ZERO, Vector3(1.0, 0.9, 1.0), n)
+	part(cyl(0.07, 0.07, 1.9, 6), Color("3d3d3d"), at + Vector3(0, 1.1, 0), Vector3.ZERO, Vector3.ONE, n)
+	part(box(Vector3(0.8, 0.5, 0.05)), Color("2fc97e"), at + Vector3(0.4, 1.8, 0), Vector3.ZERO, Vector3.ONE, n)
+
+
+func _rope_row(n: Node3D, it: Dictionary) -> void:
+	var gaps: Array = it.gaps.duplicate()
+	gaps.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var x := -Tune.LANE_HALF - 1.0
+	for g: Array in gaps:
+		var g0 := float(g[0]) - float(g[1])
+		_rope_span(n, Vector3(x, 0, 0), Vector3(g0, 0, 0))
+		_gap_buoy(n, Vector3(g0, 0, 0))
+		x = float(g[0]) + float(g[1])
+		_gap_buoy(n, Vector3(x, 0, 0))
+	_rope_span(n, Vector3(x, 0, 0), Vector3(Tune.LANE_HALF + 1.0, 0, 0))
 
 
 func _ring(n: Node3D, c: Color) -> void:
@@ -797,7 +1060,12 @@ func _sync_swimmer(dt: float) -> void:
 		_parts["leg-1"].rotation_degrees = Vector3(-sin(_stroke * 4.0) * 22.0, 0, 0)
 		var lean := clampf(-sim.vel.x * 0.06, -0.45, 0.45)
 		s.rotation.y = lerp_angle(s.rotation.y, lean, minf(1.0, dt * 10.0))
-		if sim.stun_t > 0.0:
+		if sim.spin_t > 0.0:
+			s.rotation.y = fposmod(sim.t * 18.0, TAU)
+		elif sim.net_t > 0.0:
+			s.rotation.y += sin(sim.t * 26.0) * 0.5
+			body.rotation_degrees.z = sin(sim.t * 20.0) * 30.0
+		elif sim.stun_t > 0.0:
 			s.rotation.y += sin(sim.t * 30.0) * 0.4
 	if caught:
 		if _gulp_t < 0.0:
@@ -926,6 +1194,8 @@ func _sync_sharks(dt: float) -> void:
 		var h: Vector2 = s.head
 		var yaw := atan2(-h.x, h.y)  # sim heading -> rotation about Y for a model facing -Z
 		n.rotation.y = lerp_angle(n.rotation.y, yaw, minf(1.0, dt * 14.0))
+		if float(s.get("spin", 0.0)) > 0.0:
+			n.rotation.y = fposmod(sim.t * 14.0, TAU)
 		var swim := sim.t * (6.0 + float(s.speed) * 1.2)
 		tail.rotation.y = sin(swim) * 0.45
 		var wig := float(s.wiggle)
@@ -1099,5 +1369,18 @@ func on_event(e: Dictionary) -> void:
 			splash(sim.pos, Color.WHITE, 1.0, 0.5)
 		&"swamped":
 			shake = 0.8
+		&"boat_hit", &"boat_shark":
+			splash(Vector2(e.x, e.y), Color.WHITE, 1.6, 0.6)
+			shake = maxf(shake, 0.8 if e.kind == &"boat_hit" else 0.4)
+		&"net_caught", &"shark_netted":
+			splash(Vector2(e.x, e.y), Color("d4a373"), 1.0, 0.5)
+			shake = maxf(shake, 0.3)
+		&"net_free":
+			splash(Vector2(e.x, e.y), Color("d4a373"), 1.4, 0.5)
+		&"spin_out", &"shark_spun":
+			splash(Vector2(e.x, e.y), Color.WHITE, 1.4, 0.6)
+			shake = maxf(shake, 0.5)
+		&"rope_bump":
+			splash(Vector2(e.x, e.y), Color("ffd23f"), 0.7, 0.4)
 		&"meg_wave":
 			shake = 0.5
