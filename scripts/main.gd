@@ -2,17 +2,17 @@ extends Node3D
 ## Fin Panic: flow and input. Title (resting on the beach) -> swim -> caught -> results -> swim again.
 ## The rules are in RunSim (scripts/sim), the drawing in OceanView, the overlay in Hud.
 ##
-## Controls (brief): drag anywhere to steer (the swimmer follows the thumb's sideways movement), a quick flick up to
-## dash, a swipe up to leave an island. "Hold" dash mode (Pause menu) sprints while the thumb is pushed up instead.
-## Desktop: arrow keys steer, space dashes, up leaves an island. Debug: -- --autoplay lets the bot swim.
+## Controls: one thumb, held down to swim the way it points (Thumb). Touch the water to leave an island. A perfect dodge
+## plays in slow motion for a moment.
+## Desktop: arrow keys swim that way, space swims hard, up leaves an island. Debug: -- --autoplay lets the bot swim.
 
 enum State { TITLE, PLAY, PAUSE, OVER }
 
 const STEP := 1.0 / 60.0
-const FLICK_PX := 70.0  ## upward travel within FLICK_WINDOW that counts as a flick (720-wide units)
-const FLICK_WINDOW := 0.16
-const SWIPE_PX := 60.0
-const HOLD_PX := 80.0
+const LAND_WAIT := 0.35  ## s on an island before a touch can push off again (a panicky tap mustn't)
+const SLOW := 0.25  ## speed of the game at a perfect dodge
+const SLOW_HOLD := 0.16  ## s (real time) it stays there
+const SLOW_EASE := 0.22  ## s to come back up to speed
 
 var sim: RunSim
 var view: OceanView
@@ -23,14 +23,12 @@ var autoplay := false
 
 var _acc := 0.0
 var _finger := -1
-var _anchor := Vector2.ZERO
-var _samples: Array[Vector2] = []  ## (time, y)
-var _flicked := false
-var _flick_min_y := 0.0
-var _press_y := 0.0
-var _want_dash := false
+var _thumb := Thumb.new()
+var _rest_t := 0.0
+var _slow_t := 99.0  ## s since the last perfect dodge
+var _pace := 1.0  ## game speed this frame (Engine.time_scale, so the view and HUD slow down too)
 var _want_leave := false
-var _sprint := false
+var _paused_from := State.PLAY
 var _key_steer := 0.0
 var _over_t := -1.0
 var _was_best := 0.0
@@ -50,14 +48,22 @@ func _ready() -> void:
 	add_child(layer)
 	hud = Hud.new()
 	layer.add_child(hud)
-	hud.dash_mode = str(Save.setting("dash")) if Save.setting("dash") != null else "flick"
+	_apply_settings()
 	hud.first_run = int(Save.get_value("runs", 0)) < 2
 	hud.retry_pressed.connect(_on_retry)
 	hud.pause_pressed.connect(func() -> void: _set_paused(true))
 	hud.resume_pressed.connect(func() -> void: _set_paused(false))
 	hud.quit_pressed.connect(func() -> void: _new_run(true))
-	hud.dash_mode_changed.connect(func(m: String) -> void: Save.set_setting("dash", m))
+	hud.feel_changed.connect(_apply_settings)
 	_new_run(true)
+
+
+## The tuning sliders, from the saved settings.
+func _apply_settings() -> void:
+	_thumb.sens = float(Save.setting("feel_sens"))
+	if sim:
+		sim.feel_turn = float(Save.setting("feel_turn"))
+		sim.feel_glide = float(Save.setting("feel_glide"))
 
 
 func _new_run(title: bool) -> void:
@@ -84,16 +90,20 @@ func _new_run(title: bool) -> void:
 			guard += 1
 		sim.no_sharks = keep
 		title = false
+	_apply_settings()
 	view.title_mode = title
 	view.set_sim(sim)
 	hud.reset(sim, view, title)
 	state = State.TITLE if title else State.PLAY
 	_over_t = -1.0
 	_finger = -1
+	_thumb.lift()
+	_rest_t = 0.0
+	_set_pace(1.0)
+	_slow_t = 99.0
 	_acc = 0.0
 	bot = SwimBot.new(randi(), not Slip3.flag("--lazy"), 0.85) if autoplay else null
-	if not title or autoplay:
-		_want_leave = true
+	_want_leave = autoplay  # otherwise the swim starts when the thumb goes down
 
 
 func _on_retry() -> void:
@@ -103,11 +113,15 @@ func _on_retry() -> void:
 
 
 func _set_paused(on: bool) -> void:
-	if on and state == State.PLAY:
+	if on and state in [State.PLAY, State.TITLE]:
+		_paused_from = state
 		state = State.PAUSE
-		hud.set_paused(true)
+		_set_pace(1.0)
+		_finger = -1
+		_thumb.lift()
+		hud.set_paused(true, _paused_from == State.TITLE)
 	elif not on and state == State.PAUSE:
-		state = State.PLAY
+		state = _paused_from
 		hud.set_paused(false)
 
 
@@ -126,89 +140,71 @@ func _unhandled_input(e: InputEvent) -> void:
 		var t := e as InputEventScreenTouch
 		if t.pressed and _finger == -1:
 			_finger = t.index
-			_anchor = t.position
-			_press_y = t.position.y
-			_flick_min_y = t.position.y
-			_flicked = false
-			_samples = [Vector2(_now(), t.position.y)]
+			_thumb.press(t.position)
+			if sim.mode == RunSim.Mode.REST and _rest_t > LAND_WAIT:
+				_want_leave = true
 		elif not t.pressed and t.index == _finger:
 			_finger = -1
-			_sprint = false
+			_thumb.lift()
 	elif e is InputEventScreenDrag:
 		var d := e as InputEventScreenDrag
 		if d.index != _finger:
 			return
-		_steer_by(d.relative.x)
-		var now := _now()
-		_samples.append(Vector2(now, d.position.y))
-		while _samples.size() > 2 and now - _samples[0].x > FLICK_WINDOW:
-			_samples.remove_at(0)
-		var up := _samples[0].y - d.position.y
-		if sim.mode == RunSim.Mode.REST:
-			if _press_y - d.position.y > SWIPE_PX:
-				_want_leave = true
-				_press_y = -9999.0
-			return
-		if hud.dash_mode == "flick":
-			if d.position.y > _flick_min_y + 24.0:
-				_flicked = false  # moved back down: a new flick can fire
-			_flick_min_y = minf(_flick_min_y, d.position.y) if not _flicked else _flick_min_y
-			if not _flicked and up > FLICK_PX:
-				_want_dash = true
-				_flicked = true
-				_flick_min_y = d.position.y
-		else:
-			_anchor.y = maxf(_anchor.y, d.position.y)
-			_sprint = _anchor.y - d.position.y > HOLD_PX
+		_thumb.move(d.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		var k := (e as InputEventKey).keycode
-		if k == KEY_SPACE:
-			_want_dash = true
-		elif k == KEY_UP or k == KEY_W:
+		if k in [KEY_SPACE, KEY_UP, KEY_W] and sim.mode == RunSim.Mode.REST:
 			_want_leave = true
 		elif k == KEY_ESCAPE or k == KEY_P:
 			_set_paused(true)
 
 
-func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+## What the player is asking for this frame.
+func _swim_input() -> Dictionary:
+	var out := {"swim": true, "effort": _thumb.effort(), "leave": _want_leave and state == State.PLAY}
+	var hard := Input.is_key_pressed(KEY_SPACE)
+	if hard:
+		out.effort = 1.0
+	var keys := Vector2(_key_steer, Input.get_axis(&"ui_down", &"ui_up"))
+	out.swim = _thumb.down or hard or keys != Vector2.ZERO
+	out.aim = _thumb.aim() if _thumb.down else atan2(keys.x, keys.y)
+	return out
 
 
-## The swimmer follows the thumb's sideways movement, about one-to-one with the water under it.
-func _steer_by(px: float) -> void:
-	var a := view.screen_of(Vector2(sim.pos.x - 1.0, sim.pos.y))
-	var b := view.screen_of(Vector2(sim.pos.x + 1.0, sim.pos.y))
-	var px_per_m := maxf(10.0, (b.x - a.x) * 0.5)
-	sim.target_x = clampf(sim.target_x + px / px_per_m * Tune.STEER_GAIN, -Tune.LANE_HALF, Tune.LANE_HALF)
+func _set_pace(k: float) -> void:
+	_pace = k
+	Engine.time_scale = k
 
 
 # --- Frame -----------------------------------------------------------------------------------------------------
 
-func _process(dt: float) -> void:
+func _process(scaled_dt: float) -> void:
+	var dt := scaled_dt / _pace  # real time: only the steps below slow down
 	if _log_hitches:
 		_note_hitch(dt)
 	if state == State.PAUSE:
 		return
 	_key_steer = Input.get_axis(&"ui_left", &"ui_right")
-	if _key_steer != 0.0:
-		sim.target_x = clampf(sim.target_x + _key_steer * 14.0 * dt, -Tune.LANE_HALF, Tune.LANE_HALF)
+	_rest_t = _rest_t + dt if sim.mode == RunSim.Mode.REST else 0.0
+	hud.show_thumb(_thumb, state == State.PLAY and sim.mode == RunSim.Mode.SWIM)
 	if state == State.TITLE and _want_leave:
 		state = State.PLAY
 		view.title_mode = false
 		hud.show_title = false
 		hud.reset(sim, view, false)
 		Save.add("runs", 1)
-	_acc = minf(_acc + dt, STEP * 6.0)
-	while _acc >= STEP:
-		_acc -= STEP
-		var input := {"steer_x": sim.target_x, "dash": _want_dash, "sprint": _sprint, "leave": _want_leave and state == State.PLAY}
+	# A frame that's within a hair of 1/60 s is one step, not sometimes none and sometimes two (that shows as judder).
+	_acc = minf(_acc + (STEP if absf(dt - STEP) < 0.003 else dt), STEP * 6.0)
+	_slow_t += dt
+	_set_pace(lerpf(SLOW, 1.0, smoothstep(SLOW_HOLD, SLOW_HOLD + SLOW_EASE, _slow_t)) if state == State.PLAY else 1.0)
+	while _acc >= STEP * 0.999:
+		_acc = maxf(0.0, _acc - STEP)
+		var input := _swim_input()
 		if bot and state == State.PLAY:
-			input = bot.input(sim, STEP)
-			sim.target_x = float(input.steer_x)
-		_want_dash = false
+			input = bot.input(sim, STEP * _pace)
 		if state == State.PLAY:
 			_want_leave = false
-		sim.step(STEP, input)
+		sim.step(STEP * _pace, input)
 		for ev in sim.events:
 			_on_event(ev)
 		sim.events.clear()
@@ -242,6 +238,8 @@ func _on_event(e: Dictionary) -> void:
 	hud.on_event(e)
 	Feel.on_event(e)
 	match e.kind:
+		&"perfect":
+			_slow_t = 0.0
 		&"caught":
 			_caught_by = e.type
 		&"shark_appear":

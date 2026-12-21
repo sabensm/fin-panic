@@ -18,18 +18,18 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Sharks: Great White (fin sinks + bulge, then a straight lunge), Hammerhead (zigzag sweeps; head pauses and wiggles
   at each edge, pointing where it goes next), Tiger (stripes flash, swings wide, gets ahead, turns, charges back),
   Bull (a barrel/log wobbles in front of it, then flies at you: a hit stuns), Megalodon (rare from 2,000 m: the sea
-  dips and a shadow crosses, then a wave rolls up from behind: dash as it reaches you to ride it, else swamped).
+  dips and a shadow crosses, then a wave rolls up from behind: sprint as it reaches you to ride it, else swamped).
 - Pickups: coconut (+25% stamina), inner tube (blocks one bite or bonk), squid ink (shark loses you 3 s),
   surfboard (5 s fast, no drain). Hazards: jellyfish (sting: slowed, -10%), seaweed (slows you or the shark),
   currents (push forward or back), floating junk (the Bull's ammo).
 - Water set pieces (Mike, 2026-12-21: "boats going across, nets and buoys force you to take a certain path, currents
   and whirlpools"; he passed on a shadow-from-below and a splash meter): `Tune.SET_PIECES` brings them in by distance
   and mixes them later (`RunSim._set_pieces`, placed first in each gap). Boat: honks when you're `BOAT_SEE` m short of
-  its row, times its run to meet you (steer toward where it came from to slip behind, or dash past), hits stun and
+  its row, times its run to meet you (steer toward where it came from to slip behind, or sprint past), hits stun and
   shove, its wake shoves you and the shark sideways, it rams sharks aside. Buoy line: a rope you can only cross at a
   gap (green flag buoys); zigzag pairs, a gap hiding a net, a channel (`wall` ropes along the swim), rope + boat.
   Pressed against a rope or caught in a net, the shark closes faster (`ROPE_STUCK_CLOSE`). Net: catches you until you
-  dash (tears it) or wriggle out; catches sharks too. Whirlpool: pulls and swirls, the middle spins you out; a shark
+  sprint (tears it) or wriggle out; catches sharks too. Whirlpool: pulls and swirls, the middle spins you out; a shark
   through the middle gets dizzy. Rip: a band that sweeps you sideways toward waiting jellies. Look:
   `-- --autoplay --far=600` fast-forwards a shark-free bot that far first. Per-run event counts:
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
@@ -54,14 +54,25 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   Line-ups: `VIEW=row godot --path . res://tools/shots/characters.tscn --resolution 2600x700` (sharks), with `OUTFITS=1
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
 - `scripts/ui/hud.gd` — distance, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
-  title, pause (dash mode: flick / hold, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
-- `scripts/main.gd` — flow and input: drag steers (relative, ~1:1 with the water), flick up dashes (or hold thumb up
-  in "hold" mode), swipe up leaves an island. Keys: arrows, space, up. Debug: `--autoplay`, `--lazy`,
-  `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
+  title, pause (tuning sliders, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
+- **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
+  he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
+  thumb down swims, it points any way round (even back), further = faster for more stamina (he likes this), lifted =
+  glide then float (stamina back, shark closes). Sharks go by your course (`RunSim._way`, follows your heading slowly): they
+  keep to your tail, strike along it, and swing round when you turn. The tide stops you `BACK_MAX` m behind your furthest.
+  `scripts/thumb.gd` (pure) reads the thumb.
+  Rules to keep: **no gesture moves the swimmer a preset distance**, and the body swims the way it faces (`RunSim.heading`,
+  no strafing). Tuning sliders in the pause menu (debug builds): `feel_turn`, `feel_sens`, `feel_glide`, multipliers on Tune.
+- **Perfect dodge:** a strike aims where you're going and locks its line `COMMIT` s before it goes (Tiger: `TG_COMMIT` m away);
+  turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
+  Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
+  (`tools/tests/controls_test.gd` checks both).
+- `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
+  sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
 
 ## Checks (game)
 - `tools/run_headless.sh 300 --path . --script res://tools/tests/sim_test.gd` -> FAILS: 0 (idle swimmer caught early,
-  dodging bot ~350 m median, shark types met).
+  dodging bot ~380 m median, shark types met). `controls_test.gd` the same way: thumb, swimming, dodges per shark, watching beats blind.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
   res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
   On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|meg` and `WHEN=caught|rest` pick a moment.
@@ -76,7 +87,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   strike lane on the water (`LANE_SHADER`, `_sync_warning`); the HUD puts a red "!" over it and flashes the edge marker.
 - `icon.png` and `art/export/placeholder_cube.glb` are plain git, not LFS (`.gitattributes` exceptions): the cloud
   session that first pushed this repo couldn't reach GitHub's LFS host. Other art still goes through LFS.
-- Tuning changed from the brief: stamina bar 40 s (brief 30), jelly sting 10%, swim 5.4 m/s (brief 4; Mike: too slow), island gaps 80 -> 200 m, attacks every 0.5-1.1 s with a creeping gap (Mike: more pressure).
+- Tuning changed from the brief: stamina bar 40 s (brief 30), jelly sting 10%, swim 6 m/s (brief 4; Mike: too slow), island gaps 80 -> 200 m, attacks every 0.5-1.1 s with a creeping gap (Mike: more pressure).
 
 # Template notes (from godot-ios-template)
 

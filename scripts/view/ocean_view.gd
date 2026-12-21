@@ -163,6 +163,7 @@ var sim: RunSim
 var cam: Camera3D
 var cam_x := 0.0
 var cam_y := 0.0
+var _cam_back := 0.0  ## 0..1: turned back, so the camera shows more of the water below
 var shake := 0.0
 var rest_k := 1.0  ## 0 swimming view .. 1 close-up on the resting swimmer
 var title_mode := false  ## the title screen frames the beach wider
@@ -298,7 +299,9 @@ func _process(dt: float) -> void:
 
 func _update_camera(dt: float, snap := false) -> void:
 	var tx := sim.pos.x * 0.55
-	var ty := sim.pos.y
+	var back := clampf(-cos(sim.heading) * 1.4, 0.0, 1.0) if sim.mode == RunSim.Mode.SWIM else 0.0
+	_cam_back = 0.0 if snap else lerpf(_cam_back, back, 1.0 - exp(-dt * 2.2))
+	var ty := sim.pos.y - _cam_back * 5.0
 	if snap:
 		cam_x = tx
 		cam_y = ty
@@ -1020,8 +1023,7 @@ func _sync_swimmer(dt: float) -> void:
 	if resting:
 		s.rotation.y = 0.0
 	else:
-		var lean := clampf(-sim.vel.x * 0.06, -0.45, 0.45)
-		s.rotation.y = lerp_angle(s.rotation.y, lean, minf(1.0, dt * 10.0))
+		s.rotation.y = -sim.heading  # the way they face is the way they swim
 		if sim.spin_t > 0.0:
 			s.rotation.y = fposmod(sim.t * 18.0, TAU)
 		elif sim.net_t > 0.0:
@@ -1290,8 +1292,12 @@ func on_event(e: Dictionary) -> void:
 	match e.kind:
 		&"push_off":
 			splash(Vector2(e.x, e.y), Color.WHITE, 1.2)
-		&"dash":
-			splash(Vector2(e.x, e.y), Color.WHITE, 0.8, 0.4)
+		&"sprint":
+			splash(Vector2(e.x, e.y), Color.WHITE, 1.1, 0.4)
+		&"perfect":
+			splash(Vector2(e.x, e.y), Color("ffd23f"), 1.8, 0.7)
+			splash(Vector2(e.x, e.y), Color.WHITE, 1.4, 0.6)
+			shake = maxf(shake, 0.35)
 		&"pickup":
 			splash(Vector2(e.x, e.y), Color("ffe066"), 1.0, 0.5)
 			if e.item == &"ink":
