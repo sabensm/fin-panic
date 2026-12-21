@@ -50,7 +50,8 @@ static func migrate(progress: Dictionary, from: int) -> Dictionary:
 
 ## Settings: this device only. Keys the kit reads: sfx, music, haptics, analytics.
 static func settings_defaults() -> Dictionary:
-	return {"sfx": true, "music": true, "haptics": true, "analytics": true, "dash": "flick"}
+	return {"sfx": true, "music": true, "haptics": true, "analytics": true,
+		"feel_turn": 1.0, "feel_sens": 1.0, "feel_glide": 1.0}  # tuning sliders (debug builds)
 
 
 # --- Analytics (addons/slip3/analytics.gd) ---------------------------------------------------------------------

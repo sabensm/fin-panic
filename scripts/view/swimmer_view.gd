@@ -22,6 +22,7 @@ var _eyes := Vector2.ZERO  ## where the pupils point, -1..1 each way
 var _yell := 0.0  ## 0 smile .. 1 screaming
 var _blink := 0.0
 var _look := 0.0  ## -1..1: looking back over a shoulder
+var _bank := 0.0  ## leaning into a turn
 
 
 func _init() -> void:
@@ -103,18 +104,20 @@ func sync(sim: RunSim, dt: float) -> void:
 	var riding := sim.ride_t > 0.0 and not resting
 	var tired := sim.is_tired() and not surfing and not riding
 	var stunned := (sim.stun_t > 0.0 or sim.net_t > 0.0 or sim.spin_t > 0.0) and not resting
+	var drifting := not (sim.swimming or resting or caught)
 	var ease := 1.0 - exp(-dt * 22.0) if dt > 0.0 else 1.0
-	_stroke += dt * (2.0 + sim.vel.length() * 1.05) * (1.7 if sim.dash_t > 0.0 else 1.0)
+	_stroke += dt * (2.0 + sim.vel.length() * 1.05) * (1.0 + 0.5 * sim.effort)
 	_tube.visible = sim.has_tube
 	_board.visible = surfing
 	_foam.visible = not resting and not caught
-	_kick.visible = _foam.visible and not surfing and not tired
+	_kick.visible = _foam.visible and not surfing and not tired and not drifting
 	flip_foam(_foam, sim.t)
-	_foam.scale.z = move_toward(_foam.scale.z, 0.5 if tired or stunned else 1.0, dt * 2.0)
+	_foam.scale.z = move_toward(_foam.scale.z, 0.5 if tired or stunned else (clampf(sim.speed / Tune.SWIM_SPEED, 0.05, 1.0) if drifting else 1.0), dt * 2.0)
 	if _kick.visible:
 		_kick.position = Vector3(0, 0.0, 1.25)
-		var hard := sim.dash_t > 0.0 or riding
+		var hard := sim.sprinting or riding
 		set_spray(_kick, sim.t, 0.19 if hard else 0.13, 0.85 if hard else 0.5, 0.7 if hard else 0.42)
+	_bank = lerpf(_bank, clampf(-sim.turning * 0.14, -0.8, 0.8), 1.0 - exp(-dt * 10.0)) if dt > 0.0 else 0.0
 	var want := Basis.IDENTITY
 	var at := Vector3.ZERO
 	if resting:
@@ -138,9 +141,16 @@ func sync(sim: RunSim, dt: float) -> void:
 		elif riding:
 			want = Basis(Vector3.RIGHT, 0.15) * PRONE
 			_superman(sim, ease)
+		elif drifting and sim.speed > 2.2:
+			want = PRONE * Basis(Vector3.UP, _bank)  # arms out, gliding on what's left of the stroke
+			_superman(sim, ease)
+		elif drifting:
+			at.y = -0.02 + sin(sim.t * 3.0) * 0.05  # treading water, head up
+			want = Basis(Vector3.RIGHT, 0.8) * PRONE * Basis(Vector3.UP, sin(sim.t * 3.0) * 0.1)
+			_paddle(ease)
 		else:
 			var roll := sin(_stroke) * 0.38
-			want = PRONE * Basis(Vector3.UP, roll)
+			want = PRONE * Basis(Vector3.UP, roll + _bank)
 			_crawl(sim, dt, roll, ease)
 	_face(sim, dt, resting, tired, stunned, surfing or riding)
 	if dt <= 0.0:

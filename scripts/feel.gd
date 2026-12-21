@@ -14,6 +14,8 @@ static func register_all() -> void:
 	Sound.register(&"tell", _notes([[1568.0, 0.05], [0.0, 0.04], [1568.0, 0.05]], 0.22, &"square"))
 	Sound.register(&"gulp", _gulp())
 	Sound.register(&"pickup", _notes([[988.0, 0.06], [1319.0, 0.06], [1976.0, 0.12]], 0.35, &"sine"))
+	Sound.register(&"perfect", _notes([[1175.0, 0.05], [1568.0, 0.05], [2349.0, 0.22]], 0.4, &"sine"))
+	Sound.register(&"puff", _noise(0.14, 700.0, 0.4, 22.0))
 	Sound.register(&"pop", _noise(0.18, 5000.0, 0.6, 25.0))
 	Sound.register(&"island", _notes([[659.0, 0.09], [784.0, 0.09], [988.0, 0.09], [1319.0, 0.25]], 0.35, &"sine"))
 	Sound.register(&"best", _notes([[784.0, 0.08], [988.0, 0.08], [1175.0, 0.08], [1568.0, 0.08], [1976.0, 0.3]], 0.35, &"square"))
@@ -31,9 +33,14 @@ static func on_event(e: Dictionary) -> void:
 		&"push_off":
 			Sound.play(&"splash", -2.0)
 			Haptics.tap("light")
-		&"dash":
+		&"sprint":
 			Sound.play(&"dash", -3.0, randf_range(0.95, 1.08))
-			Haptics.tap("light", 0.7)
+			Haptics.tap("medium", 0.7)
+		&"too_tired":
+			Sound.play(&"puff", -4.0)
+		&"perfect":
+			Sound.play(&"perfect", -2.0)
+			Haptics.tap("heavy")
 		&"shark_appear":
 			Sound.play(&"sting_note", -4.0)
 			Haptics.notify("warning")

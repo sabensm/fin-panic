@@ -1,14 +1,18 @@
 class_name SwimBot
 extends RefCounted
-## A simple autopilot for RunSim: heads for the next island, rests until full, and (when `dodge` is on) sidesteps
-## each shark move after its tell. Used by the headless balance test and the title screen's attract mode.
+## A simple autopilot for RunSim: heads for the next island, rests until full, and (when `dodge` is on) turns hard
+## out of the way of each shark move just before it lands. Used by the headless balance test and the title screen's attract mode.
 
 var dodge := true
 var skill := 1.0  ## 0..1: how often it reacts to a tell in time
 var rng := RandomNumberGenerator.new()
 var _react := 0.0
-var _dodge_x := 0.0
+var _dodge_aim := 0.0
 var _dodge_t := 0.0
+var _threat: StringName = &""  ## the strike it has made its mind up about
+var _moved := false
+var _side := 1.0
+var _nerve := 0.3  ## how close it lets this strike come before it turns (s)
 var _rest_t := 0.0
 
 
@@ -19,7 +23,7 @@ func _init(seed_value := 1, dodging := true, skill_level := 1.0) -> void:
 
 
 func input(sim: RunSim, dt: float) -> Dictionary:
-	var out := {"steer_x": sim.pos.x, "dash": false, "sprint": false, "leave": false}
+	var out := {"steer_x": sim.pos.x, "swim": true, "effort": 0.0, "leave": false}
 	if sim.mode == RunSim.Mode.REST:
 		_rest_t += dt
 		out.leave = sim.stamina >= 0.99 and _rest_t > 2.5
@@ -35,9 +39,9 @@ func input(sim: RunSim, dt: float) -> Dictionary:
 			goal_x = float(it.x)
 	goal_x = _water_goal(sim, goal_x)
 	out.steer_x = goal_x
-	if sim.net_t > 0.0 and sim.stamina > 0.2:
-		out.dash = true
-	# Boats: slip behind one coming at you (steer toward where it came from), or dash if it's almost on you.
+	if sim.net_t > 0.0:
+		out.effort = 1.0
+	# Boats: slip behind one coming at you (steer toward where it came from), or sprint if it's almost on you.
 	for it in sim.items:
 		if it.kind == &"boat" and it.state in [&"tell", &"go"]:
 			var dy := float(it.y) - sim.pos.y
@@ -49,40 +53,63 @@ func input(sim: RunSim, dt: float) -> Dictionary:
 				out.steer_x = clampf(float(it.x) - dir * 3.0, -Tune.LANE_HALF, Tune.LANE_HALF) if it.state == &"go" \
 					else clampf(sim.pos.x - dir * 6.0, -Tune.LANE_HALF, Tune.LANE_HALF)
 				if dy < 3.0 and ahead_of_me < 6.0 and ahead_of_me > 0.0 and sim.stamina > 0.15:
-					out.dash = true
+					out.effort = 1.0
 	_dodge_t = maxf(0.0, _dodge_t - dt)
 	if dodge and not sim.shark.is_empty():
 		var s := sim.shark
 		var threat: StringName = s.state
 		var p: Vector2 = s.pos
-		if threat in [&"gw_lunge", &"bl_charge", &"tg_charge", &"hh_leg", &"hh_pause", &"gw_tell", &"bl_tell", &"tg_face", &"bl_lineup"]:
-			if _dodge_t <= 0.0:
+		if threat in [&"gw_tell", &"bl_tell", &"tg_wide", &"bl_lineup", &"hh_pause"]:
+			if threat != _threat:  # a new strike is winding up: decide once whether, when and which way
 				_react = rng.randf()
-				var away := 1.0 if sim.pos.x >= p.x else -1.0
-				if threat == &"hh_pause" or threat == &"hh_leg":
-					away = 1.0 if sim.pos.x >= Vector2(s.aim).x else -1.0
-				if absf(sim.pos.x + away * 4.5) > Tune.LANE_HALF - 0.5:
-					away = -away
-				# Near an island, dodge toward it when the shark leaves that side open.
-				if not isl.is_empty() and float(isl.y) - sim.pos.y < 14.0 and signf(goal_x - sim.pos.x) != away \
-						and absf(sim.pos.x - p.x) > 2.5:
-					away = signf(goal_x - sim.pos.x)
-				_dodge_x = sim.pos.x + away * 4.5
-				_dodge_t = 0.8
-			if _react < skill:
-				out.steer_x = _dodge_x
-				var close := p.distance_to(sim.pos) < 4.0
-				if close and threat in [&"gw_lunge", &"bl_charge", &"tg_charge", &"hh_leg"]:
-					out.dash = true
-		for it in sim.items:
-			if it.kind == &"junk" and (it.flying or float(it.get("wobble", 0.0)) > 0.0):
-				var jv := Vector2(it.vx, it.vy)
-				var jp := Vector2(it.x, it.y)
-				if absf(jp.x - sim.pos.x) < 3.0 and _react < skill:
-					out.steer_x = sim.pos.x + (4.0 if sim.pos.x >= jp.x + jv.x * 0.2 else -4.0)
+				_nerve = rng.randf_range(0.28, 0.5)
+				_moved = false
+				_side = _pick_side(sim, goal_x)
+			_threat = threat
+		elif threat in [&"chase", &"recover", &"rise"] and sim.strike_eta() > 5.0:
+			_threat = &""
+		if _threat != &"" and _react < skill and not _moved and sim.strike_eta() < _nerve:
+			_moved = true
+			_dodge_aim = _across(sim)
+			_dodge_t = 0.6
+		if threat == &"hh_leg":  # the next pause is a new sweep
+			_threat = &"hh_leg"
+		if _dodge_t > 0.0:
+			out.erase("steer_x")
+			out.aim = _dodge_aim
+			if sim.stamina > 0.1:
+				out.effort = 1.0
 	if sim.meg_ride_window():
-		out.dash = true
+		out.effort = 1.0
 	return out
+
+
+## The heading that cuts across the strike's line, on the side it picked.
+func _across(sim: RunSim) -> float:
+	var line := Vector2(sim.shark.warn_dir)
+	if line.length() < 0.1:
+		line = sim.pos - Vector2(sim.shark.pos)
+	line = line.normalized()
+	var a := Vector2(line.y, -line.x)
+	if a.x * _side < 0.0:
+		a = -a
+	if absf(a.x) < 0.5 and a.y < 0.0:  # it's coming from the side: onward, not back
+		a = -a
+	a = (a + Vector2(0, 0.35)).normalized()
+	return atan2(a.x, a.y)
+
+
+## Which way to dodge: behind a hammerhead's sweep, else toward where it was going anyway if there's room.
+func _pick_side(sim: RunSim, goal_x: float) -> float:
+	var s := sim.shark
+	var side := signf(goal_x - sim.pos.x)
+	if s.type == &"hammerhead":
+		side = signf(Vector2(s.pos).x - Vector2(s.aim).x)
+	if side == 0.0:
+		side = 1.0 if sim.pos.x >= Vector2(s.pos).x else -1.0
+	if absf(sim.pos.x + side * 4.5) > Tune.LANE_HALF - 0.3:
+		side = -side
+	return side
 
 
 ## Lines up with a buoy-line gap (skipping the one with a net when it notices), keeps to the middle of a channel,

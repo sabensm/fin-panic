@@ -8,7 +8,7 @@ signal retry_pressed
 signal resume_pressed
 signal quit_pressed
 signal pause_pressed
-signal dash_mode_changed(mode: String)
+signal feel_changed
 
 const INK := Color("13324a")
 const SHARK_COLORS := {
@@ -18,7 +18,12 @@ const SHARK_COLORS := {
 var sim: RunSim
 var view: OceanView
 var show_title := true
-var dash_mode := "flick"
+var _thumb: Thumb
+var _thumb_on := false
+var _pause_head: Label
+var _quit: Button
+var _sliders: Array[Callable] = []  ## refresh each tuning slider
+var _bar_t := 0.0  ## the stamina bar glows after a perfect dodge
 var first_run := true
 
 var _dist: Label
@@ -42,7 +47,6 @@ var _over_head: Label
 var _over_by: Label
 var _over_best: Label
 var _over_stats: Label
-var _dash_btn: Button
 var _sound_btn: Button
 var _title_best: Label
 var _top := 0.0  ## safe-area top inset
@@ -188,34 +192,86 @@ func _build_pause() -> void:
 	_pause.add_child(card)
 	var v := Slip3Ui.vbox(16)
 	card.add_child(v)
-	v.add_child(Slip3Ui.label("PAUSED", 64, INK))
+	_pause_head = Slip3Ui.label("PAUSED", 64, INK)
+	v.add_child(_pause_head)
 	var resume := Slip3Ui.button("RESUME", Color("2fc97e"), 40, 420)
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	v.add_child(resume)
-	_dash_btn = Slip3Ui.button("", Color("3a86ff"), 30, 420)
-	_dash_btn.pressed.connect(func() -> void:
-		dash_mode = "hold" if dash_mode == "flick" else "flick"
-		_refresh_pause()
-		dash_mode_changed.emit(dash_mode))
-	v.add_child(_dash_btn)
+	v.add_child(Slip3Ui.label("Hold to swim, point any way.\nPush further to sprint, lift to float.", 24, Color("8d86a3")))
+	if OS.is_debug_build():
+		_add_slider(v, "Turning", "feel_turn")
+		_add_slider(v, "Sensitivity", "feel_sens")
+		_add_slider(v, "Glide", "feel_glide")
 	_sound_btn = Slip3Ui.button("", Color("8d86a3"), 30, 420)
 	_sound_btn.pressed.connect(func() -> void:
 		Sound.set_sfx(not bool(Save.setting("sfx")))
 		_refresh_pause())
 	v.add_child(_sound_btn)
-	var quit := Slip3Ui.button("BACK TO THE BEACH", Color("ef476f"), 30, 420)
-	quit.pressed.connect(func() -> void: quit_pressed.emit())
-	v.add_child(quit)
+	_quit = Slip3Ui.button("BACK TO THE BEACH", Color("ef476f"), 30, 420)
+	_quit.pressed.connect(func() -> void: quit_pressed.emit())
+	v.add_child(_quit)
 	card.resized.connect(func() -> void: card.position = (size - card.size) * 0.5)
 
 
 func _refresh_pause() -> void:
-	_dash_btn.text = "DASH: FLICK UP" if dash_mode == "flick" else "DASH: HOLD THUMB UP"
+	for refresh in _sliders:
+		refresh.call()
 	_sound_btn.text = "SOUND: ON" if bool(Save.setting("sfx")) else "SOUND: OFF"
 
 
-func set_paused(on: bool) -> void:
+## A tuning slider, 50% to 200% of the number in Tune (debug builds: Mike tunes the feel on his phone).
+func _add_slider(to: Control, text: String, key: String) -> void:
+	var row := Slip3Ui.hbox(14)
+	var name_l := Slip3Ui.label(text, 26, INK, HORIZONTAL_ALIGNMENT_LEFT)
+	name_l.custom_minimum_size.x = 150
+	var bar := HSlider.new()
+	bar.min_value = 0.5
+	bar.max_value = 2.0
+	bar.step = 0.05
+	bar.custom_minimum_size = Vector2(230, 64)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var track := Slip3Ui.box(Color("d9d2e3"), 8, false)
+	track.content_margin_top = 8
+	track.content_margin_bottom = 8
+	var fill := Slip3Ui.box(Color("3a86ff"), 8, false)
+	bar.add_theme_stylebox_override("slider", track)
+	bar.add_theme_stylebox_override("grabber_area", fill)
+	bar.add_theme_stylebox_override("grabber_area_highlight", fill)
+	var knob := GradientTexture2D.new()
+	knob.width = 48
+	knob.height = 48
+	knob.fill = GradientTexture2D.FILL_RADIAL
+	knob.fill_from = Vector2(0.5, 0.5)
+	knob.fill_to = Vector2(1.0, 0.5)
+	knob.gradient = Gradient.new()
+	knob.gradient.offsets = PackedFloat32Array([0.0, 0.88, 0.96])
+	knob.gradient.colors = PackedColorArray([INK, INK, Color(INK, 0.0)])
+	for icon: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		bar.add_theme_icon_override(icon, knob)
+	var num := Slip3Ui.label("100%", 26, INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	num.custom_minimum_size.x = 84
+	bar.value_changed.connect(func(x: float) -> void:
+		num.text = "%d%%" % roundi(x * 100.0)
+		if not is_equal_approx(x, float(Save.setting(key))):
+			Save.set_setting(key, x)
+			feel_changed.emit())
+	_sliders.append(func() -> void: bar.value = float(Save.setting(key)))
+	for c in [name_l, bar, num]:
+		row.add_child(c)
+	to.add_child(row)
+
+
+## The thumb's stick, drawn round it while they swim.
+func show_thumb(thumb: Thumb, on: bool) -> void:
+	_thumb = thumb
+	_thumb_on = on and thumb.down
+
+
+func set_paused(on: bool, from_title := false) -> void:
 	_refresh_pause()
+	_pause_head.text = "SETTINGS" if from_title else "PAUSED"
+	_quit.visible = not from_title
 	_pause.visible = on
 
 
@@ -226,7 +282,8 @@ func show_over(by: StringName, new_best: bool, best: float) -> void:
 	_over_by.text = "The %s got you" % nm
 	_over_dist.text = "%s m" % Slip3Ui.fmt_int(int(sim.dist))
 	_over_best.text = "NEW BEST!" if new_best else "Best %s m" % Slip3Ui.fmt_int(int(best))
-	_over_stats.text = "%d island%s reached" % [sim.islands_reached, "" if sim.islands_reached == 1 else "s"]
+	_over_stats.text = "%d island%s · %d perfect dodge%s" % [sim.islands_reached, "" if sim.islands_reached == 1 else "s",
+		sim.perfects, "" if sim.perfects == 1 else "s"]
 	var card: Control = _over.get_child(1)
 	card.scale = Vector2(0.6, 0.6)
 	card.pivot_offset = card.size * 0.5
@@ -249,8 +306,12 @@ func reset(s: RunSim, v: OceanView, title: bool) -> void:
 	_pause.visible = false
 	_title.visible = title
 	_title_best.text = "Best: %s m" % Slip3Ui.fmt_int(int(s.best)) if s.best > 0.0 else ""
-	if title:
-		hint("Swipe up to swim!", 999.0)
+	if s.mode == RunSim.Mode.REST:
+		hint(_go_words(), 999.0)
+
+
+func _go_words() -> String:
+	return "Hold to swim!"
 
 
 # --- Messages --------------------------------------------------------------------------------------------------
@@ -288,12 +349,12 @@ func on_event(e: Dictionary) -> void:
 		&"shark_gives_up":
 			pop("Safe!", Vector2(sim.pos), Color("2fc97e"))
 		&"island":
-			hint("Rest as long as you like.\nSwipe up to swim on!", 999.0)
+			hint("Rest as long as you like.\n" + _go_words(), 999.0)
 		&"push_off":
 			_hint_t = 0.0
 			_next.text = ""
 			if first_run and sim.islands_reached == 0:
-				hint("Drag to steer · %s to dash" % ("Flick up" if dash_mode == "flick" else "Push thumb up"), 4.0)
+				hint("Point any way, even back\nPush further to sprint · Lift to float", 5.0)
 		&"next_shark":
 			var nm: String = Tune.SHARKS[e.type].name
 			_next.text = "Next up: %s" % nm
@@ -304,6 +365,15 @@ func on_event(e: Dictionary) -> void:
 			pop(words.get(e.item, ""), Vector2(e.x, e.y), Color("ffe066"))
 		&"close_call":
 			center(["CLOSE CALL!", "PHEW!", "TOO CLOSE!", "WHOA!"][randi() % 4], 0.9, Color("ffd23f"))
+		&"perfect":
+			center("PERFECT!", 0.9, Color("ffd23f"))
+			_bar_t = 0.6
+			_first_tip(&"perfect", "Near miss! That gives you stamina back.")
+		&"too_tired":
+			pop("Too tired!", Vector2(e.x, e.y), Color("ff6b4a"))
+		&"tell":
+			if first_run and sim.perfects == 0:
+				hint("Turn hard when the red lane locks!", 1.6)
 		&"tube_pop":
 			center("SAVED BY THE TUBE!", 1.3, Color("ff8c42"))
 		&"sting":
@@ -321,7 +391,7 @@ func on_event(e: Dictionary) -> void:
 		&"swamped":
 			center("SWAMPED!", 1.2, Color("90e0ef"))
 		&"boat_horn":
-			_first_tip(&"boat", "Boat! Swim behind it, or dash past first!")
+			_first_tip(&"boat", "Boat! Swim behind it, or sprint past first!")
 		&"boat_hit":
 			center("WHAM!", 1.0, Color("ff8c42"))
 		&"boat_shark":
@@ -330,7 +400,7 @@ func on_event(e: Dictionary) -> void:
 			_first_tip(&"rope", "Buoy line! Swim through a gap!")
 		&"net_caught":
 			pop("NET!", Vector2(e.x, e.y), Color("d4a373"))
-			_first_tip(&"net", "Caught! Dash to tear free!")
+			_first_tip(&"net", "Caught! Push hard to tear free!")
 		&"net_free":
 			pop("Free!", Vector2(e.x, e.y), Color("2fc97e"))
 		&"shark_netted":
@@ -355,20 +425,22 @@ func _process(dt: float) -> void:
 	if sim == null:
 		return
 	_dist.text = "%s m" % Slip3Ui.fmt_int(int(sim.dist))
+	_dist.modulate.a = 1.0 - 0.45 * clampf((sim.dist - sim.pos.y - 1.0) / 3.0, 0.0, 1.0)  # turned back: it isn't counting
 	_dist.visible = not show_title
 	_best.text = "BEST %s m" % Slip3Ui.fmt_int(int(sim.best)) if sim.best > 0.0 and not sim.passed_best else ""
 	_best.visible = not show_title
-	_pause_btn.visible = not show_title and not _over.visible
+	_pause_btn.visible = not _over.visible
 	_banner_t = maxf(0.0, _banner_t - dt)
 	_banner.modulate.a = clampf(_banner_t / 0.4, 0.0, 1.0)
 	_tip.modulate.a = _banner.modulate.a
 	_center_t = maxf(0.0, _center_t - dt)
+	_bar_t = maxf(0.0, _bar_t - dt)
 	_center.modulate.a = clampf(_center_t / 0.3, 0.0, 1.0)
 	_hint_t = maxf(0.0, _hint_t - dt)
 	_hint.modulate.a = clampf(_hint_t / 0.4, 0.0, 1.0) * (0.75 + 0.25 * sin(Time.get_ticks_msec() / 160.0))
 	_next.visible = sim.mode == RunSim.Mode.REST and not show_title and _next.text != ""
 	if sim.meg_ride_window() and sim.mode == RunSim.Mode.SWIM:
-		_center.text = "DASH NOW!" if dash_mode == "flick" else "THUMB UP NOW!"
+		_center.text = "SPRINT NOW!"
 		_center.label_settings.font_color = Color("2fc97e")
 		_center_t = 0.3
 	for p in _pops.duplicate():
@@ -387,6 +459,8 @@ func _draw() -> void:
 		_draw_island_marker(font)
 		_draw_shark_marker()
 		_draw_boat_markers()
+	if _thumb_on and not _over.visible and not _pause.visible:
+		_draw_thumb()
 	for p in _pops:
 		var sp := view.screen_of(Vector2(p.at), 1.0) + Vector2(0, -60.0 - float(p.t) * 70.0)
 		var a := clampf(1.3 - float(p.t), 0.0, 1.0)
@@ -395,7 +469,7 @@ func _draw() -> void:
 		draw_string_outline(font, sp - Vector2(w * 0.5, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 16, Color(INK, a))
 		draw_string(font, sp - Vector2(w * 0.5, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(p.c, a))
 	if sim.mode == RunSim.Mode.REST and (show_title or _hint_t > 0.0):
-		_draw_swipe_arrow()
+		_draw_touch_hint()
 
 
 func _draw_stamina(font: Font) -> void:
@@ -412,9 +486,8 @@ func _draw_stamina(font: Font) -> void:
 		c = Color("4cc9f0")
 	if k > 0.0:
 		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), c, true)
-	# Dash cost notch.
-	var notch := r.position.x + r.size.x * Tune.DASH_COST
-	draw_line(Vector2(notch, r.position.y), Vector2(notch, r.end.y), Color(INK, 0.5), 2.0)
+	if _bar_t > 0.0:  # a perfect dodge just filled it
+		draw_rect(r.grow(5.0 + 5.0 * _bar_t), Color("ffd23f", minf(1.0, _bar_t * 2.5)), false, 6.0)
 	if sim.is_tired() and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.25:
 		draw_rect(r.grow(5), Color("ff6b4a"), false, 4.0)
 	var label := "TIRED!" if sim.is_tired() else ("SURFING" if sim.surf_t > 0.0 else ("RIDING" if sim.ride_t > 0.0 else "STAMINA"))
@@ -533,10 +606,21 @@ func _draw_bang_c(at: Vector2, k: float, c: Color) -> void:
 		draw_string(font, at + Vector2(-wdt * 0.5, fs * 0.36), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
-func _draw_swipe_arrow() -> void:
-	var t := fmod(Time.get_ticks_msec() / 900.0, 1.0)
-	var base := Vector2(size.x * 0.5, size.y * 0.74 - t * 110.0)
-	var a := sin(t * PI)
-	var c := Color(1, 1, 1, a)
-	draw_line(base + Vector2(0, 70), base, c, 12.0)
-	draw_colored_polygon(PackedVector2Array([base + Vector2(0, -34), base + Vector2(-28, 4), base + Vector2(28, 4)]), c)
+## A soft ripple where the thumb could go.
+func _draw_touch_hint() -> void:
+	var at := Vector2(size.x * 0.5, size.y * 0.7)
+	for i in 2:
+		var t := fmod(Time.get_ticks_msec() / 1400.0 + i * 0.5, 1.0)
+		draw_arc(at, 26.0 + 60.0 * t, 0.0, TAU, 40, Color(1, 1, 1, 0.8 * (1.0 - t)), 8.0, true)
+	draw_circle(at, 22.0, Color(1, 1, 1, 0.9))
+
+
+## The stick: where the thumb landed, which way it points and how hard. The ring round the thumb is wide enough to see.
+func _draw_thumb() -> void:
+	var k := _thumb.effort()
+	var c := Color.WHITE.lerp(Color("ff8c42"), k)
+	if sim.is_tired():
+		c = Color("ff6b4a")
+	draw_circle(_thumb.origin, 14.0, Color(1, 1, 1, 0.35))
+	draw_line(_thumb.origin, _thumb.at, Color(c, 0.35), 10.0, true)
+	draw_arc(_thumb.at, 74.0 + 14.0 * k, 0.0, TAU, 48, Color(c, 0.55), 7.0 + 5.0 * k, true)

@@ -5,20 +5,31 @@ extends RefCounted
 ## Numbers marked (brief) come from the design brief; the rest are first guesses to tune by feel.
 
 # --- Swimmer ---------------------------------------------------------------------------------------------------
-const SWIM_SPEED := 5.4  ## m/s forward, normal stroke (brief had 4; Mike: "a bit too slow")
-const TIRED_SPEED_MULT := 0.6  ## at zero stamina: a tired doggy paddle, 40% slower (brief)
-const SIDE_SPEED := 11.0  ## m/s max sideways, chasing the thumb
-const SIDE_FOLLOW := 10.0  ## how quickly sideways speed closes on the thumb (higher = snappier)
-const STEER_GAIN := 1.25  ## metres of swimmer per metre the thumb moves on the water
+const SWIM_SPEED := 6.0  ## m/s at an easy stroke (brief had 4; Mike: "a bit too slow")
+const SPRINT_MULT := 1.65  ## at full effort (the thumb pushed all the way)
+const SWIM_ACCEL := 16.0  ## m/s² getting up to speed
+const EASE_OFF := 9.0  ## m/s² dropping from a sprint to an easy stroke
+const GLIDE_DRAG := 0.95  ## share of the speed lost per second with the thumb lifted
+const TIRED_SPEED_MULT := 0.6  ## winded: a doggy paddle, 40% slower (brief)
+const TURN_FOLLOW := 13.0  ## how quickly the body comes round to where the thumb points
+const TURN_RATE := 8.0  ## rad/s at most
+const MAX_AIM := 1.25  ## rad off straight ahead (72°) for the bots, which only go onward
+const BACK_FROM := 30.0  ## m behind your furthest where the tide starts to hold you...
+const BACK_MAX := 40.0  ## ...and where it stops you: there's nothing left back there
+const STEER_LOOK := 1.8  ## m ahead the bots aim for: smaller turns harder
 const LANE_HALF := 12.0  ## buoy lines at x = ±12 m
 const SWIMMER_RADIUS := 0.5
 
-const STAMINA_SECONDS := 40.0  ## a full bar lasts 40 s of normal swimming (brief said 30; the first bot runs were always tired by 200 m)
-const DASH_COST := 0.15  ## a dash costs 15% of the bar (brief)
-const DASH_TIME := 0.9  ## s (brief: about 1 s)
-const DASH_MULT := 1.9  ## speed while dashing
-const SPRINT_DRAIN := 3.0  ## hold-to-sprint mode: stamina drains this many times faster while held
-const SPRINT_MULT := 1.7
+const STAMINA_SECONDS := 40.0  ## a full bar lasts 40 s of easy swimming (brief said 30; the first bot runs were always tired by 200 m)
+const SPRINT_DRAIN := 4.5  ## how many times faster it drains at full effort
+const FLOAT_REFILL := 16.0  ## s to fill the bar just floating (the shark comes closer meanwhile)
+const WINDED_UNTIL := 0.15  ## once empty, you stay winded until this much is back
+const SPRINT_FROM := 0.5  ## effort that counts as swimming hard (rides a wave, tears a net)
+
+# Perfect dodge: a strike aimed at you that misses by a whisker. Earns stamina and distance from the shark.
+const PERFECT_MARGIN := 1.0  ## m: how close its mouth has to come without biting
+const PERFECT_STAMINA := 0.15
+const PERFECT_GAIN := 2.0  ## m of gap won, on top of DODGE_GAIN
 
 const REST_REFILL := 2.0  ## s to refill a whole bar on an island (brief)
 const STUN_TIME := 0.7  ## jellyfish / debris hit: slowed and wobbly
@@ -41,11 +52,17 @@ const BREATHER_LATE_AT := 1500.0
 const SHARK_SPEEDUP_PER_500 := 0.02  ## sharks get 2% faster per 500 m (brief)
 const SHARK_SPAWN_BEHIND := 13.0  ## the fin rises this far behind you
 const SHARK_RISE_TIME := 1.1  ## s the fin takes to rise before it hunts
+const TRAIL_TURN := 1.3  ## rad/s: how fast it swings round to stay on your tail when you turn
+const IN_PLACE := 3.0  ## m from its place on your tail before it may strike, so strikes come from where you expect
+const BERTH := 2.4  ## m it keeps clear of you while it does (only its special move bites)
 const SHARK_CRUISE := 1.3  ## x swim speed while closing to stalking distance
 const STALK_DIST := 5.5  ## m behind you while it waits to strike
 const STALK_TIRED_CLOSE := 1.1  ## m/s it closes in on a tired swimmer
 const CREEP := 0.28  ## m/s it closes in anyway while you just swim (Mike: you should feel the pressure)
-const DASH_GAIN := 2.6  ## m of gap a dash wins back
+const SPRINT_GAIN := 0.7  ## m/s of gap won back while swimming flat out
+const FLOAT_CLOSE := 2.0  ## m/s it closes in while you float
+const COMMIT := 0.25  ## s before a lunge starts that its line locks: after that, turning gets you out of it
+const SIDE_LEAD := 0.4  ## how much of your sideways speed a strike allows for (all of it would hit an honest swerve)
 const DODGE_GAIN := 1.4  ## m of gap a dodged special move wins back (it sulks a moment)
 const CLOSE_CALL := 2.3  ## a miss this close counts as a close call
 const CHASE_BITE := 1.2  ## once the gap is down to this, it just bites
@@ -59,14 +76,14 @@ const INK_TIME := 3.0  ## shark swims to where you were (brief)
 const SHARKS := {
 	&"great_white": {"name": "Great White", "unlock": 0.0, "tip": "Swerve when its fin sinks!"},
 	&"hammerhead": {"name": "Hammerhead", "unlock": 300.0, "tip": "Slip behind the head when it pauses!"},
-	&"tiger": {"name": "Tiger Shark", "unlock": 700.0, "tip": "Stripes flash: it cuts you off. Dash around it!"},
+	&"tiger": {"name": "Tiger Shark", "unlock": 700.0, "tip": "Stripes flash: it cuts you off. Turn away as it charges!"},
 	&"bull": {"name": "Bull Shark", "unlock": 1200.0, "tip": "It rams junk at you. Watch the wobble!"},
 }
 
 # Great White: fin sinks, the water bulges, then a straight lunge.
 const GW_TELL := 0.65  ## s (brief: about 0.6 s)
 const GW_LUNGE_SPEED := 21.0
-const GW_LUNGE_DIST := 9.0
+const GW_LUNGE_DIST := 18.0  ## m at most: far enough that swimming hard straight ahead never outruns it
 const GW_RECOVER := 0.7  ## s shaking its head after a miss
 
 # Hammerhead: zigzag sweeps across your lane, the head pausing at each edge.
@@ -75,6 +92,7 @@ const HH_PAUSE := 0.45  ## s the head pauses at each edge (the tell)
 const HH_SPEED := 13.0  ## m/s along each sweep leg
 const HH_OVERSHOOT := 3.5  ## m past you on each leg
 const HH_HEAD_RADIUS := 1.05  ## wide hammer head
+const HH_SLIDE := 7.0  ## m/s it slides out to one side before the first sweep, so it cuts across you
 const HH_RECOVER := 0.6
 
 # Tiger: swings wide with flashing stripes, gets ahead, turns to face you, charges back.
@@ -83,17 +101,19 @@ const TG_AHEAD := 9.0  ## m ahead when it turns
 const TG_PASS_SPEED := 14.5
 const TG_FACE := 0.55  ## s facing you before it charges
 const TG_CHARGE_SPEED := 12.0
-const TG_CHARGE_TIME := 1.5
+const TG_CHARGE_TIME := 2.4
 const TG_TURN := 1.6  ## rad/s it can steer while charging
+const TG_COMMIT := 7.0  ## m away: from here its line is fixed
 const TG_RECOVER := 0.6
 
 # Bull: lines up behind floating junk (it wobbles), then rams it at you.
 const BL_LINEUP := 0.9  ## s the junk wobbles before it flies (the tell)
 const BL_JUNK_SPEED := 15.5
 const BL_JUNK_RADIUS := 0.7
+const BL_JUNK_RANGE := 26.0  ## m it flies (was 18: it stopped short of a swimmer moving away from it)
 const BL_RECOVER := 0.7
 const BL_CHARGE_SPEED := 15.0  ## no junk nearby: a short charge like a weak lunge
-const BL_CHARGE_DIST := 6.0
+const BL_CHARGE_DIST := 14.0
 
 # Megalodon: a rare event, a giant wave rolls up from behind.
 const MEG_FROM := 2000.0  ## (brief)
@@ -102,7 +122,7 @@ const MEG_CHANCE := 0.5
 const MEG_TELL := 2.2  ## s: the sea dips, a shadow crosses the horizon
 const MEG_WAVE_START := 18.0  ## m behind you when the wave starts
 const MEG_WAVE_SPEED := 13.0
-const MEG_RIDE_TIME := 3.0  ## dash as it reaches you to ride it
+const MEG_RIDE_TIME := 3.0  ## sprint as it reaches you to ride it
 const MEG_RIDE_MULT := 2.4
 const MEG_SWAMP_STAMINA := 0.3
 const MEG_PUSH_SHARK := 10.0
@@ -161,13 +181,13 @@ const ROPE_STUCK_CLOSE := 2.2  ## m/s the shark closes while you're pressed agai
 const CHANNEL_HALF := 2.6  ## half-width of a buoy channel
 const CHANNEL_LEN := [14.0, 20.0]
 
-# Nets: a floating fishing net. Swim in and you're caught until you dash free or wriggle out; sharks get caught too.
+# Nets: a floating fishing net. Swim in and you're caught until you sprint free or wriggle out; sharks get caught too.
 const NET_SIZE := Vector2(5.0, 3.2)  ## width, depth
 const NET_HOLD := 1.4  ## s before you wriggle out on your own
 const NET_MULT := 0.2  ## speed while caught
 const NET_SHARK_HOLD := 2.2  ## s a shark thrashes in a net
 
-# Whirlpools pull you toward the middle and swirl you round; the middle spins you out. Dash to pull free.
+# Whirlpools pull you toward the middle and swirl you round; the middle spins you out. Sprint to pull free.
 const WHIRL_RADIUS := [4.2, 5.4]
 const WHIRL_PULL := 4.0  ## m/s toward the middle at the edge, more inside
 const WHIRL_SWIRL := 5.0  ## m/s around
