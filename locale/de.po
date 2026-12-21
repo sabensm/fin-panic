@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: scripts/game_services.gd:138
+msgid ""
+"Getting things ready.\n"
+"This only happens once."
+msgstr ""
+"Alles wird vorbereitet.\n"
+"Das passiert nur einmal."

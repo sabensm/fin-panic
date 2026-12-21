@@ -1,0 +1,138 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: addons/slip3/ads.gd:186
+msgid "Loading ad..."
+msgstr "広告を読み込み中..."
+
+#: addons/slip3/ui/settings.gd:134
+msgid "ADS REMOVED"
+msgstr "広告なし"
+
+#: addons/slip3/ui/settings.gd:138
+msgid "REMOVE ADS"
+msgstr "広告を削除"
+
+#: addons/slip3/ui/settings.gd:146
+msgid "NOTHING TO RESTORE"
+msgstr "復元できる購入はありません"
+
+# %d = how many purchases came back.
+#: addons/slip3/ui/settings.gd:146
+msgid "RESTORED %d"
+msgstr "%d件を復元しました"
+
+# %s = the app's version number, like 1.2.
+#: addons/slip3/ui/settings.gd:154
+msgid "Version %s"
+msgstr "バージョン %s"
+
+#: addons/slip3/ui/settings.gd:168
+msgid "BACK"
+msgstr "戻る"
+
+#: addons/slip3/ui/settings.gd:41
+msgid "Settings"
+msgstr "設定"
+
+#: addons/slip3/ui/settings.gd:44 addons/slip3/ui/store_sheet.gd:52
+msgid "DONE"
+msgstr "完了"
+
+# Section heading over Sound, Music and Haptics (vibration). Shown in capitals.
+#: addons/slip3/ui/settings.gd:49
+msgid "Sound & feel"
+msgstr "サウンドと振動"
+
+#: addons/slip3/ui/settings.gd:50
+msgid "Sound"
+msgstr "サウンド"
+
+#: addons/slip3/ui/settings.gd:52
+msgid "Music"
+msgstr "音楽"
+
+# The phone's vibration feedback on taps and hits.
+#: addons/slip3/ui/settings.gd:54
+msgid "Haptics"
+msgstr "振動"
+
+#: addons/slip3/ui/settings.gd:61
+msgid "Purchases"
+msgstr "購入"
+
+#: addons/slip3/ui/settings.gd:67 addons/slip3/ui/store_sheet.gd:70
+msgid "RESTORE PURCHASES"
+msgstr "購入を復元"
+
+#: addons/slip3/ui/settings.gd:69
+msgid "RESTORING..."
+msgstr "復元中..."
+
+#: addons/slip3/ui/settings.gd:76 addons/slip3/ui/store_sheet.gd:94
+msgid "Privacy"
+msgstr "プライバシー"
+
+#: addons/slip3/ui/settings.gd:77
+msgid "Share usage data"
+msgstr "利用データを共有"
+
+#: addons/slip3/ui/settings.gd:80
+msgid "AD PRIVACY CHOICES"
+msgstr "広告のプライバシー設定"
+
+#: addons/slip3/ui/settings.gd:84
+msgid "Privacy policy"
+msgstr "プライバシーポリシー"
+
+#: addons/slip3/ui/settings.gd:86
+msgid "About"
+msgstr "情報"
+
+#: addons/slip3/ui/settings.gd:88
+msgid "Support"
+msgstr "サポート"
+
+#: addons/slip3/ui/settings.gd:89 addons/slip3/ui/settings.gd:162
+msgid "Credits & licences"
+msgstr "クレジットとライセンス"
+
+#: addons/slip3/ui/share_card.gd:75
+msgid "FREE ON THE APP STORE"
+msgstr "App Storeで無料"
+
+#: addons/slip3/ui/store_sheet.gd:100
+msgid "Terms"
+msgstr "利用規約"
+
+#: addons/slip3/ui/store_sheet.gd:111
+msgid "OWNED"
+msgstr "購入済み"
+
+#: addons/slip3/ui/store_sheet.gd:41
+msgid "Not now"
+msgstr "後で"
+
+#: addons/slip3/ui/store_sheet.gd:49
+msgid "Store"
+msgstr "ストア"
+
+#: addons/slip3/ui/store_sheet.gd:69
+msgid "Nothing for sale yet."
+msgstr "まだ何もありません。"
+
+# A switch's state, drawn inside the switch: keep it very short.
+#: addons/slip3/ui/ui.gd:187
+msgid "OFF"
+msgstr "オフ"
+
+# A switch's state, drawn inside the switch: keep it very short.
+#: addons/slip3/ui/ui.gd:187
+msgid "ON"
+msgstr "オン"

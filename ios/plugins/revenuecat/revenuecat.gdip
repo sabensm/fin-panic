@@ -1,0 +1,14 @@
+[config]
+
+name="RevenueCat"
+binary="revenuecat_godot.xcframework"
+initialization="revenuecat_init"
+deinitialization="revenuecat_deinit"
+
+[dependencies]
+
+linked=[]
+embedded=["RevenueCat.xcframework"]
+system=["StoreKit.framework"]
+capabilities=[]
+files=[]

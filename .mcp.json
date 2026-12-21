@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "/opt/homebrew/bin/uvx",
+      "args": ["mcp-for-blender"],
+      "env": { "DISABLE_TELEMETRY": "true" }
+    },
+    "godot": {
+      "command": "/opt/homebrew/opt/node@20/bin/npx",
+      "args": ["-y", "@coding-solo/godot-mcp"],
+      "env": {
+        "GODOT_PATH": "/Applications/Godot.app/Contents/MacOS/Godot",
+        "PATH": "/opt/homebrew/opt/node@20/bin:/opt/homebrew/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+	"_about": "Copy to tools/store/reel.json. Takes come from grab.gd JOB=take (tools/store/out/takes/<dev>/<take>/). in and dur are seconds; zoom eases the shot from 1 to that scale; gain sets the take's sound. music is optional (a file under res://). Total 15-30 s.",
+	"dev": "vid_iphone",
+	"font": "",
+	"ink": "#ffffff",
+	"outline": "#0b1030",
+	"music": "",
+	"music_gain": 0.5,
+	"lufs": -16,
+	"segments": [
+		{"take": "play", "in": 1.0, "dur": 5.0, "head": "ONE TAP", "band": "#ff5a4a"},
+		{"take": "play", "in": 8.0, "dur": 5.0, "head": "GO BIG", "zoom": 1.15},
+		{"take": "store", "in": 0.5, "dur": 4.0, "head": "UNLOCK MORE"}
+	],
+	"end": {"dur": 3.0, "art": "", "bg": "#14204a", "lines": ["YOUR GAME", "FREE ON THE APP STORE"]}
+}

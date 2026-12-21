@@ -1,0 +1,18 @@
+[config]
+
+name="Slip3Native"
+binary="slip3_native.xcframework"
+initialization="slip3_native_init"
+deinitialization="slip3_native_deinit"
+
+[dependencies]
+
+linked=[]
+embedded=[]
+system=["AVFoundation.framework", "GameKit.framework", "LinkPresentation.framework", "StoreKit.framework"]
+capabilities=[]
+files=[]
+
+[plist]
+
+NSPhotoLibraryAddUsageDescription:string="Save your Fin Panic cards to Photos."

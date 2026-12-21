@@ -1,0 +1,102 @@
+# Fin Panic
+
+Godot 4.7.2 game for the iOS App Store, made from `sabensm/godot-ios-template` on 2026-12-21. One-thumb endless swim:
+get as far as you can while goofy sharks hunt you one at a time; rest on islands to refill stamina. Score = metres.
+Design brief: the "Fin Panic: design brief" Claude Doc (https://claude.ai/artifact/NQJYtc5HtHyGqaSmEk3ToR).
+Mike's calls: endless, score is distance; a chain of sharks, one at a time; islands refill stamina and you may stay
+as long as you like; five shark types, each with one special move and a clear tell, no shark moods; top-down camera;
+goofy not scary, arcade, simple with room to grow; not made for or marketed to kids (no Kids category).
+
+## Code map (game)
+- `scripts/sim/tune.gd` — **every tuning number** (swimmer, stamina, islands, each shark's move, pickups, hazards,
+  difficulty by distance). Numbers marked (brief) come from the brief; the rest are first guesses.
+- `scripts/sim/run_sim.gd` — one run as pure rules (no nodes): swimmer, islands generated ahead (seeded), pickups and
+  hazards per gap, the shark chain (breather -> fin rises -> chase -> special move -> recover; gives up at an island),
+  the Megalodon wave event, events for sound/FX. Sim space x = sideways, y = distance; the view maps y to -Z.
+  **The one bite rule:** a shark bites only with its special move, or once you're too tired to keep ahead (stalk
+  distance shrinks while stamina is 0).
+- Sharks: Great White (fin sinks + bulge, then a straight lunge), Hammerhead (zigzag sweeps; head pauses and wiggles
+  at each edge, pointing where it goes next), Tiger (stripes flash, swings wide, gets ahead, turns, charges back),
+  Bull (a barrel/log wobbles in front of it, then flies at you: a hit stuns), Megalodon (rare from 2,000 m: the sea
+  dips and a shadow crosses, then a wave rolls up from behind: dash as it reaches you to ride it, else swamped).
+- Pickups: coconut (+25% stamina), inner tube (blocks one bite or bonk), squid ink (shark loses you 3 s),
+  surfboard (5 s fast, no drain). Hazards: jellyfish (sting: slowed, -10%), seaweed (slows you or the shark),
+  currents (push forward or back), floating junk (the Bull's ammo).
+- `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
+- `scripts/view/ocean_view.gd` — everything drawn from primitive meshes (placeholder art, brief): see-through water
+  shader over a sea floor, islands (palm, lighthouse, sandbar, raft), swimmer, sharks with big eyes, items, wave.
+- `scripts/ui/hud.gd` — distance, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
+  title, pause (dash mode: flick / hold, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
+- `scripts/main.gd` — flow and input: drag steers (relative, ~1:1 with the water), flick up dashes (or hold thumb up
+  in "hold" mode), swipe up leaves an island. Keys: arrows, space, up. Debug: `--autoplay`, `--lazy`,
+  `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
+
+## Checks (game)
+- `tools/run_headless.sh 300 --path . --script res://tools/tests/sim_test.gd` -> FAILS: 0 (idle swimmer caught early,
+  dodging bot ~350 m median, shark types met).
+- Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
+  res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
+- Web build (for trying it in a browser): `godot --headless --path . --export-release "Web" build/web/index.html`,
+  then `python3 tools/web/pack_web.py build/web` -> `build/web_packed/` (engine and data as gzip+base64 scripts, for
+  hosts that serve only web file types under 32 MiB, like claude.ai artifacts).
+- Known (from the template, 2026-12-21): `addons/slip3/tests/ui_test.gd`, `boot_test.gd` and `tools/tests/capture_test.gd`
+  fail to compile under `--script` ("Identifier not found: Save": autoload names aren't known in that mode). The game
+  itself runs fine. Fix in the template, then `addons/slip3/sync.sh`.
+- Tuning changed from the brief: stamina bar 40 s (brief 30: every bot run was tired by 200 m), jelly sting 10%.
+
+# Template notes (from godot-ios-template)
+
+Godot 4.7 game, **Mobile renderer**, iOS-first, portrait, **60 fps target on device**. Made from `sabensm/godot-ios-template`.
+Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3L62G` · GitHub `sabensm/finpanic` (private).
+
+## Folder map
+- `scenes/main.tscn` main scene · `scenes/test/art_test.tscn` art test bed (game camera, default env) · `scripts/` GDScript
+- `art/source/` .blend files + `scripts/` (build_<asset>.py, export_glb.py, lib_style.py), `refs/ renders/ style_frames/ incoming/`. Godot ignores it (`.gdignore`).
+- `art/export/` GLBs Godot imports · `assets/{materials,textures,env,audio}` · `assets/third_party/` + `LICENSES.md`
+- `docs/TOOLING.md` versions + MCP · `docs/PIPELINE.md` art pipeline · `docs/art/` bible, decisions, style library
+- `tools/` test.sh, run_headless.sh, parse_all.gd, pull_device_file.sh, smoke_test.sh, fetch_cc0.sh, make_icon.gd · `build.sh` build loop
+- `addons/slip3/` shared services kit (autoloads Save, Analytics, Sound, Store, Ads, Review; screens in `ui/`: Slip3Settings, Slip3StoreSheet, Slip3ShareCard, Slip3Sheet, Slip3SafeArea; read its README). Never edit it in a game: fix it in the template and run `addons/slip3/sync.sh`. This game's keys, products, ad units and save fields: `scripts/game_services.gd`
+- Start-up: the main scene is `addons/slip3/boot/boot.tscn` (loading screen; it loads `GameServices.BOOT_MAIN`, default `scenes/main.tscn`, on a thread). Main can `Slip3Boot.current.hold()` / `progress()` / `finish()` while it builds a step per frame; time steps with `BootClock.mark()` (`Documents/boot.txt`). After adding a material made in code, rerun `godot --path . res://tools/startup/bake_materials.tscn --resolution 360x780` and commit `assets/shader_bake/materials.tscn`. Phone timing: `./build.sh device-release <UDID>` + `tools/startup/measure.sh`.
+- `locale/` the game's own words per language (`messages.pot` + one `.po` each); the kit's are in `addons/slip3/locale/`. `tools/i18n/i18n.py` extracts, checks and makes back-translation sheets (read its README). Build joined text with `tr("Best %d") % n`, never by gluing translated fragments; numbers through `Slip3UI.fmt_int`. After adding UI text: `python3 tools/i18n/i18n.py extract` then translate.
+- `tools/capture/` + `tools/edit/` social clips: a scripted play-through recorded at 1080×1920 60 fps, then cut into a short with captions and sound (read both READMEs; the game-specific part is `tools/capture/adapter.gd`; output in `~/App Resources/<Game>/marketing/`)
+- `tools/store/` App Store screenshots, store frames, listing art and preview videos (read its README; output in git-ignored `tools/store/out/`, finished packs to `~/App Resources/<Game>/`)
+- `ios/plugins/` Slip3Native (on), Slip3Ads and RevenueCat (opt-in in `export_presets.cfg`); read its README
+
+## Build loop (always build.sh)
+- `./build.sh device [UDID]` (default iPhone 17 Pro, phone unlocked) · `./build.sh device-release [UDID]` (Release, for start-up timing) · `./build.sh device-review [UDID]` (fresh install, review demo on: what App Review sees) · `./build.sh sim` · `./build.sh xcode` · `./build.sh archive` (stamps a build number into `export_presets.cfg` and syncs `config/version`; commit it) · `./build.sh release-check` (no `debug/` or `tools/` in the release pack).
+- After script edits: `tools/test.sh` must say ALL PASS (parses every script, runs `addons/slip3/tests/` and `tools/tests/*.gd`; each check prints `FAILS: N`). Add game checks as `tools/tests/<name>.gd`. Machine check: `tools/smoke_test.sh`.
+- Debug flags (debug builds, after `--`): `--debug-save[=…]` (never writes the save), `--lang=xx` / `--lang=pseudo`, `--perf` (fps log to `user://perf.txt`; `tools/pull_device_file.sh` copies it off the phone), `--analytics-log`. Read your own with `Slip3.flag()` / `Slip3.arg()`.
+- Before submitting: `RELEASE.md`.
+- Never hand-edit `build/ios/`; signing, version, icon, privacy strings live in `export_presets.cfg`. Native features via Godot iOS plugins.
+
+## Art: read the bible first
+- **Before any art work, read `docs/art/ART_BIBLE.md`.** If its first line contains `STATUS: KICKOFF`, it is still the unfilled template: stop and run `/art-direction-kickoff` with Mike before making any art.
+- `docs/art/ART_DECISIONS.md` holds Mike's rulings. Where an entry is newer than the bible, it wins.
+- Cite bible rule IDs (`CV-3`, `BU-1`…) in briefs, reviews and commits.
+- Build assets from scripts in `art/source/scripts/`; never hand-edit a GLB. Export GLB to `art/export/`: +Y up, metres, transforms applied, origin at bottom-centre.
+- Render from the game camera (`art_test.tscn`). Self-grade with the bible's checklist (§14) before showing.
+- Show Mike style frames before any mass production.
+- When Mike gives art direction: log it in ART_DECISIONS.md (his words quoted) and propose the bible edit; apply it only after his OK.
+- Skills: `/art-direction-kickoff`, `/art-asset`, `/art-review`. Guardrails: `.claude/rules/art.md`.
+- Don't `@import` the bible while it is in KICKOFF state. The kickoff skill adds the imports under "Art direction" below.
+
+## Third-party assets
+- CC0 preferred; CC-BY only with credit text. No trademarked names or logos.
+- Every asset gets a row in `assets/third_party/LICENSES.md` when it is added. `tools/fetch_cc0.sh <manifest>` does this for downloads.
+- Style-library reference games are for ideas only; never copy their assets.
+
+## Blender MCP safety
+- The Blender MCP add-on runs arbitrary Python inside Blender. Its socket stays on **localhost** (port 9876); never change the host/bind address.
+- **Commit before every Blender/MCP art session**, so any damage is one `git restore` away.
+
+## Engine notes
+- Engine defaults (AgX, physics 60 Hz, art_test lighting) are tagged `UNTESTED default, profile on device`. Measured in Golf Gone Far and kept (`docs/TOOLING.md`): 60 Hz display (`window/ios/allow_high_refresh_rate=false`; `Engine.max_fps` does not change the iOS display link), MSAA 3D off, glow off. Turn any back on only after a device check. Godot config files use `;` comments (`#` breaks parsing). The editor strips them on save; `docs/TOOLING.md` keeps the list.
+- Simulator has no Metal for Godot (software GL, single-digit FPS): layout checks only; judge feel and performance on a phone.
+- Avoid `clip_children` on many nodes (extra pass each); mask with a shader.
+- 720×1280 base viewport, `canvas_items` + `expand`: lay out UI with anchors, never hardcode the size. Touch via `InputEventScreenTouch/Drag`.
+- `application/short_version` is the marketing version; bump it per App Store release.
+- iOS Simulator arm64 template patch: after a Godot upgrade, rebuild (`scons platform=ios target=template_debug simulator=yes arch=arm64` in `~/Development/godot-src`) and lipo into `export_templates/<ver>/ios.zip`.
+- `icon.png` (1024², no alpha) comes from `tools/make_icon.gd` until real art replaces it. First App Store submission needs the bundle id registered + an ASC app record.
+
+## Art direction
+<!-- ART-IMPORTS: /art-direction-kickoff replaces this comment with @docs/art/ART_BIBLE.md and @docs/art/ART_DECISIONS.md -->

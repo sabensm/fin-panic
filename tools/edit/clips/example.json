@@ -1,0 +1,30 @@
+{
+  "shot": "A1",
+  "slug": "first-tap",
+  "raw": "capture/raw/example/default",
+  "arc": "Example clip for the example scene: a hook caption, the tap, a slow-mo payoff, then a question to end on. Copy it for your own shots.",
+  "post": "Could you do better? #indiegame #mobilegames",
+  "segments": [
+    {"beat": "tease", "tease": true, "src": ["tap", "tap+0.6"], "speed": 0.8},
+    {"beat": "setup", "src": ["tap-1.5", "tap"], "speed": 1.0},
+    {"beat": "payoff", "src": ["tap", "tap+0.8"], "speed": 0.5},
+    {"beat": "tag", "src": ["tap+0.8", "tap+4.0"], "speed": 1.2}
+  ],
+  "fx": [
+    {"type": "caption", "out": 0, "dur": 1.0, "text": "WATCH THIS", "size": 140, "color": "gold", "y": 420, "anim": "pop"},
+    {"type": "band", "out": 0, "dur": 1.0, "y0": 300, "y1": 540, "amount": 0.7},
+    {"type": "punch", "at": "tap", "dur": 0.8, "scale": 1.15, "in": 0.1, "cx": 540, "cy": 960},
+    {"type": "flash", "at": "tap", "dur": 0.08, "amount": 0.6},
+    {"type": "sparkles", "at": "tap", "dur": 1.0, "cx": 540, "cy": 900, "n": 30},
+    {"type": "caption", "at": "tap+1.2", "dur": 2.0, "text": "YOUR TURN", "size": 110, "y": 600, "hold_end": true}
+  ],
+  "sfx": [
+    {"name": "pop", "out": 0, "db": -4},
+    {"name": "whoosh", "at": "tap-0.1", "db": -3},
+    {"name": "boom", "at": "tap", "db": 0}
+  ],
+  "music": {"db": -10},
+  "stills": [{"at": "tap", "name": "payoff"}],
+  "lower_third": {"y": 1040, "dur": 0.9},
+  "variants": ["4x5"]
+}

@@ -1,0 +1,17 @@
+{
+	"_about": "Copy to tools/store/shots.json. Each shot frames tools/store/out/screens/<dev>/<grab>.png. bg is one colour or [top, bottom]. head may hold \\n for line breaks. head, sub (and reel lines) take one string or {\"en\": ..., \"de\": ...} per language for LOCALE=de. art kinds: header, search, universal.",
+	"font": "",
+	"bg": ["#14204a", "#2b4fa8"],
+	"ink": "#ffffff",
+	"outline": "#0b1030",
+	"shots": [
+		{"name": "01_play", "grab": "play", "head": {"en": "ONE TAP.\nHUGE FUN.", "de": "EIN TIPP.\nRIESENSPASS."}, "sub": "Easy to start, hard to put down"},
+		{"name": "02_title", "grab": "title", "head": "YOUR HEADLINE", "band": "#ff5a4a", "tilt": -3},
+		{"name": "03_store", "grab": "store", "head": "UNLOCK MORE", "bg": "#3a1f5c"}
+	],
+	"art": [
+		{"name": "header", "kind": "header", "grab": "play", "head": "YOUR GAME\nIN ONE LINE"},
+		{"name": "search", "kind": "search", "grab": "play", "head": "YOUR GAME"},
+		{"name": "universal", "kind": "universal", "grab": "play", "head": "YOUR GAME"}
+	]
+}

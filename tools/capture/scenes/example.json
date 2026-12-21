@@ -1,0 +1,18 @@
+{
+  "id": "example",
+  "skin": "default",
+  "screen": "start",
+  "seed": 1,
+  "music": true,
+  "hud": true,
+  "record_from": 30,
+  "stop_tick": 600,
+  "covers": {"cover": 300},
+  "inputs": [
+    {"t": 120, "do": "tap", "x": 360, "y": 900},
+    {"t": 240, "do": "payoff", "name": "tap"},
+    {"t": 420, "do": "hud", "on": false},
+    {"t": 540, "do": "hud", "on": true}
+  ],
+  "expect": {}
+}

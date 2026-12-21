@@ -1,0 +1,69 @@
+{
+  "_comment": "Copy per game (e.g. tools/cc0_manifest.json), set enabled=true on what you need, then: tools/fetch_cc0.sh tools/cc0_manifest.json. Licence must be CC0, or CC-BY with a 'credit' string. 'keep' globs (relative to the zip root) choose which files survive. If a site needs a browser, put the zip in art/source/incoming/<zip_name> and re-run.",
+  "packs": [
+    {
+      "name": "polyhaven_kiara_9_dusk",
+      "source": "polyhaven",
+      "type": "hdri",
+      "asset": "kiara_9_dusk",
+      "resolution": "1k",
+      "format": "hdr",
+      "license": "CC0"
+    },
+    {
+      "name": "polyhaven_texture_example",
+      "enabled": false,
+      "source": "polyhaven",
+      "type": "texture",
+      "asset": "<polyhaven texture id, e.g. from polyhaven.com/textures>",
+      "resolution": "1k",
+      "format": "jpg",
+      "maps": ["Diffuse", "nor_gl", "Rough"],
+      "license": "CC0"
+    },
+    {
+      "name": "kenney_example_kit",
+      "enabled": false,
+      "source": "url",
+      "page": "https://kenney.nl/assets/<kit-slug>",
+      "url": "<direct .zip URL from the kit page's download button, or leave empty and drop the zip in art/source/incoming/>",
+      "zip_name": "kenney_example_kit.zip",
+      "author": "Kenney (kenney.nl)",
+      "license": "CC0",
+      "keep": ["Models/GLB format/*.glb", "License.txt"]
+    },
+    {
+      "name": "kaykit_example_pack",
+      "enabled": false,
+      "source": "url",
+      "page": "https://kaylousberg.itch.io/<pack> or https://github.com/KayKit-Game-Assets/<repo>",
+      "url": "<direct .zip URL (GitHub release asset) or empty for a manual itch download>",
+      "zip_name": "kaykit_example_pack.zip",
+      "author": "Kay Lousberg (KayKit)",
+      "license": "CC0",
+      "keep": ["*/gltf/*.gltf", "*/gltf/*.bin", "*/gltf/*.png", "*License*"]
+    },
+    {
+      "name": "quaternius_example_pack",
+      "enabled": false,
+      "source": "url",
+      "page": "https://quaternius.com/packs/<pack>.html",
+      "url": "<direct .zip URL, usually needs the browser: drop it in art/source/incoming/>",
+      "zip_name": "quaternius_example_pack.zip",
+      "author": "Quaternius",
+      "license": "CC0",
+      "keep": ["glTF/*.gltf", "glTF/*.bin", "glTF/*.png"]
+    },
+    {
+      "name": "ccby_example",
+      "enabled": false,
+      "source": "url",
+      "page": "<asset page>",
+      "url": "<direct zip URL>",
+      "author": "<author>",
+      "license": "CC-BY 4.0",
+      "credit": "<exact credit text to show in-game, e.g. 'Model by X (CC-BY 4.0)'>",
+      "keep": ["*.glb"]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+; UNTESTED default, profile on device
+; Art test bed: default env, one sun with shadows, portrait game camera (KEEP_WIDTH, fov 50),
+; 20 m ground, placeholder rounded cube from art/source/scripts/build_placeholder_cube.py.
+
+[ext_resource type="Environment" path="res://default_env.tres" id="1_fxahj"]
+[ext_resource type="PackedScene" path="res://art/export/placeholder_cube.glb" id="2_kbbaq"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wl7yx"]
+albedo_color = Color(0.45, 0.45, 0.47, 1)
+roughness = 0.9
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_whhnm"]
+material = SubResource("StandardMaterial3D_wl7yx")
+size = Vector2(20, 20)
+
+[node name="ArtTest" type="Node3D" unique_id=1255813805]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1793711212]
+environment = ExtResource("1_fxahj")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=132143057]
+transform = Transform3D(0.78086877, -0.48771197, 0.39036006, 0, 0.62488097, 0.78072006, -0.62469506, -0.6096399, 0.48795003, 4, 8, 5)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="GameCamera" type="Camera3D" parent="." unique_id=80993925]
+transform = Transform3D(1, 0, 0, 0, 0.88749605, 0.4608153, 0, -0.4608153, 0.88749605, 0, 3.2, 5.2)
+keep_aspect = 0
+current = true
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=2133547359]
+mesh = SubResource("PlaneMesh_whhnm")
+
+[node name="PlaceholderCube" type="Node3D" parent="." unique_id=741693039 instance=ExtResource("2_kbbaq")]

@@ -1,0 +1,9 @@
+{
+  "_note": "Areas each app's UI covers on a 1080x1920 (9:16) video, in output pixels. Approximate, from each platform's creator guidance (Meta: keep text out of the top 14% and bottom 35% of Reels). Edit freely; only the preview window draws them, never the captured frames.",
+  "size": [1080, 1920],
+  "zones": {
+    "tiktok": {"color": "#ff2d55", "top": 160, "bottom": 480, "left": 60, "right": 140},
+    "reels": {"color": "#c13584", "top": 270, "bottom": 672, "left": 65, "right": 120},
+    "shorts": {"color": "#ff0000", "top": 140, "bottom": 400, "left": 50, "right": 190}
+  }
+}

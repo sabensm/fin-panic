@@ -1,0 +1,819 @@
+class_name RunSim
+extends RefCounted
+## One Fin Panic run, as pure rules: no nodes, no drawing, no timing of its own. main.gd calls step() every
+## frame with the player's input; the view reads the state and drains `events` for sounds and effects.
+## Space: x = sideways, y = distance swum. Seeded, so a run can be replayed from (seed, inputs).
+
+enum Mode { REST, SWIM, CAUGHT }
+
+var rng := RandomNumberGenerator.new()
+var t := 0.0
+var mode: Mode = Mode.REST
+var pos := Vector2(0.0, -1.0)
+var vel := Vector2.ZERO
+var target_x := 0.0
+var stamina := 1.0
+var dist := 0.0  ## the score: furthest y reached
+var best := 0.0  ## the best before this run (the gold line)
+var passed_best := false
+var islands_reached := 0
+
+var dash_t := 0.0
+var sprinting := false
+var stun_t := 0.0
+var surf_t := 0.0
+var ride_t := 0.0
+var safe_t := 0.0  ## after an inner tube pops: a moment nobody can bite
+var has_tube := false
+var tangled := false
+var on_current := 0.0  ## push this frame (for the view)
+
+var islands: Array[Dictionary] = []
+var rest_island: Dictionary = {}
+var items: Array[Dictionary] = []  ## pickups, jellies, seaweed, currents, junk
+var sharks: Array[Dictionary] = []  ## the active shark and any swimming off
+var shark: Dictionary = {}  ## the active one, or empty
+var next_type: StringName = &"great_white"
+var last_type: StringName = &""
+var breather := 0.0
+var meg: Dictionary = {}  ## the Megalodon event, or empty
+var meg_next := 0.0
+var sharks_met: Array[StringName] = []
+var force_type: StringName = &""  ## debug: every shark is this type
+var meg_chance := Tune.MEG_CHANCE
+
+var events: Array[Dictionary] = []
+
+var _next_id := 1
+var _gen_y := 0.0  ## y of the last island generated
+var _gen_x := 0.0
+var _ink_spot := Vector2.ZERO
+var _ink_t := 0.0
+
+
+func _init(seed_value: int = 0, best_before: float = 0.0) -> void:
+	rng.seed = seed_value if seed_value != 0 else randi()
+	best = best_before
+	var beach := {"id": _id(), "x": 0.0, "y": -6.0, "r": 5.0, "kind": &"beach", "visited": true}
+	islands.append(beach)
+	rest_island = beach
+	pos = Vector2(0.0, beach.y + beach.r - 0.3)
+	_gen_y = beach.y
+	_gen_x = 0.0
+	meg_next = Tune.MEG_FROM + rng.randf_range(0.0, Tune.MEG_EVERY[1])
+	_generate_to(pos.y + 220.0)
+	next_type = _pick_shark()
+
+
+## input: {steer_x: float (absolute target x), dash: bool (this frame), sprint: bool (held), leave: bool}
+func step(dt: float, input: Dictionary) -> void:
+	t += dt
+	target_x = clampf(float(input.get("steer_x", target_x)), -Tune.LANE_HALF, Tune.LANE_HALF)
+	match mode:
+		Mode.REST:
+			_step_rest(dt, input)
+		Mode.SWIM:
+			_step_swim(dt, input)
+		Mode.CAUGHT:
+			pass
+	_step_sharks(dt)
+	_step_items(dt)
+	_step_meg(dt)
+	_generate_to(pos.y + 220.0)
+	_prune()
+
+
+func speed_now() -> float:
+	return vel.y
+
+
+func is_tired() -> bool:
+	return stamina <= 0.0
+
+
+func can_dash() -> bool:
+	return mode == Mode.SWIM and stamina > 0.0 and dash_t <= 0.0
+
+
+# --- Swimmer ---------------------------------------------------------------------------------------------------
+
+func _step_rest(dt: float, input: Dictionary) -> void:
+	vel = Vector2.ZERO
+	stamina = minf(1.0, stamina + dt / Tune.REST_REFILL)
+	dash_t = 0.0
+	stun_t = 0.0
+	if input.get("leave", false):
+		var isl := rest_island
+		var dx := clampf(pos.x - float(isl.x), -float(isl.r) * 0.6, float(isl.r) * 0.6)
+		var r := float(isl.r)
+		pos = Vector2(float(isl.x) + dx, float(isl.y) + sqrt(maxf(r * r - dx * dx, 0.0)) + 0.7)
+		target_x = pos.x
+		mode = Mode.SWIM
+		breather = Tune.breather_at(pos.y) if shark.is_empty() else 0.0
+		_emit(&"push_off", {"x": pos.x, "y": pos.y})
+
+
+func _step_swim(dt: float, input: Dictionary) -> void:
+	dash_t = maxf(0.0, dash_t - dt)
+	stun_t = maxf(0.0, stun_t - dt)
+	surf_t = maxf(0.0, surf_t - dt)
+	ride_t = maxf(0.0, ride_t - dt)
+	safe_t = maxf(0.0, safe_t - dt)
+	if input.get("dash", false) and can_dash():
+		stamina = maxf(0.0, stamina - Tune.DASH_COST)
+		dash_t = Tune.DASH_TIME
+		_emit(&"dash", {"x": pos.x, "y": pos.y})
+	sprinting = bool(input.get("sprint", false)) and stamina > 0.0 and surf_t <= 0.0
+	var free := surf_t > 0.0 or ride_t > 0.0
+	if not free:
+		var drain := dt / Tune.STAMINA_SECONDS
+		if sprinting:
+			drain *= Tune.SPRINT_DRAIN
+		var was := stamina
+		stamina = maxf(0.0, stamina - drain)
+		if was > 0.0 and stamina <= 0.0:
+			_emit(&"tired", {})
+	var mult := 1.0
+	if stamina <= 0.0 and not free:
+		mult = Tune.TIRED_SPEED_MULT
+	if dash_t > 0.0:
+		mult = maxf(mult, Tune.DASH_MULT)
+	if sprinting:
+		mult = maxf(mult, Tune.SPRINT_MULT)
+	if surf_t > 0.0:
+		mult = maxf(mult, Tune.SURF_MULT)
+	if ride_t > 0.0:
+		mult = maxf(mult, Tune.MEG_RIDE_MULT)
+	tangled = _in_seaweed(pos) and surf_t <= 0.0 and ride_t <= 0.0
+	if tangled:
+		mult *= Tune.SEAWEED_MULT
+	if stun_t > 0.0:
+		mult *= Tune.STUN_MULT
+	on_current = _current_push(pos) if surf_t <= 0.0 else 0.0
+	var vy := Tune.SWIM_SPEED * mult + on_current
+	var side_cap := Tune.SIDE_SPEED * (0.5 if stun_t > 0.0 else 1.0) * (0.6 if tangled else 1.0)
+	var want := clampf((target_x - pos.x) * Tune.SIDE_FOLLOW, -side_cap, side_cap)
+	var vx := move_toward(vel.x, want, 60.0 * dt)
+	vel = Vector2(vx, vy)
+	pos += vel * dt
+	pos.x = clampf(pos.x, -Tune.LANE_HALF, Tune.LANE_HALF)
+	if pos.y > dist:
+		dist = pos.y
+	if best > 0.0 and not passed_best and dist > best:
+		passed_best = true
+		_emit(&"new_best", {"y": best})
+	# Islands
+	for isl in islands:
+		if isl == rest_island:
+			continue
+		var r := float(isl.r) + Tune.SWIMMER_RADIUS
+		if pos.distance_squared_to(Vector2(isl.x, isl.y)) < r * r:
+			_reach_island(isl)
+			return
+	if not rest_island.is_empty() and pos.distance_to(Vector2(rest_island.x, rest_island.y)) > float(rest_island.r) + 3.0:
+		rest_island = {}
+
+
+func _reach_island(isl: Dictionary) -> void:
+	mode = Mode.REST
+	rest_island = isl
+	vel = Vector2.ZERO
+	var c := Vector2(isl.x, isl.y)
+	pos = c + (pos - c).normalized() * (float(isl.r) - 0.2)
+	dash_t = 0.0
+	surf_t = 0.0
+	ride_t = 0.0
+	if not isl.visited:
+		isl.visited = true
+		islands_reached += 1
+	_emit(&"island", {"id": isl.id, "count": islands_reached})
+	if not shark.is_empty():
+		_go(shark, &"sulk")
+		_emit(&"shark_gives_up", {"type": shark.type})
+		shark = {}
+	next_type = _pick_shark()
+	_emit(&"next_shark", {"type": next_type})
+
+
+# --- Sharks ----------------------------------------------------------------------------------------------------
+
+func _pick_shark() -> StringName:
+	if force_type != &"":
+		return force_type
+	var y := maxf(pos.y, 0.0) + 40.0  # the island you rest on is the start of the next stretch
+	var pool: Array[StringName] = []
+	for k: StringName in Tune.SHARKS:
+		if y >= float(Tune.SHARKS[k].unlock):
+			pool.append(k)
+	if pool.size() > 1 and pool.has(last_type):
+		pool.erase(last_type)
+	# The newest unlock shows up first the first time it can (a run should meet each new shark once it's reached).
+	for k in pool:
+		if not sharks_met.has(k) and k != &"great_white":
+			return k
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
+func _spawn_shark() -> void:
+	var type := next_type
+	last_type = type
+	var side := -1.0 if rng.randf() < 0.5 else 1.0
+	var s := {
+		"id": _id(), "type": type, "state": &"rise", "st": 0.0,
+		"pos": Vector2(clampf(pos.x + side * rng.randf_range(1.5, 4.0), -Tune.LANE_HALF, Tune.LANE_HALF), pos.y - Tune.SHARK_SPAWN_BEHIND),
+		"head": Vector2(0, 1), "speed": 0.0, "stalk": Tune.STALK_DIST,
+		"attack": _attack_gap(), "legs": 0, "aim": Vector2.ZERO, "from": Vector2.ZERO, "side": side,
+		"junk": -1, "travel": 0.0, "fin": 1.0, "bulge": 0.0, "flash": 0.0, "wiggle": 0.0, "gulped": false,
+	}
+	sharks.append(s)
+	shark = s
+	var first := not sharks_met.has(type)
+	if first:
+		sharks_met.append(type)
+	_emit(&"shark_appear", {"type": type, "first": first, "x": s.pos.x, "y": s.pos.y})
+
+
+func _attack_gap() -> float:
+	var k := clampf(pos.y / 2000.0, 0.0, 1.0)
+	return rng.randf_range(Tune.ATTACK_GAP[0], Tune.ATTACK_GAP[1]) * lerpf(1.0, 0.75, k)
+
+
+func _go(s: Dictionary, state: StringName) -> void:
+	s.state = state
+	s.st = 0.0
+
+
+func _step_sharks(dt: float) -> void:
+	if mode == Mode.SWIM and shark.is_empty():
+		breather -= dt
+		if breather <= 0.0:
+			_spawn_shark()
+	_ink_t = maxf(0.0, _ink_t - dt)
+	for s in sharks.duplicate():
+		s.st = float(s.st) + dt
+		s.flash = maxf(0.0, float(s.flash) - dt)
+		var m := Tune.shark_mult(pos.y) * (Tune.SEAWEED_MULT if _in_seaweed(s.pos) else 1.0)
+		_step_shark(s, dt, m)
+		if s == shark and mode == Mode.SWIM:
+			_check_bite(s)
+
+
+func _step_shark(s: Dictionary, dt: float, m: float) -> void:
+	var p: Vector2 = s.pos
+	var me := pos
+	match s.state:
+		&"rise":
+			s.fin = minf(1.0, float(s.st) / Tune.SHARK_RISE_TIME)
+			_swim_to(s, me + Vector2(0, -Tune.STALK_DIST - 3.0), Tune.SWIM_SPEED * 0.9, dt, 4.0)
+			if s.st >= Tune.SHARK_RISE_TIME:
+				_go(s, &"chase")
+		&"chase":
+			s.fin = 1.0
+			s.bulge = 0.0
+			if _ink_t > 0.0:
+				_swim_to(s, _ink_spot, Tune.SWIM_SPEED * 1.1 * m, dt, 3.0)
+				s.wiggle = 1.0
+				return
+			s.wiggle = 0.0
+			if is_tired() and mode == Mode.SWIM:
+				s.stalk = maxf(0.0, float(s.stalk) - Tune.STALK_TIRED_CLOSE * dt)
+			else:
+				s.stalk = minf(Tune.STALK_DIST, float(s.stalk) + 2.0 * dt)
+			var stalk_pt := me + Vector2(0, -float(s.stalk))
+			var top := Tune.SWIM_SPEED * Tune.SHARK_CRUISE * m
+			_swim_to(s, stalk_pt, top, dt, 5.0, (me - p).normalized())
+			if mode != Mode.SWIM:
+				return
+			s.attack = float(s.attack) - dt
+			if s.attack <= 0.0 and p.distance_to(stalk_pt) < 4.0 and not is_tired():
+				_start_attack(s)
+		&"recover":
+			s.fin = 1.0
+			s.wiggle = 1.0
+			var drift := Tune.SWIM_SPEED * 0.35
+			_swim_to(s, p + Vector2(0, drift), drift, dt, 2.0)
+			var dur := Tune.GW_RECOVER
+			match s.type:
+				&"hammerhead": dur = Tune.HH_RECOVER
+				&"tiger": dur = Tune.TG_RECOVER
+				&"bull": dur = Tune.BL_RECOVER
+			if s.st >= dur:
+				s.wiggle = 0.0
+				s.attack = _attack_gap()
+				_go(s, &"chase")
+		# Great White
+		&"gw_tell":
+			s.fin = 1.0 - minf(1.0, float(s.st) / (Tune.GW_TELL * 0.5))
+			s.bulge = minf(1.0, float(s.st) / Tune.GW_TELL)
+			_swim_to(s, me + Vector2(0, -float(s.stalk)), Tune.SWIM_SPEED * 1.1 * m, dt, 5.0, (me - p).normalized())
+			if s.st >= Tune.GW_TELL:
+				var lead := me + Vector2(0.0, Tune.SWIM_SPEED * 0.35)
+				var d := (lead - p)
+				s.aim = d.normalized()
+				s.head = s.aim
+				s.travel = clampf(d.length() + 3.0, 6.0, Tune.GW_LUNGE_DIST + 3.0)
+				_go(s, &"gw_lunge")
+				_emit(&"lunge", {"type": s.type, "x": p.x, "y": p.y})
+		&"gw_lunge":
+			s.fin = 0.0
+			s.bulge = 1.0
+			var step := Tune.GW_LUNGE_SPEED * m * dt
+			s.pos = p + Vector2(s.aim) * step
+			s.speed = Tune.GW_LUNGE_SPEED * m
+			s.travel = float(s.travel) - step
+			if s.travel <= 0.0:
+				s.bulge = 0.0
+				_go(s, &"recover")
+				_emit(&"miss", {"type": s.type, "x": s.pos.x, "y": s.pos.y})
+		# Hammerhead
+		&"hh_pause":
+			s.wiggle = 1.0
+			if s.st < 0.05:
+				pass
+			var d2: Vector2 = Vector2(s.aim) - p
+			s.head = Vector2(s.head).slerp(d2.normalized(), minf(1.0, dt * 10.0))
+			_swim_to(s, p + Vector2(0, 1), Tune.SWIM_SPEED * 0.6, dt, 2.0, Vector2(s.head))
+			if s.st >= Tune.HH_PAUSE:
+				s.wiggle = 0.0
+				_go(s, &"hh_leg")
+		&"hh_leg":
+			var d3: Vector2 = Vector2(s.aim) - p
+			var step3 := Tune.HH_SPEED * m * dt
+			if d3.length() <= step3:
+				s.pos = Vector2(s.aim)
+				s.legs = int(s.legs) - 1
+				if s.legs > 0:
+					_hh_plan(s)
+					_go(s, &"hh_pause")
+				else:
+					_go(s, &"recover")
+					_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+			else:
+				s.head = d3.normalized()
+				s.pos = p + Vector2(s.head) * step3
+				s.speed = Tune.HH_SPEED * m
+		# Tiger
+		&"tg_wide":
+			s.flash = 0.2
+			var side := float(s.side)
+			var wp := Vector2(clampf(me.x + side * Tune.TG_WIDE_X, -Tune.LANE_HALF - 2.0, Tune.LANE_HALF + 2.0), me.y + 1.0)
+			if p.y > me.y - 2.0:
+				wp = Vector2(me.x + side * 2.0, me.y + Tune.TG_AHEAD)
+			_swim_to(s, wp, Tune.TG_PASS_SPEED * m, dt, 6.0)
+			if p.y >= me.y + Tune.TG_AHEAD - 1.0 or s.st > 3.5:
+				_go(s, &"tg_face")
+		&"tg_face":
+			s.flash = 0.2
+			var want := (me - p).normalized()
+			s.head = Vector2(s.head).slerp(want, minf(1.0, dt * 8.0))
+			s.pos = p + Vector2(0, Tune.SWIM_SPEED * 0.3 * dt)
+			s.speed = 0.0
+			if s.st >= Tune.TG_FACE:
+				_go(s, &"tg_charge")
+				_emit(&"lunge", {"type": s.type, "x": p.x, "y": p.y})
+		&"tg_charge":
+			var want2 := (me - p).normalized()
+			var h: Vector2 = s.head
+			var ang := h.angle_to(want2)
+			if p.y > me.y:  # only steers while it's still ahead of you
+				h = h.rotated(clampf(ang, -Tune.TG_TURN * dt, Tune.TG_TURN * dt))
+			s.head = h
+			s.speed = Tune.TG_CHARGE_SPEED * m
+			s.pos = p + h * float(s.speed) * dt
+			if s.st >= Tune.TG_CHARGE_TIME or p.y < me.y - 3.0:
+				_go(s, &"recover")
+				_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+		# Bull
+		&"bl_lineup":
+			var j := _item(int(s.junk))
+			if j.is_empty():
+				_go(s, &"recover")
+				return
+			var jp := Vector2(j.x, j.y)
+			var dirj := (me + Vector2(0, Tune.SWIM_SPEED * 0.8) - jp).normalized()
+			j.wobble = 1.0
+			# The junk drifts along with you a little, so the bull's line stays on you.
+			j.y = float(j.y) + Tune.SWIM_SPEED * 0.55 * dt
+			_swim_to(s, jp - dirj * 1.6, Tune.SWIM_SPEED * 1.8 * m, dt, 8.0, dirj)
+			if s.st >= Tune.BL_LINEUP:
+				j.wobble = 0.0
+				j.flying = true
+				j.vx = dirj.x * Tune.BL_JUNK_SPEED * m
+				j.vy = dirj.y * Tune.BL_JUNK_SPEED * m
+				j.travel = 18.0
+				s.head = dirj
+				_go(s, &"bl_ram")
+				_emit(&"ram", {"x": jp.x, "y": jp.y})
+		&"bl_ram":
+			_swim_to(s, p + Vector2(s.head) * 3.0, Tune.SWIM_SPEED * 1.2 * m, dt, 4.0)
+			if s.st >= 0.6:
+				_go(s, &"recover")
+		&"bl_charge":
+			var step4 := Tune.BL_CHARGE_SPEED * m * dt
+			s.pos = p + Vector2(s.aim) * step4
+			s.head = s.aim
+			s.speed = Tune.BL_CHARGE_SPEED * m
+			s.travel = float(s.travel) - step4
+			if s.travel <= 0.0:
+				_go(s, &"recover")
+				_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+		&"bl_tell":
+			s.wiggle = 1.0
+			s.bulge = minf(1.0, float(s.st) / Tune.GW_TELL)
+			_swim_to(s, me + Vector2(0, -float(s.stalk)), Tune.SWIM_SPEED * 1.1 * m, dt, 5.0, (me - p).normalized())
+			if s.st >= Tune.GW_TELL:
+				var d5 := me + Vector2(0, Tune.SWIM_SPEED * 0.3) - p
+				s.aim = d5.normalized()
+				s.travel = clampf(d5.length() + 2.0, 4.0, Tune.BL_CHARGE_DIST + 2.0)
+				s.wiggle = 0.0
+				s.bulge = 0.0
+				_go(s, &"bl_charge")
+				_emit(&"lunge", {"type": s.type, "x": p.x, "y": p.y})
+		# Gave up: circles once, then swims off.
+		&"sulk":
+			s.fin = 1.0
+			s.wiggle = 0.0
+			var c: Vector2 = Vector2(s.from) if s.st > dt * 1.5 else p
+			if s.st <= dt * 1.5:
+				s.from = p
+			var a := float(s.st) / Tune.SULK_TIME * TAU
+			var cp := c + Vector2(cos(a - PI * 0.5), sin(a - PI * 0.5)) * 2.5 + Vector2(0, 2.5)
+			_swim_to(s, cp, 6.0, dt, 6.0)
+			if s.st >= Tune.SULK_TIME:
+				_go(s, &"leave")
+		&"leave":
+			s.fin = maxf(0.0, 1.0 - float(s.st) / 2.5)
+			var away := Vector2(signf(p.x + 0.01) * 0.6, -1.0).normalized()
+			_swim_to(s, p + away * 10.0, 7.0, dt, 4.0)
+			if s.st >= 2.6:
+				sharks.erase(s)
+		&"gulp":
+			s.speed = 0.0
+			s.wiggle = 1.0
+		&"bounced":
+			s.wiggle = 1.0
+			_swim_to(s, p - Vector2(s.head) * 1.0, 2.0, dt, 3.0, Vector2(s.head))
+			if s.st >= 1.2:
+				s.attack = _attack_gap()
+				_go(s, &"chase")
+
+
+func _start_attack(s: Dictionary) -> void:
+	match s.type:
+		&"great_white":
+			_go(s, &"gw_tell")
+			_emit(&"tell", {"type": s.type})
+		&"hammerhead":
+			s.legs = Tune.HH_LEGS
+			_hh_plan(s)
+			_go(s, &"hh_pause")
+			_emit(&"tell", {"type": s.type})
+		&"tiger":
+			s.side = -1.0 if pos.x > 0.0 else 1.0
+			if absf(pos.x) < 4.0:
+				s.side = -1.0 if rng.randf() < 0.5 else 1.0
+			_go(s, &"tg_wide")
+			_emit(&"tell", {"type": s.type})
+		&"bull":
+			var j := _bull_junk(s)
+			if j.is_empty():
+				_go(s, &"bl_tell")
+			else:
+				s.junk = j.id
+				_go(s, &"bl_lineup")
+			_emit(&"tell", {"type": s.type})
+
+
+## Picks where the hammerhead's next sweep goes: across your lane, past you.
+func _hh_plan(s: Dictionary) -> void:
+	var p: Vector2 = s.pos
+	var side := -signf(p.x - pos.x)
+	if side == 0.0:
+		side = 1.0
+	var lead := Tune.SWIM_SPEED * (Tune.HH_PAUSE + 0.45)
+	var aim := Vector2(clampf(pos.x + side * Tune.HH_OVERSHOOT, -Tune.LANE_HALF - 1.0, Tune.LANE_HALF + 1.0), pos.y + lead)
+	if aim.y < p.y + 1.0:
+		aim.y = p.y + 1.0
+	s.aim = aim
+
+
+func _bull_junk(s: Dictionary) -> Dictionary:
+	var best_j: Dictionary = {}
+	var best_d := 9.0
+	for it in items:
+		if it.kind != &"junk" or it.flying:
+			continue
+		var d := Vector2(it.x, it.y).distance_to(s.pos)
+		if d < best_d and float(it.y) < pos.y + 4.0:
+			best_d = d
+			best_j = it
+	if best_j.is_empty():
+		# Noses one up from below.
+		var p: Vector2 = s.pos + Vector2(s.head) * 1.8
+		best_j = {"id": _id(), "kind": &"junk", "x": p.x, "y": p.y, "r": Tune.BL_JUNK_RADIUS,
+			"flying": false, "vx": 0.0, "vy": 0.0, "wobble": 0.0, "travel": 0.0, "log": rng.randf() < 0.5, "hit": false}
+		items.append(best_j)
+		_emit(&"junk_up", {"id": best_j.id})
+	return best_j
+
+
+func _swim_to(s: Dictionary, goal: Vector2, top: float, dt: float, accel: float, face := Vector2.ZERO) -> void:
+	var p: Vector2 = s.pos
+	var d := goal - p
+	var want_speed := minf(top, d.length() * accel)
+	var dir := d.normalized() if d.length() > 0.001 else Vector2(s.head)
+	s.speed = move_toward(float(s.speed), want_speed, 30.0 * dt)
+	s.pos = p + dir * float(s.speed) * dt
+	var h := face if face != Vector2.ZERO else (dir if float(s.speed) > 0.3 else Vector2(s.head))
+	s.head = Vector2(s.head).slerp(h, minf(1.0, dt * 6.0)).normalized()
+
+
+func _mouth(s: Dictionary) -> Vector2:
+	return Vector2(s.pos) + Vector2(s.head) * (1.5 if s.type == &"hammerhead" else 1.35)
+
+
+func _check_bite(s: Dictionary) -> void:
+	if safe_t > 0.0:
+		return
+	if s.state in [&"rise", &"recover", &"tg_wide", &"sulk", &"leave", &"bounced", &"gulp", &"hh_pause", &"bl_lineup", &"bl_ram"]:
+		return
+	# The one rule: a shark only bites with its special move, or once you're too tired to keep ahead of it.
+	if s.state == &"chase" and (float(s.stalk) > 1.5 or Vector2(s.pos).y > pos.y):
+		return
+	var r := Tune.BITE_RADIUS + (Tune.HH_HEAD_RADIUS - 0.6 if s.type == &"hammerhead" else 0.0)
+	if _mouth(s).distance_to(pos) > r:
+		return
+	if has_tube:
+		has_tube = false
+		safe_t = 1.0
+		s.pos = Vector2(s.pos) - Vector2(s.head) * Tune.BOUNCE_BACK * 0.5
+		s.bulge = 0.0
+		_go(s, &"bounced")
+		_emit(&"tube_pop", {"x": pos.x, "y": pos.y})
+		return
+	mode = Mode.CAUGHT
+	vel = Vector2.ZERO
+	s.gulped = true
+	s.bulge = 0.0
+	s.fin = 1.0
+	_go(s, &"gulp")
+	_emit(&"caught", {"type": s.type, "x": pos.x, "y": pos.y})
+
+
+# --- Items -----------------------------------------------------------------------------------------------------
+
+func _item(id: int) -> Dictionary:
+	for it in items:
+		if it.id == id:
+			return it
+	return {}
+
+
+func _in_seaweed(p: Vector2) -> bool:
+	for it in items:
+		if it.kind == &"seaweed" and p.distance_to(Vector2(it.x, it.y)) < float(it.r):
+			return true
+	return false
+
+
+func _current_push(p: Vector2) -> float:
+	for it in items:
+		if it.kind == &"current" and absf(p.x - float(it.x)) < Tune.CURRENT_HALF_W \
+				and p.y > float(it.y) and p.y < float(it.y) + float(it.len):
+			return Tune.CURRENT_PUSH * float(it.dir)
+	return 0.0
+
+
+func _step_items(dt: float) -> void:
+	for it in items.duplicate():
+		match it.kind:
+			&"junk":
+				if it.flying:
+					var v := Vector2(it.vx, it.vy)
+					it.x = float(it.x) + v.x * dt
+					it.y = float(it.y) + v.y * dt
+					it.travel = float(it.travel) - v.length() * dt
+					if it.travel <= 0.0:
+						it.flying = false
+						it.vx = 0.0
+						it.vy = 0.0
+					elif mode == Mode.SWIM and not it.hit and Vector2(it.x, it.y).distance_to(pos) < float(it.r) + Tune.SWIMMER_RADIUS:
+						it.hit = true
+						if has_tube:
+							has_tube = false
+							safe_t = 0.8
+							_emit(&"tube_pop", {"x": pos.x, "y": pos.y})
+						else:
+							stun_t = Tune.STUN_TIME * 1.3
+							stamina = maxf(0.0, stamina - 0.1)
+							_emit(&"bonk", {"x": pos.x, "y": pos.y})
+				it.bob = float(it.get("bob", 0.0)) + dt
+			&"jelly":
+				it.cool = maxf(0.0, float(it.get("cool", 0.0)) - dt)
+				# Jellies drift slowly side to side.
+				it.x = float(it.x0) + sin(t * 0.6 + float(it.ph)) * 1.2
+				if mode == Mode.SWIM and it.cool <= 0.0 and surf_t <= 0.0 and Vector2(it.x, it.y).distance_to(pos) < Tune.JELLY_RADIUS + Tune.SWIMMER_RADIUS:
+					it.cool = 1.5
+					stun_t = Tune.STUN_TIME
+					stamina = maxf(0.0, stamina - Tune.JELLY_STING)
+					_emit(&"sting", {"x": pos.x, "y": pos.y})
+			&"coconut", &"tube", &"ink", &"surfboard":
+				if mode == Mode.SWIM and Vector2(it.x, it.y).distance_to(pos) < Tune.PICKUP_RADIUS + Tune.SWIMMER_RADIUS:
+					_pickup(it)
+
+
+func _pickup(it: Dictionary) -> void:
+	items.erase(it)
+	match it.kind:
+		&"coconut":
+			stamina = minf(1.0, stamina + Tune.COCONUT)
+		&"tube":
+			has_tube = true
+		&"ink":
+			_ink_t = Tune.INK_TIME
+			_ink_spot = pos
+			if not shark.is_empty() and shark.state != &"rise":
+				shark.bulge = 0.0
+				shark.fin = 1.0
+				_go(shark, &"chase")
+		&"surfboard":
+			surf_t = Tune.SURF_TIME
+	_emit(&"pickup", {"item": it.kind, "id": it.id, "x": it.x, "y": it.y})
+
+
+func ink_active() -> bool:
+	return _ink_t > 0.0
+
+
+func ink_spot() -> Vector2:
+	return _ink_spot
+
+
+# --- Megalodon -------------------------------------------------------------------------------------------------
+
+func _step_meg(dt: float) -> void:
+	if meg.is_empty():
+		if mode == Mode.SWIM and pos.y > meg_next:
+			meg_next += rng.randf_range(Tune.MEG_EVERY[0], Tune.MEG_EVERY[1])
+			if rng.randf() < meg_chance:
+				meg = {"state": &"tell", "st": 0.0, "wave_y": 0.0, "hit": false, "x": rng.randf_range(-6.0, 6.0)}
+				_emit(&"meg_tell", {})
+		return
+	meg.st = float(meg.st) + dt
+	match meg.state:
+		&"tell":
+			if meg.st >= Tune.MEG_TELL:
+				meg.state = &"wave"
+				meg.st = 0.0
+				meg.wave_y = pos.y - Tune.MEG_WAVE_START
+				_emit(&"meg_wave", {})
+		&"wave":
+			var before := float(meg.wave_y)
+			meg.wave_y = before + Tune.MEG_WAVE_SPEED * dt
+			if not shark.is_empty() and before < float(shark.pos.y) and meg.wave_y >= float(shark.pos.y):
+				shark.pos = Vector2(shark.pos) - Vector2(0, Tune.MEG_PUSH_SHARK)
+				_go(shark, &"recover")
+			if not meg.hit and meg.wave_y >= pos.y:
+				meg.hit = true
+				if mode == Mode.SWIM:
+					if dash_t > 0.0 or sprinting:
+						ride_t = Tune.MEG_RIDE_TIME
+						_emit(&"ride", {})
+					else:
+						stamina = maxf(0.0, stamina - Tune.MEG_SWAMP_STAMINA)
+						stun_t = Tune.STUN_TIME
+						_emit(&"swamped", {})
+			if meg.wave_y > pos.y + 40.0:
+				meg = {}
+
+
+## How close the wave is, 0..1 (the window where a dash rides it), for the hint.
+func meg_ride_window() -> bool:
+	return not meg.is_empty() and meg.state == &"wave" and not meg.hit and pos.y - float(meg.wave_y) < 4.5
+
+
+# --- Course ----------------------------------------------------------------------------------------------------
+
+func _generate_to(y_to: float) -> void:
+	while _gen_y < y_to:
+		var prev_y := _gen_y
+		var prev_r := 5.0 if islands.size() == 1 else float(islands[-1].r)
+		var gap := Tune.FIRST_ISLAND if islands.size() == 1 else Tune.gap_at(prev_y)
+		var y := prev_y + gap * rng.randf_range(0.9, 1.1)
+		var lanes: Array = Tune.ISLAND_X.duplicate()
+		if rng.randf() < 0.75:
+			lanes.erase(_lane_of(_gen_x))
+		var x := float(lanes[rng.randi_range(0, lanes.size() - 1)]) + rng.randf_range(-Tune.ISLAND_JITTER, Tune.ISLAND_JITTER)
+		var r := rng.randf_range(Tune.ISLAND_RADIUS[0], Tune.ISLAND_RADIUS[1])
+		var kinds := [&"sandbar", &"palm", &"lighthouse", &"raft"]
+		var kind: StringName = kinds[rng.randi_range(0, kinds.size() - 1)]
+		if islands.size() == 1:
+			kind = &"palm"
+		var isl := {"id": _id(), "x": x, "y": y, "r": r, "kind": kind, "visited": false}
+		islands.append(isl)
+		_fill_gap(prev_y + prev_r + 7.0, y - r - 5.0, Vector2(x, y), r)
+		_gen_y = y
+		_gen_x = x
+
+
+func _lane_of(x: float) -> float:
+	var best_l := 0.0
+	for l: float in Tune.ISLAND_X:
+		if absf(x - l) < absf(x - best_l):
+			best_l = l
+	return best_l
+
+
+func _fill_gap(y0: float, y1: float, isl: Vector2, isl_r: float) -> void:
+	if y1 - y0 < 6.0:
+		return
+	var row := Tune.hazards_at(y0)
+	var placed: Array[Vector2] = []
+	var free_spot := func(min_d: float) -> Vector2:
+		for _i in 12:
+			var p := Vector2(rng.randf_range(-Tune.LANE_HALF + 1.5, Tune.LANE_HALF - 1.5), rng.randf_range(y0, y1))
+			var ok := p.distance_to(isl) > isl_r + 4.0
+			for q in placed:
+				if p.distance_to(q) < min_d:
+					ok = false
+			if ok:
+				placed.append(p)
+				return p
+		return Vector2.INF
+	# Pickups
+	var n := rng.randi_range(Tune.PICKUPS_PER_GAP[0], Tune.PICKUPS_PER_GAP[1])
+	for _i in n:
+		var p: Vector2 = free_spot.call(3.0)
+		if p == Vector2.INF:
+			continue
+		items.append({"id": _id(), "kind": _pick_pickup(y0), "x": p.x, "y": p.y})
+	# Currents (long strips)
+	for _i in int(row[3]):
+		var p: Vector2 = free_spot.call(6.0)
+		if p == Vector2.INF:
+			continue
+		var length := rng.randf_range(Tune.CURRENT_LEN[0], Tune.CURRENT_LEN[1])
+		if p.y + length > y1:
+			continue
+		items.append({"id": _id(), "kind": &"current", "x": clampf(p.x, -9.0, 9.0), "y": p.y, "len": length,
+			"dir": 1.0 if rng.randf() < 0.55 else -1.0})
+	for _i in int(row[2]):
+		var p: Vector2 = free_spot.call(5.0)
+		if p == Vector2.INF:
+			continue
+		items.append({"id": _id(), "kind": &"seaweed", "x": p.x, "y": p.y,
+			"r": rng.randf_range(Tune.SEAWEED_RADIUS[0], Tune.SEAWEED_RADIUS[1])})
+	for _i in int(row[1]):
+		var p: Vector2 = free_spot.call(3.0)
+		if p == Vector2.INF:
+			continue
+		items.append({"id": _id(), "kind": &"jelly", "x": p.x, "y": p.y, "x0": p.x, "ph": rng.randf() * TAU, "cool": 0.0})
+	for _i in int(row[4]):
+		var p: Vector2 = free_spot.call(3.0)
+		if p == Vector2.INF:
+			continue
+		items.append({"id": _id(), "kind": &"junk", "x": p.x, "y": p.y, "r": Tune.BL_JUNK_RADIUS, "flying": false,
+			"vx": 0.0, "vy": 0.0, "wobble": 0.0, "travel": 0.0, "log": rng.randf() < 0.5, "hit": false})
+
+
+func _pick_pickup(y: float) -> StringName:
+	var total := 0.0
+	for k: StringName in Tune.PICKUPS:
+		if y >= float(Tune.PICKUPS[k].from):
+			total += float(Tune.PICKUPS[k].weight)
+	var roll := rng.randf() * total
+	for k: StringName in Tune.PICKUPS:
+		if y >= float(Tune.PICKUPS[k].from):
+			roll -= float(Tune.PICKUPS[k].weight)
+			if roll <= 0.0:
+				return k
+	return &"coconut"
+
+
+func _prune() -> void:
+	var cut := pos.y - 40.0
+	for it in items.duplicate():
+		if float(it.y) + float(it.get("len", 0.0)) < cut:
+			items.erase(it)
+	while islands.size() > 2 and float(islands[0].y) < cut - 20.0 and islands[0] != rest_island:
+		islands.remove_at(0)
+	for s in sharks.duplicate():
+		if s != shark and float(s.pos.y) < pos.y - 45.0:
+			sharks.erase(s)
+
+
+func next_island() -> Dictionary:
+	for isl in islands:
+		if float(isl.y) > pos.y and not isl.visited:
+			return isl
+	return {}
+
+
+func _id() -> int:
+	_next_id += 1
+	return _next_id
+
+
+func _emit(kind: StringName, data: Dictionary) -> void:
+	data.kind = kind
+	events.append(data)

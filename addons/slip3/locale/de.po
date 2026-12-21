@@ -1,0 +1,138 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: addons/slip3/ads.gd:186
+msgid "Loading ad..."
+msgstr "Werbung wird geladen..."
+
+#: addons/slip3/ui/settings.gd:134
+msgid "ADS REMOVED"
+msgstr "WERBEFREI"
+
+#: addons/slip3/ui/settings.gd:138
+msgid "REMOVE ADS"
+msgstr "WERBUNG ENTFERNEN"
+
+#: addons/slip3/ui/settings.gd:146
+msgid "NOTHING TO RESTORE"
+msgstr "KEINE KÄUFE GEFUNDEN"
+
+# %d = how many purchases came back.
+#: addons/slip3/ui/settings.gd:146
+msgid "RESTORED %d"
+msgstr "WIEDERHERGESTELLT: %d"
+
+# %s = the app's version number, like 1.2.
+#: addons/slip3/ui/settings.gd:154
+msgid "Version %s"
+msgstr "Version %s"
+
+#: addons/slip3/ui/settings.gd:168
+msgid "BACK"
+msgstr "ZURÜCK"
+
+#: addons/slip3/ui/settings.gd:41
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: addons/slip3/ui/settings.gd:44 addons/slip3/ui/store_sheet.gd:52
+msgid "DONE"
+msgstr "FERTIG"
+
+# Section heading over Sound, Music and Haptics (vibration). Shown in capitals.
+#: addons/slip3/ui/settings.gd:49
+msgid "Sound & feel"
+msgstr "Ton und Vibration"
+
+#: addons/slip3/ui/settings.gd:50
+msgid "Sound"
+msgstr "Ton"
+
+#: addons/slip3/ui/settings.gd:52
+msgid "Music"
+msgstr "Musik"
+
+# The phone's vibration feedback on taps and hits.
+#: addons/slip3/ui/settings.gd:54
+msgid "Haptics"
+msgstr "Vibration"
+
+#: addons/slip3/ui/settings.gd:61
+msgid "Purchases"
+msgstr "Käufe"
+
+#: addons/slip3/ui/settings.gd:67 addons/slip3/ui/store_sheet.gd:70
+msgid "RESTORE PURCHASES"
+msgstr "KÄUFE WIEDERHERSTELLEN"
+
+#: addons/slip3/ui/settings.gd:69
+msgid "RESTORING..."
+msgstr "WIEDERHERSTELLEN..."
+
+#: addons/slip3/ui/settings.gd:76 addons/slip3/ui/store_sheet.gd:94
+msgid "Privacy"
+msgstr "Datenschutz"
+
+#: addons/slip3/ui/settings.gd:77
+msgid "Share usage data"
+msgstr "Nutzungsdaten teilen"
+
+#: addons/slip3/ui/settings.gd:80
+msgid "AD PRIVACY CHOICES"
+msgstr "DATENSCHUTZ FÜR WERBUNG"
+
+#: addons/slip3/ui/settings.gd:84
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
+#: addons/slip3/ui/settings.gd:86
+msgid "About"
+msgstr "Info"
+
+#: addons/slip3/ui/settings.gd:88
+msgid "Support"
+msgstr "Hilfe"
+
+#: addons/slip3/ui/settings.gd:89 addons/slip3/ui/settings.gd:162
+msgid "Credits & licences"
+msgstr "Mitwirkende und Lizenzen"
+
+#: addons/slip3/ui/share_card.gd:75
+msgid "FREE ON THE APP STORE"
+msgstr "GRATIS IM APP STORE"
+
+#: addons/slip3/ui/store_sheet.gd:100
+msgid "Terms"
+msgstr "Bedingungen"
+
+#: addons/slip3/ui/store_sheet.gd:111
+msgid "OWNED"
+msgstr "GEKAUFT"
+
+#: addons/slip3/ui/store_sheet.gd:41
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+#: addons/slip3/ui/store_sheet.gd:49
+msgid "Store"
+msgstr "Shop"
+
+#: addons/slip3/ui/store_sheet.gd:69
+msgid "Nothing for sale yet."
+msgstr "Noch nichts im Angebot."
+
+# A switch's state, drawn inside the switch: keep it very short.
+#: addons/slip3/ui/ui.gd:187
+msgid "OFF"
+msgstr "AUS"
+
+# A switch's state, drawn inside the switch: keep it very short.
+#: addons/slip3/ui/ui.gd:187
+msgid "ON"
+msgstr "AN"

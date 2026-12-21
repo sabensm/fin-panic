@@ -1,0 +1,13 @@
+[gd_resource type="Environment" format=3]
+
+; UNTESTED default, profile on device
+; Default environment (project setting rendering/environment/defaults/default_environment).
+; AgX tonemap, glow off (measured in Golf Gone Far: extra full-screen passes, more video memory), fog off. The bible's LT- rules replace these after kickoff.
+
+[resource]
+ambient_light_source = 2
+ambient_light_color = Color(0.75, 0.78, 0.85, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 4
+glow_enabled = false
+fog_enabled = false
