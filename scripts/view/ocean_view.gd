@@ -176,41 +176,22 @@ var _nodes := {}  ## id -> Node3D (islands, items)
 var _sharks := {}  ## id -> Node3D
 var _lanes := {}  ## shark id -> strike-lane MeshInstance3D
 var _lane_shader: Shader
-var _swimmer: Node3D
-var _parts := {}  ## swimmer parts by name
+var _swimmer: SwimmerView
 var _buoys: MultiMeshInstance3D
 var _best_line: Node3D
 var _wave: Node3D
-var _meg_shadow: Node3D
+var _meg_shadow: SharkView
+var _meg_dark: StandardMaterial3D
 var _cap: Node3D
 var _cap_v := Vector3.ZERO
 var _fx: Array[Dictionary] = []  ## short-lived rings and splashes
 var _mats := {}
 var _shaders := {}
-var _stroke := 0.0
 var _gulp_t := -1.0
 
 
 func _ready() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("7fd6ea")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("cfefff")
-	e.ambient_light_energy = 0.42
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.environment = e
-	add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52.0, -40.0, 0.0)
-	sun.light_energy = 0.85
-	sun.light_color = Color("fff1d6")
-	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.35
-	sun.shadow_blur = 1.5
-	sun.directional_shadow_max_distance = 60.0
-	add_child(sun)
+	add_light(self)
 	cam = Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = 40.0
@@ -220,6 +201,40 @@ func _ready() -> void:
 	_build_buoys()
 	_best_line = _make_best_line()
 	add_child(_best_line)
+	# Cut the foam and the wave and compile the sharks' shaders now, not in the middle of a chase (the Megalodon's
+	# shadow alone froze an iPhone 17 Pro for 120 ms when it first appeared).
+	for kind: StringName in SharkView.MODELS:
+		_make_shark(kind).free()
+	_meg_dark = mat(Color("06283d"), true, 0.55).duplicate()
+	_meg_dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS  # one even shade where fins overlap
+	_meg_dark.render_priority = 2  # over the water, or the surface washes it out
+	_lane_shader = Shader.new()
+	_lane_shader.code = LANE_SHADER
+	if _wave_mesh == null:
+		_wave_mesh = _cut_wave()
+
+
+## The game's sky colour, fill light and sun (static: the model line-up in tools/shots uses the same light).
+static func add_light(to: Node3D) -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("7fd6ea")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("cfefff")
+	e.ambient_light_energy = 0.42
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.environment = e
+	to.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52.0, -40.0, 0.0)
+	sun.light_energy = 0.85
+	sun.light_color = Color("fff1d6")
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.35
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_max_distance = 60.0
+	to.add_child(sun)
 
 
 func set_sim(s: RunSim) -> void:
@@ -244,7 +259,8 @@ func set_sim(s: RunSim) -> void:
 	if _meg_shadow:
 		_meg_shadow.queue_free()
 		_meg_shadow = null
-	_swimmer = _make_swimmer()
+	_swimmer = SwimmerView.new()
+	_swimmer.wear(Cosmetics.outfit())
 	add_child(_swimmer)
 	_gulp_t = -1.0
 	cam_x = sim.pos.x * 0.5
@@ -253,6 +269,11 @@ func set_sim(s: RunSim) -> void:
 	_best_line.position = Vector3(0.0, 0.03, -sim.best)
 	_update_camera(0.0, true)
 	_process(0.0)
+
+
+## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
+func wear(outfit: Dictionary) -> void:
+	_swimmer.wear(outfit)
 
 
 func w(p: Vector2, h := 0.0) -> Vector3:
@@ -735,9 +756,7 @@ func _make_item(it: Dictionary) -> Node3D:
 				part(sphere(0.07), Color("2b1a0e"), Vector3(-0.12 + i * 0.12, 0.33, 0.12 - abs(i - 1) * 0.08), Vector3.ZERO, Vector3.ONE, n)
 			_ring(n, Color("ffe066"))
 		&"tube":
-			part(torus(0.32, 0.62), Color("ff6b35"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
-			for i in 4:
-				part(box(Vector3(0.18, 0.34, 0.34)), Color.WHITE, Vector3(cos(i * PI / 2) * 0.47, 0, sin(i * PI / 2) * 0.47), Vector3(0, -i * 90, 0), Vector3.ONE, n)
+			n.add_child(SwimmerView.loose("Tube", Cosmetics.outfit()[&"tube"]))
 			_ring(n, Color("ffe066"))
 		&"ink":
 			part(sphere(0.36), Color("9d4edd"), Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.0, 1.0, 1.25), n)
@@ -749,8 +768,9 @@ func _make_item(it: Dictionary) -> Node3D:
 			part(sphere(0.05), Color.BLACK, Vector3(0.14, 0.46, -0.16), Vector3.ZERO, Vector3.ONE, n)
 			_ring(n, Color("ffe066"))
 		&"surfboard":
-			part(capsule(0.3, 2.0), Color("ffd43b"), Vector3.ZERO, Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.25), n)
-			part(box(Vector3(0.12, 0.1, 1.8)), Color("e8590c"), Vector3(0, 0.06, 0), Vector3.ZERO, Vector3.ONE, n)
+			var board := SwimmerView.loose("Board", Cosmetics.outfit()[&"board"])
+			board.scale = Vector3.ONE * 0.85
+			n.add_child(board)
 			_ring(n, Color("ffe066"))
 		&"jelly":
 			n.scale = Vector3.ONE * 1.6
@@ -992,86 +1012,27 @@ func _ring(n: Node3D, c: Color) -> void:
 
 # --- Swimmer ---------------------------------------------------------------------------------------------------
 
-func _make_swimmer() -> Node3D:
-	var root := Node3D.new()
-	var body := Node3D.new()
-	root.add_child(body)
-	_parts.body = body
-	var skin := Color("f1c27d")
-	# Lying in the water, head toward -Z (forward).
-	_parts.torso = part(capsule(0.26, 1.0), Color("ffbe0b"), Vector3(0, -0.05, 0.15), Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.75), body)
-	_parts.head = part(sphere(0.24), skin, Vector3(0, 0.1, -0.5), Vector3.ZERO, Vector3.ONE, body)
-	_parts.cap = part(sphere(0.255), Color("ff3b30"), Vector3(0, 0.08, -0.6), Vector3.ZERO, Vector3(1.0, 1.0, 0.75), body)
-	part(sphere(0.06), Color("1d1d1d"), Vector3(-0.09, 0.3, -0.55), Vector3.ZERO, Vector3.ONE, body)
-	part(sphere(0.06), Color("1d1d1d"), Vector3(0.09, 0.3, -0.55), Vector3.ZERO, Vector3.ONE, body)
-	part(capsule(0.03, 0.16), Color("8a2b2b"), Vector3(0, 0.3, -0.42), Vector3(0, 0, 90), Vector3.ONE, body)
-	for side in [-1.0, 1.0]:
-		var sh := Node3D.new()
-		sh.position = Vector3(side * 0.3, 0.02, -0.2)
-		body.add_child(sh)
-		part(capsule(0.09, 0.75), skin, Vector3(0, 0, -0.33), Vector3(90, 0, 0), Vector3.ONE, sh)
-		_parts["arm%d" % int(side)] = sh
-		var hip := Node3D.new()
-		hip.position = Vector3(side * 0.13, -0.08, 0.6)
-		body.add_child(hip)
-		part(capsule(0.1, 0.8), skin, Vector3(0, 0, 0.35), Vector3(90, 0, 0), Vector3.ONE, hip)
-		_parts["leg%d" % int(side)] = hip
-	_parts.tube = part(torus(0.38, 0.66), Color("ff6b35"), Vector3(0, 0.0, -0.05), Vector3.ZERO, Vector3.ONE, root)
-	_parts.board = part(capsule(0.32, 2.2), Color("ffd43b"), Vector3(0, -0.12, 0.1), Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.25), root)
-	_parts.wake = part(torus(0.55, 0.75), Color.WHITE, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 1.3), root, true, 0.45)
-	root.scale = Vector3.ONE * 1.45  # cartoon-big so they read from the high camera
-	return root
-
-
 func _sync_swimmer(dt: float) -> void:
 	var s := _swimmer
-	var body: Node3D = _parts.body
 	var resting := sim.mode == RunSim.Mode.REST
-	var caught := sim.mode == RunSim.Mode.CAUGHT
 	s.position = w(sim.pos, 0.0)
-	_parts.tube.visible = sim.has_tube
-	_parts.tube.position.y = 1.15 if resting else 0.0
-	_parts.board.visible = sim.surf_t > 0.0
-	_parts.wake.visible = not resting and not caught
-	var spd := sim.vel.length()
-	_stroke += dt * (2.0 + spd * 1.3) * (1.8 if sim.dash_t > 0.0 else 1.0)
+	s.sync(sim, dt)
 	if resting:
-		# Standing on the sand, bouncing on their toes, waving now and then.
-		body.rotation_degrees = Vector3(90, 0, 0)  # upright, facing the camera
-		body.position = Vector3(0, 1.75 + absf(sin(sim.t * 3.0)) * 0.08, 0)
-		_parts.arm1.rotation_degrees = Vector3(sin(sim.t * 8.0) * 28.0, 0, 0)
-		_parts["arm-1"].rotation_degrees = Vector3(165, 0, 0)
-		_parts.leg1.rotation_degrees = Vector3.ZERO
-		_parts["leg-1"].rotation_degrees = Vector3.ZERO
 		s.rotation.y = 0.0
 	else:
-		var tired := sim.is_tired() and sim.surf_t <= 0.0 and sim.ride_t <= 0.0
-		body.position = Vector3(0, (0.25 if sim.surf_t > 0.0 else 0.0) + sin(_stroke * 2.0) * 0.03, 0)
-		if tired:
-			# Doggy paddle: head up, little paws.
-			body.rotation_degrees = Vector3(28, 0, sin(_stroke * 2.0) * 6.0)
-			_parts.arm1.rotation_degrees = Vector3(sin(_stroke * 2.5) * 40.0 + 20.0, 0, 0)
-			_parts["arm-1"].rotation_degrees = Vector3(-sin(_stroke * 2.5) * 40.0 + 20.0, 0, 0)
-		else:
-			body.rotation_degrees = Vector3(0, 0, sin(_stroke) * 14.0)
-			_parts.arm1.rotation_degrees = Vector3(fmod(_stroke * 57.3, 360.0), 0, 0)
-			_parts["arm-1"].rotation_degrees = Vector3(fmod(_stroke * 57.3 + 180.0, 360.0), 0, 0)
-		_parts.leg1.rotation_degrees = Vector3(sin(_stroke * 4.0) * 22.0, 0, 0)
-		_parts["leg-1"].rotation_degrees = Vector3(-sin(_stroke * 4.0) * 22.0, 0, 0)
 		var lean := clampf(-sim.vel.x * 0.06, -0.45, 0.45)
 		s.rotation.y = lerp_angle(s.rotation.y, lean, minf(1.0, dt * 10.0))
 		if sim.spin_t > 0.0:
 			s.rotation.y = fposmod(sim.t * 18.0, TAU)
 		elif sim.net_t > 0.0:
-			s.rotation.y += sin(sim.t * 26.0) * 0.5
-			body.rotation_degrees.z = sin(sim.t * 20.0) * 30.0
+			s.rotation.y += sin(sim.t * 26.0) * 0.3
 		elif sim.stun_t > 0.0:
-			s.rotation.y += sin(sim.t * 30.0) * 0.4
-	if caught:
+			s.rotation.y += sin(sim.t * 30.0) * 0.25
+	if sim.mode == RunSim.Mode.CAUGHT:
 		if _gulp_t < 0.0:
 			_gulp_t = 0.0
 		_gulp_t += dt
-		s.visible = _gulp_t < 0.25
+		s.visible = _gulp_t < 0.14
 		if _gulp_t > 0.55 and _cap == null:
 			_spit_cap()
 	else:
@@ -1087,8 +1048,7 @@ func _sync_swimmer(dt: float) -> void:
 
 
 func _spit_cap() -> void:
-	_cap = Node3D.new()
-	part(sphere(0.25), Color("ff3b30"), Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.6, 1.0), _cap)
+	_cap = _swimmer.loose_hat()
 	var s := sim.shark
 	var p := sim.pos
 	if not s.is_empty():
@@ -1100,130 +1060,34 @@ func _spit_cap() -> void:
 
 # --- Sharks ----------------------------------------------------------------------------------------------------
 
-const SHARK_LOOK := {
-	&"great_white": {"body": Color("5c677d"), "belly": Color("edf2f4"), "len": 3.2, "w": 0.6, "fin": Vector3(0.34, 1.2, 1.0)},
-	&"hammerhead": {"body": Color("3f6e8c"), "belly": Color("e0ecf2"), "len": 3.0, "w": 0.5, "fin": Vector3(0.3, 1.35, 0.7)},
-	&"tiger": {"body": Color("c9792b"), "belly": Color("fbe7c6"), "len": 3.1, "w": 0.56, "fin": Vector3(0.3, 1.0, 0.95)},
-	&"bull": {"body": Color("6b5e45"), "belly": Color("e9e3d3"), "len": 2.8, "w": 0.72, "fin": Vector3(0.4, 0.85, 1.1)},
-}
-
-
-func _make_shark(type: StringName) -> Node3D:
-	var look: Dictionary = SHARK_LOOK[type]
-	var root := Node3D.new()
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	var c: Color = look.body
-	var L: float = look.len
-	var W: float = look.w
-	# Head toward -Z. The body sits just under the surface; the fin and the top of the head break it.
-	part(capsule(W, L), c, Vector3(0, -0.12, 0.1), Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.7), body)
-	part(capsule(W * 0.8, L * 0.45), look.belly, Vector3(0, -0.3, -0.15), Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.5), body)
-	var tail := Node3D.new()
-	tail.name = "Tail"
-	tail.position = Vector3(0, -0.2, L * 0.5 + 0.05)
-	body.add_child(tail)
-	part(prism(Vector3(1.3, 0.9, 0.12)), c.darkened(0.1), Vector3(0, 0, 0.35), Vector3(-90, 0, 0), Vector3.ONE, tail)
-	for side in [-1.0, 1.0]:
-		part(prism(Vector3(0.9, 0.55, 0.08)), c.darkened(0.08), Vector3(side * (W + 0.3), -0.3, -0.1), Vector3(-90, 0, side * 70.0), Vector3.ONE, body)
-	var fin := Node3D.new()
-	fin.name = "Fin"
-	body.add_child(fin)
-	var fs: Vector3 = look.fin
-	var fin_mesh := part(prism(Vector3(fs.z, fs.y, fs.x), 0.25), c.darkened(0.25), Vector3(0, fs.y * 0.5, 0), Vector3(0, 90, 0), Vector3.ONE, fin)
-	# White water peeling off the fin, so it reads from above.
-	part(prism(Vector3(fs.x * 3.2, 0.06, fs.z * 1.6), 0.5), Color.WHITE, Vector3(0, 0.02, fs.z * 0.55), Vector3(90, 0, 0), Vector3.ONE, fin, true, 0.75)
-	if type == &"bull":
-		fin_mesh.scale = Vector3(1.0, 1.0, 1.4)
-	fin.position = Vector3(0, -0.05, 0.05)
-	var face := Node3D.new()
-	face.name = "Face"
-	face.position = Vector3(0, 0.12, -L * 0.5 + 0.1)
-	body.add_child(face)
-	if type == &"hammerhead":
-		part(capsule(0.28, 2.0), c, Vector3(0, -0.12, -0.15), Vector3(0, 0, 90), Vector3(1.0, 1.0, 0.45), face)
-		for side in [-1.0, 1.0]:
-			part(sphere(0.2), Color.WHITE, Vector3(side * 0.95, 0.06, -0.15), Vector3.ZERO, Vector3.ONE, face)
-			part(sphere(0.1), Color.BLACK, Vector3(side * 0.95, 0.2, -0.22), Vector3.ZERO, Vector3.ONE, face)
-		part(capsule(0.07, 0.7), Color.WHITE, Vector3(0, 0.02, -0.38), Vector3(0, 0, 90), Vector3.ONE, face)
-	else:
-		for side in [-1.0, 1.0]:
-			part(sphere(0.21), Color.WHITE, Vector3(side * 0.22, 0.05, 0.1), Vector3.ZERO, Vector3.ONE, face)
-			part(sphere(0.1), Color.BLACK, Vector3(side * 0.22, 0.2, 0.05), Vector3.ZERO, Vector3.ONE, face)
-		# A big goofy grin across the snout, with a couple of blocky teeth.
-		part(capsule(0.08, W * 1.6), Color.WHITE, Vector3(0, -0.05, -0.22), Vector3(0, 0, 90), Vector3.ONE, face)
-		for i in 3:
-			part(box(Vector3(0.1, 0.1, 0.1)), Color.WHITE, Vector3(-0.15 + i * 0.15, -0.12, -0.24), Vector3.ZERO, Vector3.ONE, face)
-	if type == &"tiger":
-		var stripes := Node3D.new()
-		stripes.name = "Stripes"
-		body.add_child(stripes)
-		for i in 5:
-			part(box(Vector3(W * 1.5, 0.08, 0.16)), Color("3d2b1f"), Vector3(0, W * 0.7 - 0.12, -0.7 + i * 0.4), Vector3.ZERO, Vector3.ONE, stripes)
-	if type == &"bull":
-		part(sphere(0.35), c.darkened(0.05), Vector3(0, -0.05, -L * 0.42), Vector3.ZERO, Vector3(1.4, 0.8, 1.0), body)
-	var bulge := part(torus(0.9, 1.15), Color.WHITE, Vector3(0, 0.02, -L * 0.2), Vector3.ZERO, Vector3.ONE, root, true, 0.6)
+func _make_shark(type: StringName) -> SharkView:
+	var n := SharkView.new(type)
+	var bulge := part(torus(0.9, 1.15), Color.WHITE, Vector3(0, 0.02, -0.65), Vector3.ZERO, Vector3.ONE, n, true, 0.6)
 	bulge.name = "Bulge"
-	var wake := part(torus(0.4, 0.6), Color.WHITE, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 2.2), root, true, 0.35)
-	wake.name = "Wake"
-	var alarm := part(torus(1.5, 1.8), Color("ff3b30"), Vector3(0, 0.2, -0.4), Vector3.ZERO, Vector3.ONE, root, true, 0.8)
+	var alarm := part(torus(1.9, 2.2), Color("ff3b30"), Vector3(0, 0.05, 0.1), Vector3.ZERO, Vector3.ONE, n, true, 0.8)
 	var am: StandardMaterial3D = alarm.material_override.duplicate()
-	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	am.render_priority = 4
 	alarm.material_override = am
 	alarm.name = "Alarm"
-	return root
+	return n
 
 
 func _sync_sharks(dt: float) -> void:
 	var live := {}
 	for s in sim.sharks:
 		live[s.id] = true
-		var n: Node3D = _sharks.get(s.id)
+		var n: SharkView = _sharks.get(s.id)
 		if n == null:
 			n = _make_shark(s.type)
 			add_child(n)
 			_sharks[s.id] = n
-		var body: Node3D = n.get_node("Body")
-		var fin: Node3D = body.get_node("Fin")
-		var tail: Node3D = body.get_node("Tail")
+		n.position = w(s.pos)
+		n.sync(s, sim.pos, sim.t, dt)
 		var bulge: MeshInstance3D = n.get_node("Bulge")
-		var p: Vector2 = s.pos
-		n.position = w(p)
-		var h: Vector2 = s.head
-		var yaw := atan2(-h.x, h.y)  # sim heading -> rotation about Y for a model facing -Z
-		n.rotation.y = lerp_angle(n.rotation.y, yaw, minf(1.0, dt * 14.0))
-		if float(s.get("spin", 0.0)) > 0.0:
-			n.rotation.y = fposmod(sim.t * 14.0, TAU)
-		var swim := sim.t * (6.0 + float(s.speed) * 1.2)
-		tail.rotation.y = sin(swim) * 0.45
-		var wig := float(s.wiggle)
-		body.rotation.z = sin(sim.t * 22.0) * 0.12 * wig
-		# Rising: the whole shark comes up from deep water. The fin sinking is the Great White's tell.
-		var depth := (1.0 - float(s.fin)) * 0.75
-		if s.state == &"rise":
-			depth = (1.0 - float(s.fin)) * 1.6
-		body.position.y = -depth
-		fin.position.y = -0.05 - (1.0 - float(s.fin)) * 0.9 if s.state != &"rise" else -0.05
 		bulge.visible = float(s.bulge) > 0.02
 		var bs := 0.6 + float(s.bulge) * 0.9 + sin(sim.t * 18.0) * 0.06
 		bulge.scale = Vector3(bs, 1.0, bs)
-		(n.get_node("Wake") as Node3D).visible = float(s.speed) > 6.0
-		if s.type == &"tiger":
-			var stripes: Node3D = body.get_node("Stripes")
-			stripes.visible = float(s.flash) <= 0.0 or fmod(sim.t, 0.16) < 0.08
-		if s.type == &"hammerhead" and s.state == &"hh_pause":
-			body.get_node("Face").rotation.y = sin(sim.t * 25.0) * 0.25
-		elif s.type == &"hammerhead":
-			body.get_node("Face").rotation.y = 0.0
 		_sync_warning(s, n)
-		if s.state == &"gulp":
-			var g := float(s.st)
-			body.scale = Vector3.ONE * (1.0 + 0.15 * sin(minf(g, 1.2) * 12.0))
-			body.position.y = 0.2 * sin(minf(g * 3.0, PI))
-		else:
-			body.scale = Vector3.ONE
 	for id: int in _sharks.keys():
 		if not live.has(id):
 			_sharks[id].queue_free()
@@ -1249,9 +1113,6 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 			lane.visible = false
 		return
 	if lane == null:
-		if _lane_shader == null:
-			_lane_shader = Shader.new()
-			_lane_shader.code = LANE_SHADER
 		var m := ShaderMaterial.new()
 		m.shader = _lane_shader
 		m.render_priority = 3
@@ -1291,24 +1152,81 @@ func _sync_meg(dt: float) -> void:
 			var k := float(m.st) / Tune.MEG_TELL
 			dip = sin(k * PI) * 0.7
 			if _meg_shadow == null:
-				_meg_shadow = Node3D.new()
-				part(capsule(3.0, 16.0), Color("06283d"), Vector3.ZERO, Vector3(0, 0, 90), Vector3(1.0, 1.0, 0.5), _meg_shadow, true, 0.75)
-				part(prism(Vector3(3.5, 2.5, 0.3)), Color("06283d"), Vector3(7.5, 0, 0), Vector3(-90, 0, 90), Vector3.ONE, _meg_shadow, true, 0.75)
+				_meg_shadow = SharkView.new(&"megalodon")
+				_meg_shadow.as_shadow(_meg_dark)
+				_meg_shadow.scale = Vector3(4.0, 0.12, 4.0)
+				_meg_shadow.rotation.y = -PI / 2  # crossing left to right
 				add_child(_meg_shadow)
-			_meg_shadow.position = Vector3(lerpf(-34.0, 34.0, k), -1.6, -sim.pos.y - 22.0)
+			_meg_shadow.idle(sim.t, 5.0, 0.0)
+			_meg_shadow.position = Vector3(lerpf(-34.0, 34.0, k), 0.05, -sim.pos.y - 22.0)
 		else:
 			if _meg_shadow:
 				_meg_shadow.queue_free()
 				_meg_shadow = null
 			if _wave == null:
-				_wave = Node3D.new()
-				part(capsule(1.4, 40.0), Color("48cae4"), Vector3(0, 0.0, 0), Vector3(0, 0, 90), Vector3(1.0, 1.0, 0.6), _wave)
-				part(capsule(0.45, 40.0), Color.WHITE, Vector3(0, 0.75, -0.5), Vector3(0, 0, 90), Vector3.ONE, _wave)
-				for i in 12:
-					part(sphere(0.5, 8), Color.WHITE, Vector3(-18.0 + i * 3.3, 0.9, -0.9), Vector3.ZERO, Vector3.ONE, _wave)
+				_wave = _make_wave()
 				add_child(_wave)
-			_wave.position = Vector3(cam_x, 0.0, -float(m.wave_y))
+			_wave.position = Vector3(cam_x, sin(sim.t * 5.0) * 0.08, -float(m.wave_y))
+			# The old shark rides right behind its wave, jaws working.
+			var meg: SharkView = _wave.get_node("Meg")
+			meg.idle(sim.t, 9.0, 0.55 + 0.45 * sin(sim.t * 7.0))
+			meg.position.x = clampf(sim.pos.x - cam_x, -7.0, 7.0)
+			# It dives as the wave reaches you: it never bites, and it must not hide the swimmer.
+			var up := smoothstep(1.5, 7.0, sim.pos.y - float(m.wave_y))
+			meg.position.y = 0.35 - 6.0 * (1.0 - up)
+			meg.visible = up > 0.01
 	_water_mat.set_shader_parameter("dip", dip)
+
+
+## The Megalodon's wave with the old shark behind it.
+func _make_wave() -> Node3D:
+	var n := Node3D.new()
+	if _wave_mesh == null:
+		_wave_mesh = _cut_wave()
+	var face := MeshInstance3D.new()
+	face.mesh = _wave_mesh
+	face.material_override = Character.PAINT
+	n.add_child(face)
+	var meg := SharkView.new(&"megalodon")
+	meg.name = "Meg"
+	meg.scale = Vector3.ONE * 2.6
+	meg.position = Vector3(0, 0.35, 5.6)
+	n.add_child(meg)
+	return n
+
+
+static var _wave_mesh: ArrayMesh
+
+## A rolling wall of water: dark face, bright lip curling over in scallops, foam on top.
+static func _cut_wave() -> ArrayMesh:
+	# Profile from the front foot, up the face, over the lip and down the back: [z, y, colour of the strip that follows].
+	var cut := [[-1.6, -0.25, Color("1a8fa8")], [-0.95, 0.35, Color("2ba7bf")], [-1.0, 1.0, Color("f4fdff")], [-0.35, 1.5, Color("e3f8fb")],
+		[0.45, 1.15, Color("3bb4cc")], [1.4, 0.45, Color("2a9fb8")], [2.5, -0.3, Color.WHITE]]
+	var fine := 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last: Array[Vector3] = []
+	for i in 177:
+		var x := -22.0 + i * 0.25
+		var row: Array[Vector3] = []
+		var swell := 1.0 + 0.10 * sin(x * 0.9) + 0.06 * sin(x * 2.1 + 1.0)
+		var curl := absf(sin(x * 1.15 + 0.4 * sin(x * 0.5)))
+		for c in cut.size() - 1:
+			for k in fine if c < cut.size() - 2 else fine + 1:
+				var t := float(k) / fine
+				var q := [cut[maxi(c - 1, 0)], cut[c], cut[c + 1], cut[mini(c + 2, cut.size() - 1)]]
+				var z := cubic_interpolate(q[1][0], q[2][0], q[0][0], q[3][0], t)
+				var y := cubic_interpolate(q[1][1], q[2][1], q[0][1], q[3][1], t)
+				var lip := exp(-pow((c + t - 2.0) / 0.55, 2.0))
+				row.append(Vector3(x, y * swell - lip * curl * 0.22, z - lip * curl * 0.42))
+		if not last.is_empty():
+			for j in row.size() - 1:
+				st.set_color((cut[mini(j / fine, cut.size() - 2)][2] as Color).srgb_to_linear())
+				for v: Vector3 in [last[j], row[j], row[j + 1], last[j], row[j + 1], last[j + 1]]:
+					st.add_vertex(v)
+		last = row
+	st.generate_normals()
+	return st.commit()
 
 
 # --- Effects ---------------------------------------------------------------------------------------------------
@@ -1318,6 +1236,16 @@ func splash(p: Vector2, c := Color.WHITE, size := 1.0, life := 0.6) -> void:
 	n.material_override = n.material_override.duplicate()
 	add_child(n)
 	_fx.append({"node": n, "t": 0.0, "life": life, "grow": 3.0, "a": 0.8})
+	if c == Color.WHITE:
+		_drops(p, size, life)
+
+
+## A burst of chunky drops thrown up by a splash.
+func _drops(p: Vector2, size: float, life: float) -> void:
+	var n := Character.make_spray(12)
+	n.position = w(p, 0.0)
+	add_child(n)
+	_fx.append({"node": n, "t": 0.0, "life": life * 1.25, "size": size, "drops": true, "seed": randf() * 50.0})
 
 
 func ink_cloud(p: Vector2) -> void:
@@ -1333,15 +1261,29 @@ func _step_fx(dt: float) -> void:
 	for f in _fx.duplicate():
 		f.t = float(f.t) + dt
 		var k := float(f.t) / float(f.life)
-		var n: MeshInstance3D = f.node
 		if k >= 1.0:
-			n.queue_free()
+			f.node.queue_free()
 			_fx.erase(f)
 			continue
+		if f.has("drops"):
+			_throw_drops(f, k)
+			continue
+		var n: MeshInstance3D = f.node
 		var s := 1.0 + k * float(f.grow)
 		n.scale = Vector3(s, n.scale.y, s)
 		var m := n.material_override as StandardMaterial3D
 		m.albedo_color.a = (1.0 - k) * float(f.a)
+
+
+func _throw_drops(f: Dictionary, k: float) -> void:
+	var mm := (f.node as MultiMeshInstance3D).multimesh
+	var size := float(f.size)
+	for i in mm.instance_count:
+		var r := float(f.seed) + i * 2.4
+		var far := size * (1.1 + 0.9 * absf(sin(r * 5.0))) * k
+		var up := size * (1.5 + 1.6 * absf(cos(r * 3.0))) * 4.0 * k * (1.0 - k) * 0.6
+		var sc := maxf(0.001, 0.32 * size * (1.0 - k) * (0.7 + 0.6 * absf(sin(r))))
+		mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r, k * 6.0, 0)).scaled(Vector3.ONE * sc), Vector3(cos(r) * far, up, sin(r) * far)))
 
 
 func on_event(e: Dictionary) -> void:

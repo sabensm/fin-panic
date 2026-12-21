@@ -12,7 +12,7 @@ EXPORT_DIR = os.path.join(ROOT, "art", "export")
 
 def export_glb(name, objects=None):
     """Export `objects` (default: all mesh objects) to art/export/<name>.glb and return the path."""
-    os.makedirs(EXPORT_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.join(EXPORT_DIR, name)), exist_ok=True)  # name may hold a subfolder
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects or [o for o in bpy.context.scene.objects if o.type == "MESH"]:
         obj.select_set(True)
