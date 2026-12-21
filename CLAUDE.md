@@ -42,7 +42,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Known (from the template, 2026-12-21): `addons/slip3/tests/ui_test.gd`, `boot_test.gd` and `tools/tests/capture_test.gd`
   fail to compile under `--script` ("Identifier not found: Save": autoload names aren't known in that mode). The game
   itself runs fine. Fix in the template, then `addons/slip3/sync.sh`.
-- Tuning changed from the brief: stamina bar 40 s (brief 30: every bot run was tired by 200 m), jelly sting 10%.
+- Tuning changed from the brief: stamina bar 40 s (brief 30), jelly sting 10%, swim 5.4 m/s (brief 4; Mike: too slow), island gaps 80 -> 200 m, attacks every 0.5-1.1 s with a creeping gap (Mike: more pressure).
 
 # Template notes (from godot-ios-template)
 
