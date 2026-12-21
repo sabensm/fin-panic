@@ -10,6 +10,8 @@ var _n := 0
 var _every := 2.0
 var _count := 12
 var _next := 1.5
+var _when := ""  ## WHEN=rest: wait until the swimmer rests on an island (not the beach), then start
+var _main: Node
 
 
 func _ready() -> void:
@@ -17,11 +19,20 @@ func _ready() -> void:
 	_count = int(OS.get_environment("COUNT")) if OS.get_environment("COUNT") != "" else 12
 	_next = float(OS.get_environment("START")) if OS.get_environment("START") != "" else 1.5
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tools/out"))
-	add_child(load("res://scenes/main.tscn").instantiate())
+	_when = OS.get_environment("WHEN")
+	_main = load("res://scenes/main.tscn").instantiate()
+	add_child(_main)
 
 
 func _process(dt: float) -> void:
 	_t += dt
+	if _when == "rest":
+		var sim: RunSim = _main.get("sim")
+		if sim and sim.mode == RunSim.Mode.REST and sim.rest_island.get("kind") != &"beach":
+			_when = ""
+			_next = _t + 0.8
+		else:
+			return
 	if _t >= _next:
 		_next += _every
 		var img := get_viewport().get_texture().get_image()

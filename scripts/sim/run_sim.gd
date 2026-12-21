@@ -41,6 +41,7 @@ var meg_next := 0.0
 var sharks_met: Array[StringName] = []
 var force_type: StringName = &""  ## debug: every shark is this type
 var meg_chance := Tune.MEG_CHANCE
+var no_sharks := false  ## debug
 
 var events: Array[Dictionary] = []
 
@@ -110,6 +111,8 @@ func _step_rest(dt: float, input: Dictionary) -> void:
 		target_x = pos.x
 		mode = Mode.SWIM
 		breather = Tune.breather_at(pos.y) if shark.is_empty() else 0.0
+		if isl.kind == &"beach":
+			breather = Tune.FIRST_BREATHER
 		_emit(&"push_off", {"x": pos.x, "y": pos.y})
 
 
@@ -122,6 +125,8 @@ func _step_swim(dt: float, input: Dictionary) -> void:
 	if input.get("dash", false) and can_dash():
 		stamina = maxf(0.0, stamina - Tune.DASH_COST)
 		dash_t = Tune.DASH_TIME
+		if not shark.is_empty():
+			shark.stalk = minf(9.0, float(shark.stalk) + Tune.DASH_GAIN)
 		_emit(&"dash", {"x": pos.x, "y": pos.y})
 	sprinting = bool(input.get("sprint", false)) and stamina > 0.0 and surf_t <= 0.0
 	var free := surf_t > 0.0 or ride_t > 0.0
@@ -220,7 +225,8 @@ func _spawn_shark() -> void:
 	var side := -1.0 if rng.randf() < 0.5 else 1.0
 	var s := {
 		"id": _id(), "type": type, "state": &"rise", "st": 0.0,
-		"pos": Vector2(clampf(pos.x + side * rng.randf_range(1.5, 4.0), -Tune.LANE_HALF, Tune.LANE_HALF), pos.y - Tune.SHARK_SPAWN_BEHIND),
+		"pos": Vector2(clampf(pos.x + side * rng.randf_range(1.5, 4.0), -Tune.LANE_HALF, Tune.LANE_HALF), pos.y - Tune.SHARK_SPAWN_BEHIND)
+			if pos.y > 25.0 else Vector2(clampf(pos.x + side * 9.0, -Tune.LANE_HALF - 2.0, Tune.LANE_HALF + 2.0), pos.y + 1.0),
 		"head": Vector2(0, 1), "speed": 0.0, "stalk": Tune.STALK_DIST,
 		"attack": _attack_gap(), "legs": 0, "aim": Vector2.ZERO, "from": Vector2.ZERO, "side": side,
 		"junk": -1, "travel": 0.0, "fin": 1.0, "bulge": 0.0, "flash": 0.0, "wiggle": 0.0, "gulped": false,
@@ -244,7 +250,7 @@ func _go(s: Dictionary, state: StringName) -> void:
 
 
 func _step_sharks(dt: float) -> void:
-	if mode == Mode.SWIM and shark.is_empty():
+	if mode == Mode.SWIM and shark.is_empty() and not no_sharks:
 		breather -= dt
 		if breather <= 0.0:
 			_spawn_shark()
@@ -261,6 +267,16 @@ func _step_sharks(dt: float) -> void:
 func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 	var p: Vector2 = s.pos
 	var me := pos
+	# The gap: it creeps in while you just swim, faster when you're tired; dashes, dodges and pickups win it back.
+	if s == shark and mode == Mode.SWIM and s.state != &"rise":
+		var close := Tune.STALK_TIRED_CLOSE if is_tired() else Tune.CREEP
+		if surf_t > 0.0 or ride_t > 0.0:
+			close = -2.0
+		if _ink_t > 0.0:
+			close = 0.0
+		s.stalk = clampf(float(s.stalk) - close * dt, 0.0, 9.0)
+	if s.state in [&"gw_tell", &"gw_lunge", &"hh_pause", &"hh_leg", &"tg_face", &"tg_charge", &"bl_charge", &"bl_tell"]:
+		s.closest = minf(float(s.get("closest", 99.0)), _mouth(s).distance_to(me))
 	match s.state:
 		&"rise":
 			s.fin = minf(1.0, float(s.st) / Tune.SHARK_RISE_TIME)
@@ -275,17 +291,13 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 				s.wiggle = 1.0
 				return
 			s.wiggle = 0.0
-			if is_tired() and mode == Mode.SWIM:
-				s.stalk = maxf(0.0, float(s.stalk) - Tune.STALK_TIRED_CLOSE * dt)
-			else:
-				s.stalk = minf(Tune.STALK_DIST, float(s.stalk) + 2.0 * dt)
 			var stalk_pt := me + Vector2(0, -float(s.stalk))
 			var top := Tune.SWIM_SPEED * Tune.SHARK_CRUISE * m
 			_swim_to(s, stalk_pt, top, dt, 5.0, (me - p).normalized())
 			if mode != Mode.SWIM:
 				return
 			s.attack = float(s.attack) - dt
-			if s.attack <= 0.0 and p.distance_to(stalk_pt) < 4.0 and not is_tired():
+			if s.attack <= 0.0 and p.distance_to(stalk_pt) < 5.5 and not is_tired():
 				_start_attack(s)
 		&"recover":
 			s.fin = 1.0
@@ -323,8 +335,7 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 			s.travel = float(s.travel) - step
 			if s.travel <= 0.0:
 				s.bulge = 0.0
-				_go(s, &"recover")
-				_emit(&"miss", {"type": s.type, "x": s.pos.x, "y": s.pos.y})
+				_miss(s)
 		# Hammerhead
 		&"hh_pause":
 			s.wiggle = 1.0
@@ -346,8 +357,7 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 					_hh_plan(s)
 					_go(s, &"hh_pause")
 				else:
-					_go(s, &"recover")
-					_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+					_miss(s)
 			else:
 				s.head = d3.normalized()
 				s.pos = p + Vector2(s.head) * step3
@@ -381,8 +391,7 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 			s.speed = Tune.TG_CHARGE_SPEED * m
 			s.pos = p + h * float(s.speed) * dt
 			if s.st >= Tune.TG_CHARGE_TIME or p.y < me.y - 3.0:
-				_go(s, &"recover")
-				_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+				_miss(s)
 		# Bull
 		&"bl_lineup":
 			var j := _item(int(s.junk))
@@ -415,8 +424,7 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 			s.speed = Tune.BL_CHARGE_SPEED * m
 			s.travel = float(s.travel) - step4
 			if s.travel <= 0.0:
-				_go(s, &"recover")
-				_emit(&"miss", {"type": s.type, "x": p.x, "y": p.y})
+				_miss(s)
 		&"bl_tell":
 			s.wiggle = 1.0
 			s.bulge = minf(1.0, float(s.st) / Tune.GW_TELL)
@@ -458,7 +466,17 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 				_go(s, &"chase")
 
 
+func _miss(s: Dictionary) -> void:
+	_go(s, &"recover")
+	s.stalk = minf(9.0, float(s.stalk) + Tune.DODGE_GAIN)
+	var near := float(s.get("closest", 99.0))
+	_emit(&"miss", {"type": s.type, "x": Vector2(s.pos).x, "y": Vector2(s.pos).y})
+	if near < Tune.CLOSE_CALL and mode == Mode.SWIM:
+		_emit(&"close_call", {"x": pos.x, "y": pos.y})
+
+
 func _start_attack(s: Dictionary) -> void:
+	s.closest = 99.0
 	match s.type:
 		&"great_white":
 			_go(s, &"gw_tell")
@@ -538,7 +556,7 @@ func _check_bite(s: Dictionary) -> void:
 	if s.state in [&"rise", &"recover", &"tg_wide", &"sulk", &"leave", &"bounced", &"gulp", &"hh_pause", &"bl_lineup", &"bl_ram"]:
 		return
 	# The one rule: a shark only bites with its special move, or once you're too tired to keep ahead of it.
-	if s.state == &"chase" and (float(s.stalk) > 1.5 or Vector2(s.pos).y > pos.y):
+	if s.state == &"chase" and (float(s.stalk) > Tune.CHASE_BITE or Vector2(s.pos).y > pos.y):
 		return
 	var r := Tune.BITE_RADIUS + (Tune.HH_HEAD_RADIUS - 0.6 if s.type == &"hammerhead" else 0.0)
 	if _mouth(s).distance_to(pos) > r:
@@ -611,13 +629,14 @@ func _step_items(dt: float) -> void:
 			&"jelly":
 				it.cool = maxf(0.0, float(it.get("cool", 0.0)) - dt)
 				# Jellies drift slowly side to side.
-				it.x = float(it.x0) + sin(t * 0.6 + float(it.ph)) * 1.2
+				if not it.get("still", false):
+					it.x = float(it.x0) + sin(t * 0.6 + float(it.ph)) * 1.2
 				if mode == Mode.SWIM and it.cool <= 0.0 and surf_t <= 0.0 and Vector2(it.x, it.y).distance_to(pos) < Tune.JELLY_RADIUS + Tune.SWIMMER_RADIUS:
 					it.cool = 1.5
 					stun_t = Tune.STUN_TIME
 					stamina = maxf(0.0, stamina - Tune.JELLY_STING)
 					_emit(&"sting", {"x": pos.x, "y": pos.y})
-			&"coconut", &"tube", &"ink", &"surfboard":
+			&"coconut", &"tube", &"ink", &"surfboard", &"nut":
 				if mode == Mode.SWIM and Vector2(it.x, it.y).distance_to(pos) < Tune.PICKUP_RADIUS + Tune.SWIMMER_RADIUS:
 					_pickup(it)
 
@@ -627,6 +646,8 @@ func _pickup(it: Dictionary) -> void:
 	match it.kind:
 		&"coconut":
 			stamina = minf(1.0, stamina + Tune.COCONUT)
+		&"nut":
+			stamina = minf(1.0, stamina + Tune.TRAIL_COCONUT)
 		&"tube":
 			has_tube = true
 		&"ink":
@@ -638,6 +659,10 @@ func _pickup(it: Dictionary) -> void:
 				_go(shark, &"chase")
 		&"surfboard":
 			surf_t = Tune.SURF_TIME
+		&"tube", &"coconut":
+			pass
+	if it.kind in [&"coconut", &"surfboard"] and not shark.is_empty():
+		shark.stalk = minf(9.0, float(shark.stalk) + 1.0)
 	_emit(&"pickup", {"item": it.kind, "id": it.id, "x": it.x, "y": it.y})
 
 
@@ -768,12 +793,52 @@ func _fill_gap(y0: float, y1: float, isl: Vector2, isl_r: float) -> void:
 		if p == Vector2.INF:
 			continue
 		items.append({"id": _id(), "kind": &"jelly", "x": p.x, "y": p.y, "x0": p.x, "ph": rng.randf() * TAU, "cool": 0.0})
+	for _i in int(row[5]):
+		_pattern(y0, y1, placed, isl, isl_r)
 	for _i in int(row[4]):
 		var p: Vector2 = free_spot.call(3.0)
 		if p == Vector2.INF:
 			continue
 		items.append({"id": _id(), "kind": &"junk", "x": p.x, "y": p.y, "r": Tune.BL_JUNK_RADIUS, "flying": false,
 			"vx": 0.0, "vy": 0.0, "wobble": 0.0, "travel": 0.0, "log": rng.randf() < 0.5, "hit": false})
+
+
+## A set piece somewhere in the gap. Reserves its rows so the loose items keep clear of it.
+func _pattern(y0: float, y1: float, placed: Array[Vector2], isl: Vector2, isl_r: float) -> void:
+	var y := rng.randf_range(y0 + 4.0, y1 - 8.0)
+	if Vector2(isl.x, y).distance_to(isl) < isl_r + 8.0:
+		return
+	for q in placed:
+		if absf(q.y - y) < 4.0:
+			return
+	var kind := rng.randi_range(0, 2) if y > 60.0 else 1
+	match kind:
+		0:  # A wall of jellyfish across the lane with one gap to thread.
+			var gap_x := rng.randf_range(-Tune.LANE_HALF + 3.0, Tune.LANE_HALF - 3.0)
+			var x := -Tune.LANE_HALF + 1.0
+			while x < Tune.LANE_HALF - 0.5:
+				if absf(x - gap_x) > 2.2:
+					items.append({"id": _id(), "kind": &"jelly", "x": x, "y": y, "x0": x, "ph": 0.0, "cool": 0.0, "still": true})
+					placed.append(Vector2(x, y))
+				x += 2.1
+		1:  # A coconut trail that curves across the water (often toward a jelly or the shark's side).
+			var x0 := rng.randf_range(-8.0, 8.0)
+			var bend := rng.randf_range(-6.0, 6.0)
+			for i in 6:
+				var k := i / 5.0
+				var p := Vector2(clampf(x0 + bend * k * k, -Tune.LANE_HALF + 1.0, Tune.LANE_HALF - 1.0), y + i * 2.6)
+				items.append({"id": _id(), "kind": &"nut", "x": p.x, "y": p.y})
+				placed.append(p)
+			var end := Vector2(clampf(x0 + bend, -Tune.LANE_HALF + 1.0, Tune.LANE_HALF - 1.0), y + 17.0)
+			if end.y < y1:
+				items.append({"id": _id(), "kind": &"jelly", "x": end.x, "y": end.y, "x0": end.x, "ph": 0.0, "cool": 0.0})
+				placed.append(end)
+		2:  # A slalom: jellies left, right, left down the middle.
+			var cx := rng.randf_range(-5.0, 5.0)
+			for i in 4:
+				var p := Vector2(cx + (2.4 if i % 2 == 0 else -2.4), y + i * 5.0)
+				items.append({"id": _id(), "kind": &"jelly", "x": p.x, "y": p.y, "x0": p.x, "ph": float(i), "cool": 0.0})
+				placed.append(p)
 
 
 func _pick_pickup(y: float) -> StringName:

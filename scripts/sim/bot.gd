@@ -9,6 +9,7 @@ var rng := RandomNumberGenerator.new()
 var _react := 0.0
 var _dodge_x := 0.0
 var _dodge_t := 0.0
+var _rest_t := 0.0
 
 
 func _init(seed_value := 1, dodging := true, skill_level := 1.0) -> void:
@@ -20,15 +21,17 @@ func _init(seed_value := 1, dodging := true, skill_level := 1.0) -> void:
 func input(sim: RunSim, dt: float) -> Dictionary:
 	var out := {"steer_x": sim.pos.x, "dash": false, "sprint": false, "leave": false}
 	if sim.mode == RunSim.Mode.REST:
-		out.leave = sim.stamina >= 0.99
+		_rest_t += dt
+		out.leave = sim.stamina >= 0.99 and _rest_t > 2.5
 		return out
+	_rest_t = 0.0
 	var isl := sim.next_island()
 	var goal_x := float(isl.x) if not isl.is_empty() else 0.0
 	# Steer around jellies just ahead.
 	for it in sim.items:
 		if it.kind == &"jelly" and float(it.y) > sim.pos.y and float(it.y) - sim.pos.y < 6.0 and absf(float(it.x) - sim.pos.x) < 1.6:
 			goal_x = float(it.x) + (2.2 if sim.pos.x >= float(it.x) else -2.2)
-		if it.kind in [&"coconut", &"tube", &"ink", &"surfboard"] and float(it.y) > sim.pos.y and float(it.y) - sim.pos.y < 10.0 and absf(float(it.x) - sim.pos.x) < 4.0:
+		if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"nut"] and float(it.y) > sim.pos.y and float(it.y) - sim.pos.y < 10.0 and absf(float(it.x) - sim.pos.x) < 4.0:
 			goal_x = float(it.x)
 	out.steer_x = goal_x
 	_dodge_t = maxf(0.0, _dodge_t - dt)

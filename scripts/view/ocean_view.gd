@@ -4,19 +4,104 @@ extends Node3D
 ## files yet, brief: placeholder art). Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
 
 const WATER := Color("2ec4d6")
-const SAND := Color("e2b35f")
+const SAND := Color("d9a352")
 const SAND_WET := Color("d9b86a")
-const FLOOR := Color("0f6f86")
+const FLOOR := Color("1d8aa0")
+
+const CAUSTIC := """
+float caustic(vec2 p, float t) {
+	vec2 q = mod(p, 6.2831853) - 250.0;
+	vec2 i = q;
+	float c = 1.0;
+	float inten = 0.005;
+	for (int n = 0; n < 4; n++) {
+		float tt = t * (1.0 - (3.5 / float(n + 1)));
+		i = q + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+		c += 1.0 / length(vec2(q.x / (sin(i.x + tt) / inten), q.y / (cos(i.y + tt) / inten)));
+	}
+	c /= 4.0;
+	c = 1.17 - pow(c, 1.4);
+	return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+}
+"""
+
+const WATER_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float dip = 0.0;
+varying vec3 wp;
+""" + CAUSTIC + """
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = wp.xz;
+	// Toward the top of the screen (far away) the sea turns lighter and bluer, like looking across it.
+	float far = clamp((CAMERA_POSITION_WORLD.z - wp.z - 8.0) / 40.0, 0.0, 1.0);
+	vec3 near_col = vec3(0.05, 0.62, 0.74);
+	vec3 far_col = vec3(0.30, 0.78, 0.90);
+	vec3 col = mix(near_col, far_col, far);
+	// Surface ripples: soft bright web lines drifting with the swell.
+	float c1 = caustic(p * 0.42 + vec2(TIME * 0.05, TIME * 0.03), TIME * 0.5 + 23.0);
+	float c2 = caustic(p * 0.23 - vec2(TIME * 0.02, 0.0), TIME * 0.35 + 7.0);
+	col += vec3(0.55, 0.95, 1.0) * (c1 * 0.22 + c2 * 0.12);
+	// Sun sparkle: tiny glints that flick on and off.
+	float g = sin(p.x * 3.1 + TIME * 2.3) * sin(p.y * 2.7 - TIME * 1.9) * sin((p.x + p.y) * 1.7 + TIME * 1.3);
+	float glint = smoothstep(0.82, 0.98, g) * (0.4 + 0.6 * far);
+	col += glint * 0.55;
+	col = mix(col, col * vec3(0.45, 0.5, 0.7), dip);
+	ALBEDO = col;
+	ALPHA = clamp(0.62 + far * 0.25 + c1 * 0.1 + glint * 0.3, 0.0, 1.0);
+}
+"""
+
+const FLOOR_SHADER := """
+shader_type spatial;
+render_mode unshaded;
+uniform vec4 base : source_color;
+varying vec3 wp;
+""" + CAUSTIC + """
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float c = caustic(wp.xz * 0.55 + vec2(TIME * 0.04), TIME * 0.6);
+	float c2 = caustic(wp.xz * 0.31 - vec2(TIME * 0.03), TIME * 0.45 + 11.0);
+	// Deeper parts darker (sand cones slope down to the floor).
+	float depth = clamp(-wp.y / 2.6, 0.0, 1.0);
+	vec3 col = base.rgb * mix(1.15, 0.8, depth);
+	col += vec3(1.0, 1.0, 0.92) * (c * 0.35 + c2 * 0.2) * mix(1.0, 0.6, depth);
+	ALBEDO = col;
+}
+"""
+
+const FOAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float r_in = 0.7;
+void fragment() {
+	vec2 d = UV * 2.0 - 1.0;
+	float r = length(d);
+	float a = atan(d.y, d.x);
+	float wob = sin(a * 9.0 + TIME * 1.3) * 0.02 + sin(a * 17.0 - TIME * 2.1) * 0.012;
+	float edge = r_in + wob;
+	float pulse = 0.5 + 0.5 * sin(TIME * 1.6);
+	float band = smoothstep(edge - 0.02, edge + 0.01, r) * (1.0 - smoothstep(edge + 0.04 + pulse * 0.05, edge + 0.1 + pulse * 0.08, r));
+	float outer = smoothstep(edge + 0.13, edge + 0.16, r) * (1.0 - smoothstep(edge + 0.18, edge + 0.24, r)) * (1.0 - pulse) * 0.6;
+	ALBEDO = vec3(1.0);
+	ALPHA = clamp(band * 0.85 + outer, 0.0, 1.0);
+}
+"""
 
 var sim: RunSim
 var cam: Camera3D
 var cam_x := 0.0
 var cam_y := 0.0
 var shake := 0.0
+var rest_k := 1.0  ## 0 swimming view .. 1 close-up on the resting swimmer
+var title_mode := false  ## the title screen frames the beach wider
 
 var _water: MeshInstance3D
 var _floor: MeshInstance3D
 var _water_mat: ShaderMaterial
+var _floor_shader: Shader
+var _foam_shader: Shader
 var _nodes := {}  ## id -> Node3D (islands, items)
 var _sharks := {}  ## id -> Node3D
 var _swimmer: Node3D
@@ -39,17 +124,18 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color("7fd6ea")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("dff6ff")
-	e.ambient_light_energy = 0.5
+	e.ambient_light_color = Color("cfefff")
+	e.ambient_light_energy = 0.42
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58.0, -35.0, 0.0)
+	sun.rotation_degrees = Vector3(-52.0, -40.0, 0.0)
 	sun.light_energy = 0.85
-	sun.light_color = Color("fff4dc")
+	sun.light_color = Color("fff1d6")
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.45
+	sun.shadow_opacity = 0.35
+	sun.shadow_blur = 1.5
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
 	cam = Camera3D.new()
@@ -127,8 +213,14 @@ func _update_camera(dt: float, snap := false) -> void:
 		cam_y = lerpf(cam_y, ty, 1.0 - exp(-dt * 8.0))
 	shake = maxf(0.0, shake - dt * 2.5)
 	var sh := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * shake * 0.6
-	var look := Vector3(cam_x, 0.0, -cam_y - 3.5)
-	cam.position = Vector3(cam_x, 26.0, -cam_y + 11.0) + sh
+	# Resting (Mike: "you can hardly see our swimmer on the island"): the camera comes down close to them.
+	var resting := sim.mode == RunSim.Mode.REST
+	var want := (0.45 if title_mode else 1.0) if resting else 0.0
+	rest_k = want if snap else move_toward(rest_k, want, dt * (1.1 if resting else 1.8))
+	var k := smoothstep(0.0, 1.0, rest_k)
+	var rx := lerpf(cam_x, sim.pos.x, k)
+	var look := Vector3(rx, 0.0, -cam_y - lerpf(3.5, -0.6, k))
+	cam.position = Vector3(rx + k * 1.5, lerpf(26.0, 9.5, k), -cam_y + lerpf(11.0, 6.5, k)) + sh
 	cam.look_at(look + sh, Vector3.UP)
 
 
@@ -229,31 +321,9 @@ func torus(inner: float, outer: float) -> TorusMesh:
 
 func _build_water() -> void:
 	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform vec4 base : source_color;
-uniform vec4 light : source_color;
-uniform float alpha = 0.72;
-uniform float dip = 0.0;
-varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	vec2 p = wp.xz;
-	float a = sin(p.x * 0.55 + TIME * 1.1 + sin(p.y * 0.35 + TIME * 0.4) * 1.6);
-	float b = sin(p.y * 0.62 - TIME * 0.9 + sin(p.x * 0.42) * 1.4);
-	float r = a * b;
-	float glint = smoothstep(0.62, 0.9, r);
-	vec3 col = mix(base.rgb, light.rgb, 0.14 + 0.16 * r) + glint * 0.18;
-	col = mix(col, col * vec3(0.55, 0.6, 0.75), dip);
-	ALBEDO = col;
-	ALPHA = alpha + glint * 0.15;
-}
-"""
+	sh.code = WATER_SHADER
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = sh
-	_water_mat.set_shader_parameter("base", WATER)
-	_water_mat.set_shader_parameter("light", Color("7ff0ef"))
 	_water_mat.render_priority = 1
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(120.0, 140.0)
@@ -266,8 +336,42 @@ void fragment() {
 	fm.size = Vector2(120.0, 140.0)
 	_floor = MeshInstance3D.new()
 	_floor.mesh = fm
-	_floor.material_override = mat(FLOOR, true)
+	_floor.material_override = floor_mat(FLOOR)
 	add_child(_floor)
+
+
+## The sea floor and the sand under the shallows: lit by moving caustics, so the water reads as clear and sunny.
+func floor_mat(c: Color) -> ShaderMaterial:
+	var key := "floor" + c.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	if _floor_shader == null:
+		_floor_shader = Shader.new()
+		_floor_shader.code = FLOOR_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _floor_shader
+	m.set_shader_parameter("base", c)
+	_mats[key] = m
+	return m
+
+
+## Foam around an island's waterline: a ragged white band that breathes in and out.
+func foam_ring(r: float) -> MeshInstance3D:
+	if _foam_shader == null:
+		_foam_shader = Shader.new()
+		_foam_shader.code = FOAM_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _foam_shader
+	m.set_shader_parameter("r_in", r / (r + 2.2))
+	m.render_priority = 2
+	var pm := PlaneMesh.new()
+	pm.size = Vector2.ONE * (r + 2.2) * 2.0
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position.y = 0.04
+	return mi
 
 
 func _build_buoys() -> void:
@@ -341,70 +445,146 @@ func _make_island(isl: Dictionary) -> Node3D:
 	n.position = w(Vector2(isl.x, isl.y))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(isl.id) * 7919
-	# Shallows: a sand cone under the water, so the water lightens near the island.
-	part(cyl(r + 1.2, r + 4.5, 2.4, 28), SAND_WET, Vector3(0, -1.35, 0), Vector3.ZERO, Vector3.ONE, n)
+	# Shallows: a sand slope under the water (caustics play on it) and foam at the waterline.
+	var shelf := MeshInstance3D.new()
+	shelf.mesh = cyl(r + 1.0, r + 4.8, 2.5, 32)
+	shelf.material_override = floor_mat(SAND_WET)
+	shelf.position.y = -1.3
+	n.add_child(shelf)
+	if isl.kind != &"raft":
+		n.add_child(foam_ring(r + 0.15))
 	match isl.kind:
 		&"beach":
-			part(cyl(r, r + 0.8, 0.5, 32), SAND, Vector3(0, 0.1, 0), Vector3.ZERO, Vector3.ONE, n)
-			part(box(Vector3(30.0, 0.5, 9.0)), SAND.darkened(0.12), Vector3(0, 0.1, 4.0), Vector3.ZERO, Vector3.ONE, n)
-			_umbrella(n, Vector3(-3.2, 0.3, 2.0), Color("ff6b6b"))
-			_umbrella(n, Vector3(3.6, 0.3, 3.2), Color("4dabf7"))
-			part(box(Vector3(1.6, 0.08, 0.8)), Color("ffe066"), Vector3(-2.2, 0.38, 2.9), Vector3(0, 20, 0), Vector3.ONE, n)
+			_dome(n, Vector3(0, -0.1, 2.0), Vector3(12.0, 0.8, 7.0), SAND)
+			_dome(n, Vector3(0, 0.1, 4.5), Vector3(10.0, 0.6, 5.0), SAND.lightened(0.06))
+			_umbrella(n, Vector3(-3.4, 0.55, 2.4), Color("ff5a5f"), rng)
+			_umbrella(n, Vector3(3.8, 0.55, 3.6), Color("3a86ff"), rng)
+			_towel(n, Vector3(-2.2, 0.62, 3.4), Color("ffd166"), 15.0)
+			_towel(n, Vector3(2.6, 0.6, 4.6), Color("06d6a0"), -20.0)
+			_palm(n, Vector3(-7.5, 0.4, 5.5), rng, 1.2)
+			_palm(n, Vector3(7.8, 0.4, 6.0), rng, 1.1)
+			_rock(n, Vector3(5.6, 0.2, 1.4), 0.7, rng)
 		&"raft":
-			for i in 5:
-				part(capsule(0.22, 3.4), Color("b07a45"), Vector3(-0.9 + i * 0.45, 0.1, 0), Vector3(90, 0, 0), Vector3.ONE, n)
-			part(cyl(0.35, 0.35, 0.7, 12), Color("c0392b"), Vector3(0.6, 0.5, -0.8), Vector3.ZERO, Vector3.ONE, n)
-			part(cyl(0.05, 0.05, 2.2, 6), Color("7a5530"), Vector3(-0.4, 1.2, 0.6), Vector3.ZERO, Vector3.ONE, n)
-			part(prism(Vector3(1.0, 1.2, 0.05), 0.0), Color.WHITE, Vector3(0.1, 1.5, 0.6), Vector3.ZERO, Vector3.ONE, n)
+			n.add_child(foam_ring(1.8))
+			var deck := Node3D.new()
+			deck.rotation_degrees.y = rng.randf_range(-20, 20)
+			n.add_child(deck)
+			for i in 6:
+				part(capsule(0.24, 3.6), Color("c68a4e") if i % 2 == 0 else Color("b5793f"), Vector3(-1.2 + i * 0.48, 0.12, 0), Vector3(90, 0, 0), Vector3.ONE, deck)
+			for z in [-1.2, 1.2]:
+				part(box(Vector3(3.0, 0.12, 0.3)), Color("8a5a2b"), Vector3(0, 0.36, z), Vector3.ZERO, Vector3.ONE, deck)
+			part(cyl(0.38, 0.38, 0.75, 14), Color("e63946"), Vector3(0.8, 0.75, -0.7), Vector3.ZERO, Vector3.ONE, deck)
+			part(cyl(0.4, 0.4, 0.08, 14), Color("3d3d3d"), Vector3(0.8, 0.95, -0.7), Vector3.ZERO, Vector3.ONE, deck)
+			part(cyl(0.06, 0.07, 2.6, 8), Color("7a5530"), Vector3(-0.5, 1.6, 0.6), Vector3.ZERO, Vector3.ONE, deck)
+			part(prism(Vector3(1.3, 1.6, 0.05), 0.0), Color("fefae0"), Vector3(0.18, 1.85, 0.6), Vector3.ZERO, Vector3.ONE, deck)
+			part(box(Vector3(0.5, 0.3, 0.03)), Color("ff006e"), Vector3(-0.25, 2.8, 0.6), Vector3.ZERO, Vector3.ONE, deck)
 		_:
-			part(cyl(r * 0.92, r + 0.3, 0.55, 28), SAND, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, n)
-			part(cyl(r * 0.55, r * 0.92, 0.25, 22), SAND.lightened(0.12), Vector3(0, 0.45, 0), Vector3.ZERO, Vector3.ONE, n)
+			_dome(n, Vector3(0, -0.15, 0), Vector3(r + 0.2, 0.85, r + 0.2), SAND)
+			_dome(n, Vector3(rng.randf_range(-0.4, 0.4), 0.2, rng.randf_range(-0.4, 0.4)), Vector3(r * 0.7, 0.55, r * 0.7), SAND.lightened(0.08))
 	match isl.kind:
 		&"palm":
-			_palm(n, Vector3(rng.randf_range(-0.6, 0.6), 0.5, rng.randf_range(-0.6, 0.6)), rng)
+			_dome(n, Vector3(-0.3, 0.42, -0.2), Vector3(r * 0.5, 0.35, r * 0.45), Color("7cc95a"))
+			_palm(n, Vector3(-0.3, 0.6, -0.2), rng, 1.0)
 			if r > 3.0:
-				_palm(n, Vector3(1.3, 0.5, 0.9), rng)
-			part(sphere(0.25), Color("6b4423"), Vector3(-0.9, 0.6, 1.1), Vector3.ZERO, Vector3.ONE, n)
-		&"lighthouse":
-			part(sphere(1.0, 8), Color("8d99ae"), Vector3(-1.2, 0.4, 0.6), Vector3.ZERO, Vector3(1.2, 0.6, 1.0), n)
-			part(sphere(0.8, 8), Color("7a869a"), Vector3(1.4, 0.35, -0.7), Vector3.ZERO, Vector3(1.0, 0.6, 1.2), n)
-			for i in 4:
-				part(cyl(0.62 - i * 0.06, 0.68 - i * 0.06, 0.7, 14), Color("ef476f") if i % 2 == 0 else Color.WHITE,
-					Vector3(0.2, 0.85 + i * 0.7, -0.2), Vector3.ZERO, Vector3.ONE, n)
-			part(cyl(0.5, 0.5, 0.5, 14), Color("fff3b0"), Vector3(0.2, 3.65, -0.2), Vector3.ZERO, Vector3.ONE, n, true)
-			part(cyl(0.0, 0.62, 0.55, 14), Color("ef476f"), Vector3(0.2, 4.15, -0.2), Vector3.ZERO, Vector3.ONE, n)
-		&"sandbar":
+				_palm(n, Vector3(r * 0.45, 0.45, r * 0.3), rng, 0.8)
 			for i in 3:
 				var a := rng.randf() * TAU
-				var star := part(prism(Vector3(0.45, 0.45, 0.08)), Color("ff8c42"), Vector3(cos(a) * r * 0.5, 0.5, sin(a) * r * 0.5),
-					Vector3(-90, rng.randf() * 360.0, 0), Vector3.ONE, n)
+				_bush(n, Vector3(cos(a) * r * 0.45, 0.5, sin(a) * r * 0.45), rng)
+			_rock(n, Vector3(r * 0.65, 0.15, -r * 0.5), 0.45, rng)
+		&"lighthouse":
+			_rock(n, Vector3(-1.3, 0.25, 0.7), 1.0, rng)
+			_rock(n, Vector3(1.5, 0.2, -0.8), 0.85, rng)
+			_rock(n, Vector3(0.9, 0.2, 1.3), 0.55, rng)
+			part(cyl(0.95, 1.05, 0.35, 18), Color("d8d2c2"), Vector3(0.2, 0.55, -0.2), Vector3.ZERO, Vector3.ONE, n)
+			for i in 4:
+				part(cyl(0.6 - i * 0.06, 0.66 - i * 0.06, 0.7, 18), Color("ef476f") if i % 2 == 0 else Color("fdfcfa"),
+					Vector3(0.2, 1.05 + i * 0.7, -0.2), Vector3.ZERO, Vector3.ONE, n)
+			part(cyl(0.62, 0.62, 0.1, 18), Color("2b2d42"), Vector3(0.2, 3.85, -0.2), Vector3.ZERO, Vector3.ONE, n)
+			part(cyl(0.42, 0.42, 0.55, 14), Color("ffe66d"), Vector3(0.2, 4.15, -0.2), Vector3.ZERO, Vector3.ONE, n, true)
+			part(cyl(0.0, 0.6, 0.6, 18), Color("ef476f"), Vector3(0.2, 4.7, -0.2), Vector3.ZERO, Vector3.ONE, n)
+			part(sphere(0.12), Color("2b2d42"), Vector3(0.2, 5.05, -0.2), Vector3.ZERO, Vector3.ONE, n)
+		&"sandbar":
+			for i in 4:
+				var a := rng.randf() * TAU
+				var d := rng.randf_range(0.3, 0.7) * r
+				var star := part(prism(Vector3(0.5, 0.5, 0.1)), Color("ff8c42") if i % 2 == 0 else Color("f15bb5"),
+					Vector3(cos(a) * d, 0.5, sin(a) * d), Vector3(-90, rng.randf() * 360.0, 0), Vector3.ONE, n)
 				star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_umbrella(n, Vector3(0.4, 0.5, 0.0), Color("ffd43b"))
-			part(box(Vector3(1.4, 0.06, 0.7)), Color("74c0fc"), Vector3(-0.9, 0.6, 0.8), Vector3(0, -25, 0), Vector3.ONE, n)
+			_umbrella(n, Vector3(0.4, 0.55, 0.0), [Color("ffbe0b"), Color("8338ec"), Color("06d6a0")][rng.randi() % 3], rng)
+			_towel(n, Vector3(-0.9, 0.62, 0.8), Color("4cc9f0"), -25.0)
+			_rock(n, Vector3(-r * 0.6, 0.15, -r * 0.4), 0.5, rng)
 	return n
 
 
-func _palm(n: Node3D, at: Vector3, rng: RandomNumberGenerator) -> void:
-	var lean := rng.randf_range(-14.0, 14.0)
-	var trunk := Node3D.new()
-	trunk.position = at
-	trunk.rotation_degrees = Vector3(lean, rng.randf() * 360.0, rng.randf_range(-10.0, 10.0))
-	n.add_child(trunk)
-	for i in 4:
-		part(cyl(0.16, 0.2, 0.62, 8), Color("9c6b3f") if i % 2 == 0 else Color("85582f"), Vector3(0, 0.3 + i * 0.6, 0), Vector3.ZERO, Vector3.ONE, trunk)
-	for i in 6:
-		var leaf := Node3D.new()
-		leaf.position = Vector3(0, 2.6, 0)
-		leaf.rotation_degrees = Vector3(0, i * 60.0 + rng.randf_range(-10, 10), 0)
-		trunk.add_child(leaf)
-		part(box(Vector3(0.55, 0.08, 1.9)), Color("2b9348") if i % 2 == 0 else Color("55a630"), Vector3(0, -0.25, 0.85), Vector3(-18, 0, 0), Vector3.ONE, leaf)
-	part(sphere(0.18), Color("6b4423"), Vector3(0.18, 2.45, 0.1), Vector3.ZERO, Vector3.ONE, trunk)
-	part(sphere(0.18), Color("6b4423"), Vector3(-0.15, 2.42, -0.12), Vector3.ZERO, Vector3.ONE, trunk)
+## A soft rounded mound (flattened sphere): sand, grass.
+func _dome(n: Node3D, at: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
+	return part(sphere(1.0, 24), c, at, Vector3.ZERO, size, n)
 
 
-func _umbrella(n: Node3D, at: Vector3, c: Color) -> void:
-	part(cyl(0.04, 0.04, 1.8, 6), Color.WHITE, at + Vector3(0, 0.9, 0), Vector3.ZERO, Vector3.ONE, n)
-	part(cyl(0.05, 1.1, 0.45, 12), c, at + Vector3(0, 1.85, 0), Vector3.ZERO, Vector3.ONE, n)
+func _rock(n: Node3D, at: Vector3, s: float, rng: RandomNumberGenerator) -> void:
+	part(sphere(s, 7), Color("8d99ae").darkened(rng.randf_range(0.0, 0.2)), at, Vector3(rng.randf() * 40, rng.randf() * 360, 0),
+		Vector3(1.0, rng.randf_range(0.55, 0.8), rng.randf_range(0.8, 1.2)), n)
+
+
+func _bush(n: Node3D, at: Vector3, rng: RandomNumberGenerator) -> void:
+	var c := Color("2d9a4b").lightened(rng.randf_range(0.0, 0.15))
+	for i in 3:
+		part(sphere(rng.randf_range(0.28, 0.4), 10), c, at + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.0, 0.15), rng.randf_range(-0.3, 0.3)),
+			Vector3.ZERO, Vector3(1.0, 0.8, 1.0), n)
+
+
+## A cartoon palm: a curving, ringed trunk and drooping fronds in two greens, coconuts under the crown.
+func _palm(n: Node3D, at: Vector3, rng: RandomNumberGenerator, size := 1.0) -> void:
+	var root := Node3D.new()
+	root.position = at
+	root.rotation_degrees.y = rng.randf() * 360.0
+	root.scale = Vector3.ONE * size
+	n.add_child(root)
+	var seg := root
+	var bend := rng.randf_range(5.0, 9.0)
+	for i in 7:
+		var s := Node3D.new()
+		s.position = Vector3(0, 0.0 if i == 0 else 0.42, 0)
+		s.rotation_degrees.x = bend
+		seg.add_child(s)
+		part(cyl(0.15 - i * 0.008, 0.19 - i * 0.008, 0.46, 10), Color("a06b3c") if i % 2 == 0 else Color("8b5a2b"), Vector3(0, 0.21, 0), Vector3.ZERO, Vector3.ONE, s)
+		seg = s
+	var crown := Node3D.new()
+	crown.position = Vector3(0, 0.46, 0)
+	crown.rotation_degrees.x = -bend * 6.0  # undo the lean so the fronds sit level
+	seg.add_child(crown)
+	for i in 8:
+		var frond := Node3D.new()
+		frond.rotation_degrees = Vector3(0, i * 45.0 + rng.randf_range(-12, 12), 0)
+		crown.add_child(frond)
+		var f := frond
+		var c := Color("2f9e44") if i % 2 == 0 else Color("51cf66")
+		for j in 3:
+			var leaf := Node3D.new()
+			leaf.position = Vector3(0, 0, 0.0 if j == 0 else 0.62)
+			leaf.rotation_degrees.x = (-14.0 if j == 0 else 22.0) + rng.randf_range(-4, 4)
+			f.add_child(leaf)
+			part(box(Vector3(0.5 - j * 0.12, 0.06, 0.7)), c.lightened(j * 0.08), Vector3(0, 0, 0.32), Vector3.ZERO, Vector3.ONE, leaf)
+			f = leaf
+	for i in 3:
+		var a := i * TAU / 3.0
+		part(sphere(0.14, 8), Color("5c3a1e"), Vector3(cos(a) * 0.17, -0.12, sin(a) * 0.17), Vector3.ZERO, Vector3.ONE, crown)
+
+
+func _umbrella(n: Node3D, at: Vector3, c: Color, rng: RandomNumberGenerator) -> void:
+	var u := Node3D.new()
+	u.position = at
+	u.rotation_degrees = Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-10, 10))
+	n.add_child(u)
+	part(cyl(0.04, 0.04, 1.9, 6), Color("fdfcfa"), Vector3(0, 0.95, 0), Vector3.ZERO, Vector3.ONE, u)
+	part(cyl(0.08, 1.15, 0.42, 16), c, Vector3(0, 1.92, 0), Vector3.ZERO, Vector3.ONE, u)
+	part(cyl(0.02, 0.5, 0.2, 16), Color("fdfcfa"), Vector3(0, 2.07, 0), Vector3.ZERO, Vector3.ONE, u)
+	part(sphere(0.07), c, Vector3(0, 2.17, 0), Vector3.ZERO, Vector3.ONE, u)
+
+
+func _towel(n: Node3D, at: Vector3, c: Color, yaw: float) -> void:
+	part(box(Vector3(0.9, 0.04, 1.7)), c, at, Vector3(0, yaw, 0), Vector3.ONE, n)
+	part(box(Vector3(0.9, 0.05, 0.18)), Color("fdfcfa"), at + Vector3(0, 0.01, 0), Vector3(0, yaw, 0), Vector3.ONE, n)
 
 
 # --- Items -----------------------------------------------------------------------------------------------------
@@ -420,7 +600,7 @@ func _sync_items(dt: float) -> void:
 			_nodes[it.id] = n
 		var p := w(Vector2(it.x, it.y))
 		match it.kind:
-			&"coconut", &"tube", &"ink", &"surfboard":
+			&"coconut", &"tube", &"ink", &"surfboard", &"nut":
 				n.position = p + Vector3(0, 0.15 + sin(sim.t * 3.0 + it.id) * 0.1, 0)
 				n.rotation.y += dt * 1.2
 			&"jelly":
@@ -454,6 +634,9 @@ func _make_item(it: Dictionary) -> Node3D:
 	if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"jelly", &"junk"]:
 		n.scale = Vector3.ONE * 1.4
 	match it.kind:
+		&"nut":
+			part(sphere(0.3, 10), Color("8a5a2b"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
+			part(sphere(0.06), Color("2b1a0e"), Vector3(0, 0.27, 0.06), Vector3.ZERO, Vector3.ONE, n)
 		&"coconut":
 			part(sphere(0.38), Color("7a4a24"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
 			for i in 3:
@@ -535,9 +718,10 @@ func _make_swimmer() -> Node3D:
 	# Lying in the water, head toward -Z (forward).
 	_parts.torso = part(capsule(0.26, 1.0), Color("ffbe0b"), Vector3(0, -0.05, 0.15), Vector3(90, 0, 0), Vector3(1.0, 1.0, 0.75), body)
 	_parts.head = part(sphere(0.24), skin, Vector3(0, 0.1, -0.5), Vector3.ZERO, Vector3.ONE, body)
-	_parts.cap = part(sphere(0.25), Color("ff3b30"), Vector3(0, 0.16, -0.53), Vector3.ZERO, Vector3(1.0, 0.75, 1.0), body)
-	part(sphere(0.07), Color("1d1d1d"), Vector3(-0.09, 0.2, -0.7), Vector3.ZERO, Vector3.ONE, body)
-	part(sphere(0.07), Color("1d1d1d"), Vector3(0.09, 0.2, -0.7), Vector3.ZERO, Vector3.ONE, body)
+	_parts.cap = part(sphere(0.255), Color("ff3b30"), Vector3(0, 0.08, -0.6), Vector3.ZERO, Vector3(1.0, 1.0, 0.75), body)
+	part(sphere(0.06), Color("1d1d1d"), Vector3(-0.09, 0.3, -0.55), Vector3.ZERO, Vector3.ONE, body)
+	part(sphere(0.06), Color("1d1d1d"), Vector3(0.09, 0.3, -0.55), Vector3.ZERO, Vector3.ONE, body)
+	part(capsule(0.03, 0.16), Color("8a2b2b"), Vector3(0, 0.3, -0.42), Vector3(0, 0, 90), Vector3.ONE, body)
 	for side in [-1.0, 1.0]:
 		var sh := Node3D.new()
 		sh.position = Vector3(side * 0.3, 0.02, -0.2)
@@ -563,16 +747,17 @@ func _sync_swimmer(dt: float) -> void:
 	var caught := sim.mode == RunSim.Mode.CAUGHT
 	s.position = w(sim.pos, 0.0)
 	_parts.tube.visible = sim.has_tube
+	_parts.tube.position.y = 1.15 if resting else 0.0
 	_parts.board.visible = sim.surf_t > 0.0
 	_parts.wake.visible = not resting and not caught
 	var spd := sim.vel.length()
 	_stroke += dt * (2.0 + spd * 1.3) * (1.8 if sim.dash_t > 0.0 else 1.0)
 	if resting:
 		# Standing on the sand, bouncing on their toes, waving now and then.
-		body.rotation_degrees = Vector3(-90, 0, 0)
-		body.position = Vector3(0, 0.95 + absf(sin(sim.t * 3.0)) * 0.06, 0)
-		_parts.arm1.rotation_degrees = Vector3(-150 + sin(sim.t * 8.0) * 25.0, 0, 0)
-		_parts["arm-1"].rotation_degrees = Vector3(-10, 0, 0)
+		body.rotation_degrees = Vector3(90, 0, 0)  # upright, facing the camera
+		body.position = Vector3(0, 1.75 + absf(sin(sim.t * 3.0)) * 0.08, 0)
+		_parts.arm1.rotation_degrees = Vector3(sin(sim.t * 8.0) * 28.0, 0, 0)
+		_parts["arm-1"].rotation_degrees = Vector3(165, 0, 0)
 		_parts.leg1.rotation_degrees = Vector3.ZERO
 		_parts["leg-1"].rotation_degrees = Vector3.ZERO
 		s.rotation.y = 0.0

@@ -64,9 +64,11 @@ func _new_run(title: bool) -> void:
 	if Slip3.arg("--shark") != "":
 		sim.force_type = StringName(Slip3.arg("--shark"))
 		sim.next_type = sim.force_type
+	sim.no_sharks = Slip3.flag("--noshark")
 	if Slip3.flag("--meg"):
 		sim.meg_next = 60.0
 		sim.meg_chance = 1.0
+	view.title_mode = title
 	view.set_sim(sim)
 	hud.reset(sim, view, title)
 	state = State.TITLE if title else State.PLAY
@@ -174,6 +176,7 @@ func _process(dt: float) -> void:
 		sim.target_x = clampf(sim.target_x + _key_steer * 14.0 * dt, -Tune.LANE_HALF, Tune.LANE_HALF)
 	if state == State.TITLE and _want_leave:
 		state = State.PLAY
+		view.title_mode = false
 		hud.show_title = false
 		hud.reset(sim, view, false)
 		Save.add("runs", 1)

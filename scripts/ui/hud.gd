@@ -301,6 +301,8 @@ func on_event(e: Dictionary) -> void:
 		&"pickup":
 			var words := {&"coconut": "+STAMINA", &"tube": "INNER TUBE!", &"ink": "INK CLOUD!", &"surfboard": "SURF'S UP!"}
 			pop(words.get(e.item, ""), Vector2(e.x, e.y), Color("ffe066"))
+		&"close_call":
+			center(["CLOSE CALL!", "PHEW!", "TOO CLOSE!", "WHOA!"][randi() % 4], 0.9, Color("ffd23f"))
 		&"tube_pop":
 			center("SAVED BY THE TUBE!", 1.3, Color("ff8c42"))
 		&"sting":

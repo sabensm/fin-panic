@@ -45,6 +45,9 @@ static func on_event(e: Dictionary) -> void:
 		&"pickup":
 			Sound.play(&"pickup", -4.0, randf_range(0.97, 1.05))
 			Haptics.tap("medium", 0.6)
+		&"close_call":
+			Sound.play(&"pickup", -6.0, 0.8)
+			Haptics.tap("medium")
 		&"tube_pop":
 			Sound.play(&"pop", -1.0)
 			Haptics.tap("heavy")
