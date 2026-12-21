@@ -3,6 +3,7 @@ extends Node
 ## saves the screen every EVERY seconds to tools/out/shot_NN.png.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility \
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
+## POSE=surf|tube|tired|ride|stun|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
 var _t := 0.0
@@ -10,15 +11,18 @@ var _n := 0
 var _every := 2.0
 var _count := 12
 var _next := 1.5
-var _when := ""  ## WHEN=rest: wait until the swimmer rests on an island (not the beach), then start
+var _when := ""  ## WHEN=caught: from the bite. WHEN=rest: wait until the swimmer rests on an island (not the beach), then start
 var _main: Node
+var _dir := "res://tools/out"
 
 
 func _ready() -> void:
 	_every = float(OS.get_environment("EVERY")) if OS.get_environment("EVERY") != "" else 2.0
 	_count = int(OS.get_environment("COUNT")) if OS.get_environment("COUNT") != "" else 12
 	_next = float(OS.get_environment("START")) if OS.get_environment("START") != "" else 1.5
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tools/out"))
+	if OS.get_environment("OUT_DIR") != "":
+		_dir = OS.get_environment("OUT_DIR")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	_when = OS.get_environment("WHEN")
 	_main = load("res://scenes/main.tscn").instantiate()
 	add_child(_main)
@@ -26,6 +30,25 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	var held: RunSim = _main.get("sim")
+	if _main.get("paused"):  # another window took the focus: the game pauses itself, the shots go on
+		_main.call("_set_paused", false)
+	if held and held.mode == RunSim.Mode.SWIM:
+		match OS.get_environment("POSE"):
+			"surf": held.surf_t = 1.0
+			"tube": held.has_tube = true
+			"tired": held.stamina = 0.0
+			"ride": held.ride_t = 1.0
+			"stun": held.stun_t = 0.5
+			"meg":  # the Megalodon's shadow, then its wave, right away
+				if held.meg.is_empty() and held.pos.y > 4.0 and held.pos.y < 40.0:
+					held.meg = {"state": &"tell", "st": 0.0, "wave_y": 0.0, "hit": false, "x": 0.0}
+	if _when == "caught":
+		if held and held.mode == RunSim.Mode.CAUGHT:
+			_when = ""
+			_next = _t
+		else:
+			return
 	if _when == "rest":
 		var sim: RunSim = _main.get("sim")
 		if sim and sim.mode == RunSim.Mode.REST and sim.rest_island.get("kind") != &"beach":
@@ -36,7 +59,7 @@ func _process(dt: float) -> void:
 	if _t >= _next:
 		_next += _every
 		var img := get_viewport().get_texture().get_image()
-		var path := "res://tools/out/shot_%02d.png" % _n
+		var path := "%s/shot_%02d.png" % [_dir, _n]
 		img.save_png(ProjectSettings.globalize_path(path))
 		print("SHOT ", path, " t=%.1f" % _t)
 		_n += 1

@@ -1,0 +1,122 @@
+class_name SharkView
+extends Character
+## One shark (art/source/scripts/build_sharks.py): the whole back sweeps as it swims, it banks into turns, opens wide
+## to bite, and each type's tell (fin sinking, stripes flashing, hammer wiggling) is played on its own part.
+
+const MODELS := {
+	&"great_white": preload("res://art/export/shark_great_white.glb"),
+	&"hammerhead": preload("res://art/export/shark_hammerhead.glb"),
+	&"tiger": preload("res://art/export/shark_tiger.glb"),
+	&"bull": preload("res://art/export/shark_bull.glb"),
+	&"megalodon": preload("res://art/export/shark_megalodon.glb"),
+}
+const WIDTH := {&"great_white": 0.76, &"hammerhead": 0.6, &"tiger": 0.72, &"bull": 0.98, &"megalodon": 0.94}
+const LUNGING := [&"gw_lunge", &"tg_charge", &"bl_charge", &"hh_leg"]
+const FLOAT := 0.16  ## how high it rides: fins and gums clear of the water
+
+var type: StringName
+var _body := Node3D.new()
+var _stripes: MeshInstance3D
+var _foam: Node3D
+var _spray: MultiMeshInstance3D
+var _beat := randf() * TAU
+var _jaw := 0.0
+var _bank := 0.0
+
+
+func _init(kind: StringName) -> void:
+	type = kind
+	load_model(MODELS[kind])
+	remove_child(model)
+	add_child(_body)
+	_body.add_child(model)
+	var stripes := model.find_children("Stripes", "MeshInstance3D", true, false)
+	if not stripes.is_empty():
+		_stripes = stripes[0]
+	var w: float = WIDTH[kind]
+	_foam = make_foam([[-2.2, 0.1], [-1.75, w * 0.85], [-0.6, w + 0.2], [0.4, w + 0.12], [1.4, w * 0.62 + 0.1], [2.3, 0.34], [3.2, 0.42], [4.2, 0.0]], 0.17, 0.72)
+	_foam.position.y = 0.03
+	add_child(_foam)
+	_spray = make_spray(10)
+	_spray.position = Vector3(0, 0, 2.3)
+	add_child(_spray)
+
+
+func sync(s: Dictionary, t: float, dt: float) -> void:
+	var speed := float(s.speed)
+	var fin := float(s.fin)
+	var k := 1.0 - exp(-dt * 12.0)
+	# Heading, and leaning into the turn.
+	var h: Vector2 = s.head
+	var yaw := atan2(-h.x, h.y)  # sim heading -> rotation about Y for a model facing -Z
+	var turned := angle_difference(rotation.y, yaw)
+	rotation.y = lerp_angle(rotation.y, yaw, minf(1.0, dt * 14.0))
+	_bank = lerpf(_bank, clampf(turned * 1.6, -0.6, 0.6), k)
+	var dizzy := float(s.get("spin", 0.0)) > 0.0
+	if dizzy:
+		rotation.y = fposmod(t * 14.0, TAU)
+	# Swimming: a wave running down the back into the tail.
+	_beat += dt * (4.5 + speed * 0.85)
+	var push := clampf(0.7 + speed * 0.04, 0.7, 1.35)
+	turn(&"spine1", Vector3(0, sin(_beat) * 8.0 * push, 0))
+	turn(&"spine2", Vector3(0, sin(_beat - 0.8) * 13.0 * push, 0))
+	turn(&"tail", Vector3(0, sin(_beat - 1.7) * 30.0 * push, 0))
+	turn(&"finL", Vector3(sin(_beat * 0.5) * 6.0, 0, 6.0 + sin(_beat * 0.5 + 1.0) * 7.0))
+	turn(&"finR", Vector3(sin(_beat * 0.5) * 6.0, 0, -6.0 - sin(_beat * 0.5 + 1.0) * 7.0))
+	# The mouth.
+	var open := 0.06 + 0.05 * sin(t * 3.0)
+	if s.state == &"gulp":
+		var g := float(s.st)
+		open = 1.15 if g < 0.16 else 0.45 * maxf(0.0, sin(g * 13.0)) * maxf(0.0, 1.0 - g * 0.7)
+	elif s.state in LUNGING:
+		open = 0.75 if type == &"hammerhead" else 1.0
+	elif float(s.get("warn", 0.0)) > 0.0:
+		open = 0.25 + 0.2 * sin(t * 26.0)  # chattering teeth: here it comes
+	elif dizzy:
+		open = 0.5
+	_jaw = lerpf(_jaw, open, minf(1.0, dt * 20.0))
+	var shake := sin(_beat) * -5.0
+	if s.state == &"hh_pause":
+		shake = sin(t * 25.0) * 15.0
+	turn(&"head", Vector3(_jaw * 30.0, shake, 0))
+	turn(&"jaw", Vector3(_jaw * -11.0, shake * 0.6, 0))
+	shift(&"jaw", Vector3(0, -0.04, -0.12) * _jaw)
+	# Up from deep water when it rises. The fin sinking is the Great White's tell.
+	var depth := (1.0 - fin) * (2.3 if s.state == &"rise" else 1.0)
+	if s.state != &"rise":
+		shift(&"fin", Vector3(0, -(1.0 - fin) * 1.1, 0))
+	else:
+		shift(&"fin", Vector3.ZERO)
+	_body.position.y = FLOAT - depth + sin(t * 2.6) * 0.03
+	_body.rotation = Vector3(0.05 if s.state in LUNGING else 0.0, 0, _bank + sin(t * 22.0) * 0.12 * float(s.wiggle))
+	_body.scale = Vector3.ONE
+	if s.state == &"gulp":
+		var g := minf(float(s.st), 1.2)
+		var fat := 0.13 * sin(g * 12.0)
+		_body.scale = Vector3(1.0 + fat, 1.0 + fat, 1.0 - fat * 0.5)
+		_body.position.y += 0.35 * sin(minf(g * 3.0, PI))
+	if _stripes:
+		_stripes.visible = float(s.flash) <= 0.0 or fmod(t, 0.16) < 0.08
+	_foam.visible = depth < 0.45
+	flip_foam(_foam, t)
+	_spray.visible = depth < 0.45 and speed > 6.0
+	if _spray.visible:
+		set_spray(_spray, t, 0.24, 1.3, 0.8)
+
+
+## The Megalodon only has to look alive: it swims in place at `speed` with its mouth `open`.
+func idle(t: float, speed: float, open: float) -> void:
+	turn(&"spine1", Vector3(0, sin(t * speed) * 7.0, 0))
+	turn(&"spine2", Vector3(0, sin(t * speed - 0.8) * 12.0, 0))
+	turn(&"tail", Vector3(0, sin(t * speed - 1.7) * 26.0, 0))
+	turn(&"head", Vector3(open * 30.0, 0, 0))
+	turn(&"jaw", Vector3(open * -11.0, 0, 0))
+	_foam.visible = false
+	_spray.visible = false
+
+
+## A flat dark shape under the water.
+func as_shadow(m: Material) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

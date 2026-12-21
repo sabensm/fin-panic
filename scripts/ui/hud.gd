@@ -12,7 +12,7 @@ signal dash_mode_changed(mode: String)
 
 const INK := Color("13324a")
 const SHARK_COLORS := {
-	&"great_white": Color("8d99ae"), &"hammerhead": Color("6c8ea4"), &"tiger": Color("e09f3e"), &"bull": Color("7d7461"),
+	&"great_white": Color("6f8ca6"), &"hammerhead": Color("3a9ba6"), &"tiger": Color("ee8b2c"), &"bull": Color("a0525d"),
 }
 
 var sim: RunSim
