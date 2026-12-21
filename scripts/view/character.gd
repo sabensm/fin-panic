@@ -1,10 +1,10 @@
 class_name Character
 extends Node3D
-## A low-poly character from art/export/*.glb (built by art/source/scripts/): one skinned mesh, posed in code.
+## A character from art/export/*.glb (built by art/source/scripts/): soft low-poly, skinned, posed in code.
 ## Poses are given in the model's own axes (Godot's: +X right, +Y up, +Z back), as if the limb still hung in its rest
 ## pose, so turn("armL", Vector3(90, 0, 0)) always means the same thing whatever way the bone happens to point.
 
-const PAINT: StandardMaterial3D = preload("res://assets/materials/lowpoly_paint.tres")
+const PAINT: ShaderMaterial = preload("res://assets/materials/character.tres")
 
 var model: Node3D
 var skel: Skeleton3D
@@ -40,39 +40,76 @@ func shift(bone: StringName, by: Vector3) -> void:
 	skel.set_bone_pose_position(b.i, (b.rest as Transform3D).origin + (b.p as Basis).inverse() * by)
 
 
-# --- Foam: flat, ragged, hand-cut white shapes on the water ------------------------------------------------------
+## Squash or stretch a bone about its own pivot (eyelids, mouths, tongues), along the model's axes.
+func stretch(bone: StringName, by: Vector3) -> void:
+	var b: Dictionary = _bones[bone]
+	var r: Basis = (b.p as Basis) * (b.rest as Transform3D).basis  # rest bones line up with the axes: only the order changes
+	skel.set_bone_pose_scale(b.i, (r.inverse() * by).abs().max(Vector3.ONE * 0.001))
 
-## A strip of foam lying on the water, [z, half width] from front to back, with torn edges. Two cuts of the same shape
-## swapped a few times a second (flip_foam) make it bubble.
-static func make_foam(shape: Array, tear := 0.12, alpha := 0.8) -> Node3D:
+
+# --- Foam: flat white shapes with soft scalloped edges ------------------------------------------------------------
+
+## A strip of foam lying on the water, [z, half width] from front to back, edged with round bubbles like a cartoon
+## cloud. Two cuts of the same shape swapped a few times a second (flip_foam) make it bubble.
+static func make_foam(shape: Array, lobe := 0.12, alpha := 0.8) -> Node3D:
 	var n := Node3D.new()
-	var rng := RandomNumberGenerator.new()
+	var key := str([shape, lobe])
+	if not _foams.has(key):
+		_foams[key] = _cut_foam(shape, lobe)
 	for cut in 2:
-		rng.seed = 11 + cut
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var last := []
-		var steps := 4
-		for i in (shape.size() - 1) * steps + 1:
-			var a: Array = shape[mini(i / steps, shape.size() - 1)]
-			var b: Array = shape[mini(i / steps + 1, shape.size() - 1)]
-			var t := float(i % steps) / steps
-			var z := lerpf(a[0], b[0], t)
-			var hw := lerpf(a[1], b[1], t)
-			var out := tear if (i + cut) % 2 == 0 else -tear * 0.4
-			var row := [Vector3(-maxf(0.0, hw + out * rng.randf_range(0.5, 1.3)), 0, z + rng.randf_range(-0.04, 0.04)),
-				Vector3(maxf(0.0, hw + out * rng.randf_range(0.5, 1.3)), 0, z + rng.randf_range(-0.04, 0.04))]
-			if not last.is_empty():
-				for v: Vector3 in [last[0], last[1], row[1], last[0], row[1], row[0]]:
-					st.add_vertex(v)
-			last = row
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = _foams[key][cut]
 		mi.material_override = foam_mat(alpha)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visible = cut == 0
 		n.add_child(mi)
 	return n
+
+
+static var _foams := {}  ## shape -> its two meshes, kept: cutting one takes a few milliseconds
+
+static func _cut_foam(shape: Array, lobe: float) -> Array[ArrayMesh]:
+	var out_meshes: Array[ArrayMesh] = []
+	var z0 := float(shape[0][0])
+	var z1 := float(shape[-1][0])
+	var rng := RandomNumberGenerator.new()
+	for cut in 2:
+		rng.seed = 21 + cut
+		var edge: Array[Array] = [[], []]  # bubbles down each side: [z, how far out, radius]
+		for side in 2:
+			var z := z0
+			while z < z1 - lobe:
+				var r := lobe * rng.randf_range(1.1, 1.9) * lerpf(1.0, 0.65, (z - z0) / (z1 - z0))
+				z = maxf(z, z0 + r)
+				edge[side].append([z, maxf(0.0, _width(shape, z) - r * 0.45), r])
+				z += r * rng.randf_range(1.15, 1.5)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var last: Array[Vector3] = []
+		var steps := int((z1 - z0) / 0.03)
+		for i in steps + 1:
+			var z := lerpf(z0, z1, float(i) / steps)
+			var row: Array[Vector3] = []
+			for side in 2:
+				var out := 0.0
+				for q: Array in edge[side]:
+					var d := absf(z - float(q[0]))
+					if d < float(q[2]):
+						out = maxf(out, float(q[1]) + sqrt(float(q[2]) * float(q[2]) - d * d))
+				row.append(Vector3(out if side else -out, 0, z))
+			if not last.is_empty():
+				for v: Vector3 in [last[0], last[1], row[1], last[0], row[1], row[0]]:
+					st.add_vertex(v)
+			last = row
+		out_meshes.append(st.commit())
+	return out_meshes
+
+
+static func _width(shape: Array, z: float) -> float:
+	for i in shape.size() - 1:
+		if z <= float(shape[i + 1][0]):
+			return lerpf(shape[i][1], shape[i + 1][1], smoothstep(float(shape[i][0]), float(shape[i + 1][0]), z))
+	return shape[-1][1]
 
 
 static func flip_foam(n: Node3D, t: float) -> void:
@@ -95,31 +132,26 @@ static func foam_mat(alpha: float) -> StandardMaterial3D:
 	return _foam_mats[alpha]
 
 
-# --- Spray: chunky drops ------------------------------------------------------------------------------------------
+# --- Spray: fat round drops ---------------------------------------------------------------------------------------
 
-static var _drop: ArrayMesh
+static var _drop: SphereMesh
 
-## One faceted drop of water (an eight-sided gem).
-static func drop_mesh() -> ArrayMesh:
+static func drop_mesh() -> SphereMesh:
 	if _drop == null:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_smooth_group(-1)
-		for sy in [1.0, -1.0]:
-			for i in 4:
-				var a := Vector3(cos(i * PI / 2), 0, sin(i * PI / 2))
-				var b := Vector3(cos((i + 1) * PI / 2), 0, sin((i + 1) * PI / 2))
-				for v: Vector3 in ([Vector3(0, sy, 0), a, b] if sy > 0 else [Vector3(0, sy, 0), b, a]):
-					st.add_vertex(v)
-		st.generate_normals()
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color("f4fdff")
-		m.roughness = 1.0
-		m.emission_enabled = true
-		m.emission = Color("8fb9c4")
-		m.emission_energy_multiplier = 0.45
-		st.set_material(m)
-		_drop = st.commit()
+		_drop = SphereMesh.new()
+		_drop.radius = 0.8
+		_drop.height = 1.6
+		_drop.radial_segments = 10
+		_drop.rings = 5
+		var m := ShaderMaterial.new()
+		m.shader = Cosmetics.SHADER
+		m.set_shader_parameter("recolor", true)  # vertices without colours read as white = every zone at once
+		m.set_shader_parameter("col_a", Color("f4fdff"))
+		m.set_shader_parameter("col_b", Color.BLACK)
+		m.set_shader_parameter("col_c", Color.BLACK)
+		m.set_shader_parameter("sky_col", Vector3(0.75, 0.85, 0.9))
+		m.set_shader_parameter("sea_col", Vector3(0.6, 0.8, 0.88))
+		_drop.material = m
 	return _drop
 
 

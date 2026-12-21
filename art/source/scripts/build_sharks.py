@@ -1,11 +1,12 @@
-"""The five sharks, flat-shaded low-poly, all cut from one recipe so they share a rig and an attitude.
+"""The five sharks: round, daft and all teeth, cut from one recipe so they share a rig and a face.
 
 Run: blender -b --factory-startup -P art/source/scripts/build_sharks.py [-- great_white tiger ...]
 Writes art/export/shark_<type>.glb: a skinned Body (and Stripes on the tiger, which the game flashes) on one skeleton:
-root, head (the snout: tips up to bite), jaw, fin, finL/finR, spine1, spine2, tail.
+root, head (the snout: tips up to bite), jaw, tongue, pupilL/R (roll to look), lidL/R (blink, scowl), browL/R, fin,
+finL/finR, spine1, spine2, tail.
 
 Seen from a high camera, so everything that sells the shark is on top or sticks out: teeth on an underbite that pokes
-past the snout, eyes high on the head with heavy brows, wide pectorals, a tail that sweeps.
+past the snout, big eyes on top of the head, plump pectorals, a tail that sweeps.
 z = 0 is the waterline; the nose is near y = +1.9 (where the game's bite reaches), the tail trails behind.
 """
 import math
@@ -15,244 +16,225 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Matrix, Vector  # noqa: E402
 
-import lib_lowpoly as L  # noqa: E402
+import lib_character as L  # noqa: E402
 import lib_style as S  # noqa: E402
 from export_glb import export_glb  # noqa: E402
 
-EYE, PUPIL, TOOTH, GUM, MOUTH, GILL = "#FDFBF2", "#16202B", "#FFFDF3", "#D9586B", "#7E2438", "#2B3442"
+smooth = L.smooth
+EYE, PUPIL, TOOTH, GUM, MOUTH, TONGUE = "#FFFFFF", "#18202C", "#FFFFFF", "#F2697F", "#8E2743", "#FF8FA3"
 
 SPECS = {
-    # Torpedo in slate blue: the classic.
+    # The classic: slate blue, a bitten fin, a freckled nose.
     "great_white": dict(
-        back="#54708C", flank="#6F8CA6", belly="#F3F1E6", fin="#435C76", brow="#2F4358", iris=None,
-        body=[(1.86, .20, .20, -.02), (1.62, .42, .37, -.08), (1.18, .60, .55, -.16), (.62, .74, .68, -.46), (-.05, .76, .70, -.55),
-              (-.75, .62, .58, -.46), (-1.4, .39, .40, -.28), (-1.95, .20, .25, -.13), (-2.2, .15, .19, -.09)],
-        jaw=.10, eye=(.42, 1.20, .50, .26), dorsal=(1.05, 1.18, .55), pec=(1.35, .80), tail=(1.15, .62), teeth=6, gills=3),
-    # Long and lean, sea-teal, all head and fin.
+        back="#5B86B0", flank="#7FA6C9", belly="#FBF7EA", fin="#4A729B", brow="#2C4766", gill="#3E6388", eye_col=EYE,
+        body=[(1.84, .30, .24, -.02), (1.58, .56, .46, -.10), (1.14, .74, .66, -.18), (.58, .84, .78, -.50), (-.08, .82, .78, -.58),
+              (-.75, .66, .64, -.48), (-1.38, .42, .44, -.30), (-1.92, .23, .29, -.15), (-2.2, .18, .22, -.10)],
+        jaw=.10, eye=(.38, 1.14, .66, .35), dorsal=(1.15, 1.22, .62), pec=(1.30, .82), tail=(1.10, .66), teeth=5, gills=3),
+    # Long and lean, lagoon teal, very pleased with its hammer.
     "hammerhead": dict(
-        back="#2F8F9B", flank="#54AEB3", belly="#EEF5EA", fin="#23727F", brow="#1B5560", iris=None,
-        body=[(1.45, .30, .24, -.05), (1.15, .42, .36, -.12), (.62, .56, .54, -.38), (-.05, .60, .58, -.45),
-              (-.75, .50, .49, -.38), (-1.4, .32, .35, -.24), (-1.95, .17, .23, -.12), (-2.2, .13, .18, -.08)],
-        jaw=.0, eye=None, dorsal=(.85, 1.5, .62), pec=(1.15, .62), tail=(1.35, .60), teeth=0, gills=3),
-    # Square-nosed, orange, striped.
+        back="#2BA6A4", flank="#5CC7BE", belly="#F7FBEA", fin="#1F8A8D", brow="#125B63", gill="#1B7C80", eye_col=EYE,
+        body=[(1.45, .34, .28, -.05), (1.15, .48, .42, -.14), (.62, .62, .62, -.42), (-.05, .66, .66, -.48),
+              (-.75, .55, .56, -.41), (-1.38, .36, .40, -.26), (-1.92, .20, .27, -.14), (-2.2, .16, .21, -.10)],
+        jaw=.0, eye=None, dorsal=(.95, 1.5, .66), pec=(1.15, .66), tail=(1.30, .64), teeth=0, gills=3),
+    # Square-nosed, tangerine, striped like a deckchair.
     "tiger": dict(
-        back="#EE8B2C", flank="#F6A94E", belly="#FFF1D2", fin="#CE6B1C", brow="#4A2A1A", iris=None,
-        body=[(1.80, .40, .22, -.02), (1.58, .56, .38, -.08), (1.14, .66, .54, -.16), (.6, .72, .64, -.42), (-.05, .70, .64, -.50),
-              (-.75, .57, .54, -.43), (-1.4, .37, .38, -.27), (-1.95, .20, .25, -.13), (-2.2, .15, .19, -.09)],
-        jaw=.09, eye=(.48, 1.16, .46, .26), dorsal=(1.0, 1.0, .55), pec=(1.25, .78), tail=(1.35, .55), teeth=7, gills=0),
-    # A brick with fins, a unibrow and a nose ring.
+        back="#FF9A2E", flank="#FFBC5C", belly="#FFF6DC", fin="#F07F17", brow="#5A2E17", gill="#D96A10", eye_col=EYE,
+        body=[(1.80, .46, .26, -.02), (1.54, .68, .46, -.10), (1.10, .78, .64, -.18), (.55, .82, .74, -.46), (-.08, .78, .72, -.54),
+              (-.75, .62, .60, -.45), (-1.38, .41, .42, -.29), (-1.92, .23, .28, -.15), (-2.2, .18, .22, -.10)],
+        jaw=.09, eye=(.42, 1.10, .62, .35), dorsal=(1.1, 1.05, .6), pec=(1.22, .82), tail=(1.28, .62), teeth=6, gills=0),
+    # A barrel with fins, one eyebrow and a nose ring.
     "bull": dict(
-        back="#8A4650", flank="#A96468", belly="#F0DFCF", fin="#6E333E", brow="#3F1C25", iris=None,
-        body=[(1.66, .46, .26, -.02), (1.44, .68, .46, -.10), (1.02, .86, .66, -.18), (.5, .98, .80, -.52), (-.1, .95, .80, -.60),
-              (-.75, .74, .64, -.50), (-1.35, .44, .42, -.30), (-1.85, .23, .27, -.14), (-2.1, .17, .20, -.10)],
-        jaw=.12, eye=(.46, 1.12, .58, .24), dorsal=(1.15, .92, .5), pec=(1.2, .92), tail=(1.05, .66), teeth=6, gills=3),
+        back="#A8485A", flank="#C96C76", belly="#FCEBDD", fin="#8C3549", brow="#4B1A2A", gill="#7E2F42", eye_col=EYE,
+        body=[(1.64, .56, .32, -.02), (1.40, .82, .56, -.12), (.98, .98, .78, -.20), (.46, 1.08, .90, -.55), (-.12, 1.04, .90, -.62),
+              (-.75, .82, .72, -.52), (-1.34, .50, .47, -.32), (-1.82, .27, .30, -.16), (-2.1, .20, .23, -.11)],
+        jaw=.12, eye=(.38, 1.02, .78, .33), dorsal=(1.25, .95, .55), pec=(1.12, .95), tail=(1.0, .70), teeth=5, gills=3),
     # The old one: a great white the size of a bus, scarred and barnacled. The game scales it up.
     "megalodon": dict(
-        back="#2C4256", flank="#43607A", belly="#D9DDD0", fin="#22344A", brow="#18242F", iris="#F2B632",
-        body=[(1.84, .32, .20, -.02), (1.62, .60, .40, -.10), (1.16, .82, .62, -.20), (.58, .94, .78, -.54), (-.05, .94, .80, -.62),
-              (-.75, .76, .66, -.52), (-1.4, .47, .45, -.32), (-1.95, .24, .28, -.15), (-2.2, .18, .21, -.10)],
-        jaw=.15, eye=(.60, 1.14, .54, .21), dorsal=(1.15, 1.1, .5), pec=(1.5, 1.0), tail=(1.35, .75), teeth=8, gills=4),
+        back="#33506E", flank="#4F7390", belly="#E8EADC", fin="#284159", brow="#16232F", gill="#223A50", eye_col="#FFD24A",
+        body=[(1.84, .40, .24, -.02), (1.60, .72, .48, -.12), (1.12, .92, .72, -.22), (.55, 1.02, .86, -.56), (-.08, 1.00, .88, -.64),
+              (-.75, .82, .72, -.54), (-1.38, .52, .50, -.34), (-1.92, .28, .32, -.17), (-2.2, .21, .25, -.12)],
+        jaw=.14, eye=(.48, 1.08, .70, .29), dorsal=(1.25, 1.15, .55), pec=(1.45, 1.05), tail=(1.30, .80), teeth=6, gills=4),
 }
 
-VERT = Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # (u, v, side) -> y = u, z = v, x = side
-
-
-def smooth(a, b, x):
-    t = min(1.0, max(0.0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
+VERT = Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # (along, up, side) -> y, z, x
 
 
 def spine_w(p):
     """Down the back, each vertebra hands over to the next; the snout belongs to the head."""
-    head = smooth(.45, .95, p.y)
-    s1 = 1 - smooth(-.60, .05, p.y)
-    s2 = 1 - smooth(-1.4, -.8, p.y)
-    tl = 1 - smooth(-2.15, -1.8, p.y)
+    head = smooth(.40, .95, p.y)
+    s1 = 1 - smooth(-.65, .10, p.y)
+    s2 = 1 - smooth(-1.45, -.75, p.y)
+    tl = 1 - smooth(-2.2, -1.75, p.y)
     return {"head": head, "root": (1 - head) * (1 - s1), "spine1": s1 * (1 - s2), "spine2": s2 * (1 - tl), "tail": tl}
 
 
-def tooth(k, at, out, size, bone):
-    """A fat little pyramid pointing up and out."""
-    at, out = Vector(at), Vector((out[0], out[1], 0)).normalized()
-    side = Vector((-out.y, out.x, 0)) * size * .52
-    tip = at + out * size * .62 + Vector((0, 0, size * .9))
-    k.hull([at + side, at - side, at + side * .8 + out * size * .45, at - side * .8 + out * size * .45,
-            at + Vector((0, 0, .02)) - out * size * .2, tip], TOOTH, bone)
-
-
-def eye(k, at, r, s, c, bone="head", out=.22, brow=True):
-    """A googly eye standing proud of the head, a pupil that looks up at the camera, a slab of eyebrow behind."""
-    at = Vector(at)
-    k.blob(at, (r, r, r * 1.05), c["iris"] or EYE, bone, seg=8, rings=6)
-    look = Vector((s * -out * .6, .52, .82)).normalized()
+def eye(k, at, r, s, c, wide=0.0, fat=1.0):
+    """A ping-pong ball of an eye with a rolling pupil, an eyelid tucked behind it and a caterpillar of an eyebrow."""
+    side, at = ("L" if s > 0 else "R"), Vector(at)
+    k.ball(at, r, c["eye_col"], "head", seg=26, rings=16)
+    look = Vector((s * wide, .36, .93)).normalized()
     rot = Vector((0, 0, 1)).rotation_difference(look).to_matrix()
-    k.blob(at + look * r * .80, (r * .50, r * .50, r * .3), PUPIL, bone, seg=6, rings=4, rot=rot)
-    if brow:
-        a = Matrix.Rotation(s * .42, 3, "Z") @ Matrix.Rotation(-.35, 3, "X")
-        pts = [(x * r * 1.2, y * r * .30, z * r * .34) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
-        k.hull([at + Vector((-s * r * .10, -r * .82, r * .56)) + a @ Vector(p) for p in pts], c["brow"], bone)
+    k.ball(at + look * r * .86, (r * .46, r * .46, r * .17), PUPIL, "pupil" + side, seg=22, rings=8, rot=rot)
+    shine = (look + Vector((-.22, .10, .10))).normalized()
+    k.ball(at + shine * r * 1.005, (r * .15, r * .15, r * .05), "#FFFFFF", "pupil" + side, seg=12, rings=6, rot=Vector((0, 0, 1)).rotation_difference(shine).to_matrix())
+    back = Vector((0, -.80, -.60)).normalized()  # tucked down behind: from the high camera the whole eye shows
+    k.ball(at, r * 1.07, c["back"], "lid" + side, seg=26, rings=14, rot=Vector((0, 0, 1)).rotation_difference(back).to_matrix(), keep=lambda d: d.z > -.02)
+    t = .070 * fat
+    k.tube([(at + Vector((-s * r * .90, -r * 1.10, r * .42)), t * .7), (at + Vector((-s * r * .25, -r * 1.22, r * .60)), t * 1.1), (at + Vector((s * r * .50, -r * 1.14, r * .62)), t), (at + Vector((s * r * 1.05, -r * .92, r * .46)), t * .5)],
+           c["brow"], "brow" + side, sides=8, levels=1)
 
 
-def fin_curve(root, height, sweep, notch=False):
-    """Outline of a shark fin in (along, up): leading edge bows back to a blunt tip, trailing edge is hollow."""
-    f, b = root * .5, -root * .5
-    pts = [(f, -.18), (f * .62, height * .42), (-sweep * .42, height * .84), (-sweep * .95, height), (-sweep * 1.12, height * .92)]
-    if notch:
-        pts += [(-sweep * .92, height * .66), (-sweep * .62, height * .60), (-sweep * .98, height * .50)]
-    pts += [(-sweep * .78, height * .34), (b * 1.18, height * .10), (b, -.18)]
-    return pts
+def dorsal(root, high, sweep):
+    return [(.02, -.30, root * 1.12, .30), (-.02, -.02, root, .27), (-sweep * .22, high * .34, root * .74, .20), (-sweep * .52, high * .66, root * .50, .145), (-sweep * .84, high * .90, root * .29, .09), (-sweep * .98, high * 1.0, root * .13, .045)]
 
 
 def build(kind):
     S.reset_scene()
     c = SPECS[kind]
-    k = L.Sculpt(seed=sum(map(ord, kind)))
+    k = L.Sculpt(seed=5)
     body = L.Loft(c["body"], sides=8)
     front = c["body"][0][0]
 
     def paint(r, j):
-        if j == 1:
-            return c["back"]
-        if j in (0, 2):
+        if j in (0, 1, 2):
             return c["back"]
         if j in (3, 7):
             return c["flank"]
         return MOUTH if r < 2 and kind != "hammerhead" else c["belly"]
 
-    k.loft(body, paint, spine_w)
+    skin = k.loft(body, paint, spine_w)
 
-    # Fins: a tall dorsal, wide swept pectorals just above the water, small ones further back, an upright tail.
     root, high, sweep = c["dorsal"]
-    top = body.at(0.0)[2]
-    k.blade(fin_curve(root, high, sweep, notch=kind in ("great_white", "megalodon")), .26, Matrix.Translation((0, .0, top - .02)) @ VERT, c["fin"], "fin",
-            centre=(-.08, high * .30))
-    k.blade(fin_curve(.42, .34, .24), .12, Matrix.Translation((0, -1.38, body.at(-1.38)[2] - .02)) @ VERT, c["fin"], "spine2", centre=(-.03, .08))
+    top = body.at(-.05)[2]
+    k.fin(dorsal(root, high, sweep), Matrix.Translation((0, .0, top)) @ VERT, c["fin"], "fin", levels=2)
+    k.fin([(0, -.12, .42, .13), (-.03, .05, .36, .11), (-.12, .22, .20, .07), (-.17, .31, .09, .04)], Matrix.Translation((0, -1.36, body.at(-1.36)[2])) @ VERT, c["fin"], "spine2")
     span, chord = c["pec"]
     for s in (-1, 1):
         hw = body.at(.35)[1]
-        at = Matrix.Translation((s * hw * .78, .38, -.02)) @ Matrix.Rotation(s * .10, 4, "Y") @ Matrix.Diagonal((s, 1, 1, 1))
-        out = [(0, chord * .5), (span * .42, chord * .26), (span * .86, -chord * .34), (span, -chord * .74), (span * .88, -chord * .86),
-               (span * .46, -chord * .52), (.12, -chord * .52)]
-        k.blade(out, .20, at, c["fin"], "finL" if s > 0 else "finR", centre=(span * .34, -chord * .06))
+        # (along, up, side) -> outwards along x, swept back, lying flat and drooping a little.
+        at = Matrix.Translation((s * hw * .80, .36, .0)) @ Matrix.Rotation(s * .12, 4, "Y") @ Matrix(((0, s, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+        k.fin([(.06, -.18, chord * 1.08, .26), (.02, .08, chord, .23), (-chord * .16, span * .40, chord * .78, .17), (-chord * .44, span * .74, chord * .54, .12), (-chord * .70, span * .95, chord * .30, .08), (-chord * .80, span * 1.02, chord * .14, .05)],
+              at, c["fin"], "finL" if s > 0 else "finR", levels=2)
         hw = body.at(-1.2)[1]
-        at = Matrix.Translation((s * hw * .7, -1.15, -.05)) @ Matrix.Diagonal((s, 1, 1, 1))
-        k.blade([(0, .17), (.36, -.12), (.40, -.26), (.05, -.2)], .1, at, c["fin"], "spine2")
+        at = Matrix.Translation((s * hw * .7, -1.12, -.04)) @ Matrix(((0, s, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))
+        k.fin([(0, -.05, .34, .12), (-.05, .14, .28, .10), (-.16, .34, .15, .06), (-.20, .42, .07, .03)], at, c["fin"], "spine2")
     up, low = c["tail"]
-    k.blade([(.16, .14), (-.22, up * .52), (-.72, up), (-.86, up * .97), (-.62, up * .45), (-.44, .10), (-.56, -low * .55), (-.74, -low), (-.60, -low * 1.0),
-             (-.14, -low * .42), (.16, -.12)], .22, Matrix.Translation((0, -2.2, .05)) @ VERT, c["fin"], "tail", centre=(-.16, .10))
+    at = Matrix.Translation((0, -2.2, .07)) @ VERT
+    k.fin([(.10, -.10, .44, .20), (-.02, .10, .46, .18), (-.22, up * .46, .40, .14), (-.50, up * .80, .27, .10), (-.70, up * 1.0, .12, .05)], at, c["fin"], "tail", levels=2)
+    k.fin([(.10, .10, .42, .20), (-.02, -.08, .42, .17), (-.20, -low * .50, .34, .13), (-.42, -low * .84, .20, .08), (-.54, -low * 1.0, .09, .04)], at, c["fin"], "tail", levels=2)
 
     if kind == "hammerhead":
         hammer(k, c)
     else:
-        jaw(k, c, front)
+        jaw(k, c)
         ex, ey, ez, er = c["eye"]
         for s in (-1, 1):
-            eye(k, (s * ex, ey, ez), er, s, c)
-            if kind != "megalodon":  # nostrils
-                k.band(body, front - .22, .35 if s > 0 else 2.35, .65 if s > 0 else 2.65, .09, GILL, "head", steps=2, lift=.012)
+            eye(k, (s * ex, ey, ez), er, s, c, wide=-.10, fat=1.5 if kind == "bull" else 1.0)
+            # Nostrils and freckles
+            k.band(skin, body, front - .16, 90 - s * 30, 90 - s * 44, .10, c["brow"], "head", steps=6)
+            for deg, y in ((62, .50), (48, .60), (66, .68)) if kind == "great_white" else ():
+                k.band(skin, body, front - y, 90 - s * (90 - deg) - 3.5, 90 - s * (90 - deg) + 3.5, .075, c["gill"], "head", steps=6)
     if kind == "bull":
-        # One long angry eyebrow, and a ring through the nose.
-        k.hull([(x, y, z) for x in (-.16, .16) for y in (.82, .92) for z in (.72, .83)], c["brow"], "head")
-        k.ring((0, front + .10, .10), .17, .05, "#F5C33B", "head", seg=8, tube=4, rot=Matrix.Rotation(-.35, 3, "X"))
+        k.ring((0, front + .06, .13), .19, .05, "#FFC83D", "head", seg=22, tube=8, rot=Matrix.Rotation(-.45, 3, "X"))
+        k.tube([((-.14, .63, .99), .07), ((0, .60, .98), .08), ((.14, .63, .99), .07)], c["brow"], "head", sides=8)  # joins the brows into one
     for g in range(c["gills"]):
-        for u in (.05, 2.35):
-            k.band(body, .62 - g * .15, u, u + .6, .075, GILL if kind != "hammerhead" else c["brow"], spine_w, steps=3, lift=.018)
+        for s in (1, -1):
+            k.band(skin, body, .50 - g * .17, 90 - s * 48, 90 - s * 82, .085, c["gill"], spine_w, bend=-.05, steps=8)
     if kind == "megalodon":
-        scars(k, body, c)
+        scars(k, skin, body, c)
 
     skins = [k.finish("Body")]
     if kind == "tiger":
         t = L.Sculpt(seed=9)
-        for i, y in enumerate((.60, .24, -.32, -.62, -.95, -1.28, -1.62)):
-            wide = .19 if i % 2 == 0 else .14
-            reach = .9 if i % 2 == 0 else .35
-            if y == .24 or y == -.32:  # beside the fin: two half stripes
-                t.band(body, y, -.1, 1.25, wide, c["brow"], spine_w, steps=5, bend=.10)
-                t.band(body, y, 1.75, 3.1, wide, c["brow"], spine_w, steps=5, bend=.10)
+        for i, y in enumerate((.42, .08, -.26, -.62, -.96, -1.30, -1.64)):
+            wide = .20 if i % 2 == 0 else .16
+            reach = 88 if i % 2 == 0 else 62
+            if -.6 < y < .5:  # beside the fin: a stripe down each side
+                for s in (1, -1):
+                    t.band(skin, body, y, 90 - s * 22, 90 - s * (reach + 6), wide, c["brow"], spine_w, bend=.03, steps=12, lift=.016)
             else:
-                t.band(body, y, .7 - reach, 2.3 + reach, wide, c["brow"], spine_w, steps=8, bend=.12)
-        skins.append(t.finish("Stripes", fix_normals=False))
+                t.band(skin, body, y, 90 - reach, 90 + reach, wide, c["brow"], spine_w, bend=.12, steps=20, lift=.016)
+        for s in (1, -1):
+            t.band(skin, body, .86, 90 - s * 58, 90 - s * 88, .13, c["brow"], spine_w, steps=8, lift=.016)
+        skins.append(t.finish("Stripes", ao=0))
 
-    bones = [("root", None, (0, 0, 0)), ("head", "root", (0, .62, .05)), ("jaw", "root", (0, .72, -.12)), ("fin", "root", (0, 0, top - .1)),
-             ("finL", "root", (.55, .38, 0)), ("finR", "root", (-.55, .38, 0)),
+    pivot = c["eye"][:3] if c["eye"] else (1.04, 1.52, .36)
+    r = c["eye"][3] if c["eye"] else .34
+    bones = [("root", None, (0, 0, 0)), ("head", "root", (0, .58, .05)), ("jaw", "root", (0, .70, -.14)), ("tongue", "jaw", (0, front - .55, .0)), ("fin", "root", (0, 0, top - .1)),
+             ("finL", "root", (.6, .36, 0)), ("finR", "root", (-.6, .36, 0)),
              ("spine1", "root", (0, -.30, 0)), ("spine2", "spine1", (0, -1.1, 0)), ("tail", "spine2", (0, -2.0, .05))]
-    rig = L.skeleton("Rig", bones, skins)
-    export_glb("shark_" + kind, [rig] + skins)
+    for s, side in ((1, "L"), (-1, "R")):
+        p = (s * pivot[0], pivot[1], pivot[2])
+        bones += [("pupil" + side, "head", p), ("lid" + side, "head", p), ("brow" + side, "head", (p[0], p[1] - r * 1.15, p[2] + r * .55))]
+    export_glb("shark_" + kind, [L.skeleton("Rig", bones, skins)] + skins)
 
 
-def jaw(k, c, front):
-    """The underbite: a scoop wider and longer than the snout, gums showing, teeth standing round the rim."""
-    lip = c["jaw"]
-    st = {s[0]: s for s in c["body"]}
-    ys = sorted(st, reverse=True)[:4]
-    rim = [(st[y][1] + lip + (.04 if i else .0), y + (.16 if i == 0 else .07 if i == 1 else 0.0)) for i, y in enumerate(ys)]
-    outline = [(x, y) for x, y in reversed(rim)] + [(-x, y) for x, y in rim]  # back right, round the nose, back left
-    n = len(outline)
-    topz, botz = .06, -.34
-    verts = [Vector((x, y, topz)) for x, y in outline]
-    verts += [Vector((x * .82, y - .08, topz - .02)) for x, y in outline]  # gum line
-    verts += [Vector((x * .94, y - .03, -.12)) for x, y in outline]
-    verts += [Vector((x * .60, y - .20, botz)) for x, y in outline]
-    faces, cols = [], []
-    for i in range(n - 1):
-        for a, b, col in ((0, n, GUM), (0, 2 * n, c["belly"]), (2 * n, 3 * n, c["belly"])):
-            faces.append([a + i, a + i + 1, b + i + 1, b + i])
-            cols.append(col)
-    faces.append([n + i for i in range(n)])
-    cols.append(MOUTH)
-    faces.append([3 * n + i for i in range(n)])
-    cols.append(c["belly"])
-    faces.append([0, n, 2 * n - 1, n - 1])
-    faces.append([0, n - 1, 3 * n - 1, 2 * n])
-    faces.append([2 * n, 3 * n - 1, 4 * n - 1, 3 * n])
-    cols += [MOUTH, c["belly"], c["belly"]]
-    k.add(verts, faces, lambda i, _m: cols[i], "jaw")
-    # Teeth, evenly along the rim. The Megalodon has lost one.
-    path = [Vector((x, y)) for x, y in outline if y > .95]
-    lens = [(b - a).length for a, b in zip(path, path[1:])]
-    total, count = sum(lens), c["teeth"] * 2 - 1
+def smile(k, outline, count, lip_z, size, back, gap=None):
+    """Teeth round the rim of the jaw, along the curve the rounded jaw really follows."""
+    path = [p for p in L.spline([(x, y, 0) for x, y in outline], per=12)]
+    path = [p for p in path if p.y > back]
+    path.sort(key=lambda p: -math.atan2(p.x, p.y - back + .3))  # left to right round the front
+    lens = [0.0]
+    for a, b in zip(path, path[1:]):
+        lens.append(lens[-1] + (b - a).length)
     for i in range(count):
-        if c["iris"] and i == 4:
+        if i == gap:
             continue
-        d = total * (i + .5) / count
-        for a, b, ln in zip(path, path[1:], lens):
-            if d <= ln:
-                p = a.lerp(b, d / ln)
-                nrm = Vector((-(b - a).y, (b - a).x)).normalized()
-                if nrm.dot(p - Vector((0, .8))) < 0:
-                    nrm = -nrm
-                size = .20 if i % 2 == 0 else .15
-                tooth(k, (p.x - nrm.x * .09, p.y - nrm.y * .09, topz - .03), nrm, size, "jaw")
-                break
-            d -= ln
+        d = lens[-1] * (i + .5) / count
+        j = next(n for n in range(1, len(lens)) if lens[n] >= d)
+        p, q = path[j - 1], path[j]
+        t = (d - lens[j - 1]) / max(1e-6, lens[j] - lens[j - 1])
+        at, along = p.lerp(q, t), (q - p).normalized()
+        out = Vector((-along.y, along.x, 0))
+        if out.dot(at - Vector((0, back, 0))) < 0:
+            out = -out
+        big = size * (1.0 if i % 2 == 0 else .74)
+        k.peg(at - out * .055 + Vector((0, 0, lip_z)), out * .42 + Vector((0, 0, 1)), big * .56, big * 1.25, TOOTH, "jaw", seg=12, flat=.7)
+
+
+def jaw(k, c):
+    """The underbite: a soft scoop wider and longer than the snout, gums showing, teeth round the rim, a tongue."""
+    lip, st = c["jaw"], c["body"]
+    front = st[0][0]
+    rim = [(st[0][1] * .62, front + .24), (st[1][1] + lip * .9, front - .02), (st[2][1] + lip * 1.5, st[2][0] + .10), (st[3][1] + lip * .9, st[3][0] + .06), (st[3][1] * .6, st[3][0] - .22)]
+    outline = [(x, y) for x, y in reversed(rim)] + [(-x, y) for x, y in rim]
+    k.plate(outline, [(-.44, .62, c["belly"]), (-.26, .95, c["belly"]), (-.06, 1.04, GUM), (.07, 1.0, GUM), (.06, .86, GUM), (-.02, .74, MOUTH)], MOUTH, "jaw", levels=2)
+    back = st[2][0] - .22
+    smile(k, outline, c["teeth"] * 2 - 1, .045, .20, back, gap=3 if c["eye_col"] != EYE else None)
+    # The tongue: hidden in the mouth until the game lets it loll out over the teeth.
+    x = .16
+    k.tube([((x * .4, front - .55, .05), (.13, .05)), ((x * .8, front - .15, .12), (.16, .05)), ((x, front + .16, .19), (.165, .05)), ((x * 1.15, front + .36, .10), (.15, .05)), ((x * 1.2, front + .50, -.04), (.10, .04))],
+           TONGUE, "tongue", sides=8, levels=2, up=(1, 0, 0))
 
 
 def hammer(k, c):
-    """The hammer: a scalloped plank across the front, an eye bulging at each end, a small worried mouth below."""
-    half = [(0, 1.86), (.24, 1.92), (.50, 1.86), (.78, 1.84), (1.04, 1.72), (1.17, 1.52), (1.12, 1.33), (.86, 1.30), (.50, 1.24), (.28, 1.12)]
+    """The hammer: a plump scalloped cushion with an eye bulging at each end and a little overbite grin below."""
+    half = [(0, 1.90), (.30, 1.98), (.62, 1.92), (.94, 1.90), (1.22, 1.72), (1.24, 1.42), (.98, 1.24), (.60, 1.22), (.34, 1.02)]
     outline = half + [(-x, y) for x, y in reversed(half) if x > 0]
-    k.slab(outline, .30, .0, c["back"], "head", inset=.13, belly=c["belly"])
-    k.hull([(x, y, z) for x in (-.2, .2) for y, z in ((1.75, .28), (1.2, .40), (.95, .40), (1.0, .2))], c["back"], "head")
+    k.plate(outline, [(-.02, .80, c["belly"]), (.06, 1.02, c["belly"]), (.18, 1.05, c["back"]), (.32, .92, c["back"]), (.37, .62, c["back"])], c["back"], "head", levels=2)
+    k.ball((0, 1.25, .30), (.36, .52, .20), c["back"], "head", seg=18, rings=10)
     for s in (-1, 1):
-        eye(k, (s * 1.06, 1.57, .27), .27, s, c, out=-.35)
-        k.hull([(s * x, y, z) for x, y in ((.62, 1.70), (.80, 1.68), (.72, 1.62)) for z in (.2, .315)], c["brow"], "head")
-    # Mouth: teeth peeking out under the front edge.
-    pts = [(x, y, z) for x, y in ((-.52, 1.4), (.52, 1.4), (-.44, 1.98), (.44, 1.98), (-.2, 2.05), (.2, 2.05)) for z in (.02, -.16)]
-    k.hull(pts, lambda _i, m: GUM if m.z > .01 else c["belly"], "jaw")
-    for i in range(6):
-        x = -.36 + i * .144
-        tooth(k, (x, 1.98 - abs(x) * .12, .0), (x * .3, 1), .17 if i % 2 else .14, "jaw")
+        eye(k, (s * 1.04, 1.52, .36), .34, s, c, wide=.05)
+        k.ball((s * .56, 1.80, .315), (.055, .035, .03), c["brow"], "head", seg=10, rings=6)
+    outline = [(.34, 1.20), (.62, 1.55), (.50, 1.98), (.18, 2.13), (-.18, 2.13), (-.50, 1.98), (-.62, 1.55), (-.34, 1.20)]
+    k.plate(outline, [(-.28, .60, c["belly"]), (-.16, .98, c["belly"]), (-.05, 1.0, GUM), (.02, .92, GUM), (-.02, .74, MOUTH)], MOUTH, "jaw", levels=2)
+    smile(k, outline, 7, .0, .17, 1.72)
+    k.tube([((.05, 1.45, .02), (.10, .04)), ((.10, 1.85, .06), (.12, .045)), ((.12, 2.12, .08), (.12, .045)), ((.13, 2.32, .0), (.075, .035))], TONGUE, "tongue", sides=8, levels=1, up=(1, 0, 0))
 
 
-def scars(k, body, c):
+def scars(k, skin, body, c):
     """Old wounds and hitchhikers."""
-    for y, u in ((.30, .15), (.08, .1), (-.14, .2)):
-        k.band(body, y, u, u + .85, .06, c["flank"], spine_w, steps=3, bend=-.08)
-    rng = k.rng
-    for y, u, r in ((.9, 2.5, .09), (.74, 2.75, .07), (.8, 2.3, .06), (-.5, .5, .09), (-.62, .75, .06), (-.42, .8, .06), (-1.05, 2.4, .07)):
-        p = body.around(y, u, .0)
-        k.tube(p, body.around(y, u, .12), r, r * .5, "#CFC8B0", lambda q, w=spine_w(p): w, seg=6)
-        k.tube(body.around(y, u, .11), body.around(y, u, .125), r * .4, r * .4, GILL, lambda q, w=spine_w(p): w, seg=5)
+    for i, y in enumerate((.16, -.04, -.24)):
+        k.band(skin, body, y, 52, 18, .07, c["flank"], spine_w, bend=.0, steps=10)
+    for y, deg, r in ((.72, 128, .10), (.55, 146, .08), (.60, 118, .065), (-.62, 48, .10), (-.78, 62, .075), (-.52, 70, .06), (-1.15, 122, .08)):
+        _, hw, top, bot = body.at(y)
+        a = math.radians(deg)
+        mid = Vector((0, y, (top + bot) * .5))
+        d = Vector((math.cos(a) * hw, 0, math.sin(a) * (top - bot) * .5)).normalized()
+        hit, _n, _i, _d = skin.ray_cast(mid + d * 3, -d)
+        w = spine_w(hit)
+        k.tube([(hit - d * .03, r), (hit + d * .06, r * .78), (hit + d * .10, r * .55)], "#E6DDC0", lambda _p, w=w: w, sides=8, levels=1)
+        k.ball(hit + d * .098, r * .36, c["brow"], lambda _p, w=w: w, seg=8, rings=6)
 
 
 want = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(SPECS)

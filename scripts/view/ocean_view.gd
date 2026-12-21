@@ -181,6 +181,7 @@ var _buoys: MultiMeshInstance3D
 var _best_line: Node3D
 var _wave: Node3D
 var _meg_shadow: SharkView
+var _meg_dark: StandardMaterial3D
 var _cap: Node3D
 var _cap_v := Vector3.ZERO
 var _fx: Array[Dictionary] = []  ## short-lived rings and splashes
@@ -200,6 +201,17 @@ func _ready() -> void:
 	_build_buoys()
 	_best_line = _make_best_line()
 	add_child(_best_line)
+	# Cut the foam and the wave and compile the sharks' shaders now, not in the middle of a chase (the Megalodon's
+	# shadow alone froze an iPhone 17 Pro for 120 ms when it first appeared).
+	for kind: StringName in SharkView.MODELS:
+		_make_shark(kind).free()
+	_meg_dark = mat(Color("06283d"), true, 0.55).duplicate()
+	_meg_dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS  # one even shade where fins overlap
+	_meg_dark.render_priority = 2  # over the water, or the surface washes it out
+	_lane_shader = Shader.new()
+	_lane_shader.code = LANE_SHADER
+	if _wave_mesh == null:
+		_wave_mesh = _cut_wave()
 
 
 ## The game's sky colour, fill light and sun (static: the model line-up in tools/shots uses the same light).
@@ -248,6 +260,7 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow.queue_free()
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
+	_swimmer.wear(Cosmetics.outfit())
 	add_child(_swimmer)
 	_gulp_t = -1.0
 	cam_x = sim.pos.x * 0.5
@@ -256,6 +269,11 @@ func set_sim(s: RunSim) -> void:
 	_best_line.position = Vector3(0.0, 0.03, -sim.best)
 	_update_camera(0.0, true)
 	_process(0.0)
+
+
+## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
+func wear(outfit: Dictionary) -> void:
+	_swimmer.wear(outfit)
 
 
 func w(p: Vector2, h := 0.0) -> Vector3:
@@ -738,7 +756,7 @@ func _make_item(it: Dictionary) -> Node3D:
 				part(sphere(0.07), Color("2b1a0e"), Vector3(-0.12 + i * 0.12, 0.33, 0.12 - abs(i - 1) * 0.08), Vector3.ZERO, Vector3.ONE, n)
 			_ring(n, Color("ffe066"))
 		&"tube":
-			n.add_child(SwimmerView.loose("Tube"))
+			n.add_child(SwimmerView.loose("Tube", Cosmetics.outfit()[&"tube"]))
 			_ring(n, Color("ffe066"))
 		&"ink":
 			part(sphere(0.36), Color("9d4edd"), Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.0, 1.0, 1.25), n)
@@ -750,7 +768,7 @@ func _make_item(it: Dictionary) -> Node3D:
 			part(sphere(0.05), Color.BLACK, Vector3(0.14, 0.46, -0.16), Vector3.ZERO, Vector3.ONE, n)
 			_ring(n, Color("ffe066"))
 		&"surfboard":
-			var board := SwimmerView.loose("Board")
+			var board := SwimmerView.loose("Board", Cosmetics.outfit()[&"board"])
 			board.scale = Vector3.ONE * 0.85
 			n.add_child(board)
 			_ring(n, Color("ffe066"))
@@ -1030,8 +1048,7 @@ func _sync_swimmer(dt: float) -> void:
 
 
 func _spit_cap() -> void:
-	_cap = SwimmerView.loose("Cap")
-	_cap.scale = Vector3.ONE * SwimmerView.SIZE
+	_cap = _swimmer.loose_hat()
 	var s := sim.shark
 	var p := sim.pos
 	if not s.is_empty():
@@ -1065,7 +1082,7 @@ func _sync_sharks(dt: float) -> void:
 			add_child(n)
 			_sharks[s.id] = n
 		n.position = w(s.pos)
-		n.sync(s, sim.t, dt)
+		n.sync(s, sim.pos, sim.t, dt)
 		var bulge: MeshInstance3D = n.get_node("Bulge")
 		bulge.visible = float(s.bulge) > 0.02
 		var bs := 0.6 + float(s.bulge) * 0.9 + sin(sim.t * 18.0) * 0.06
@@ -1096,9 +1113,6 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 			lane.visible = false
 		return
 	if lane == null:
-		if _lane_shader == null:
-			_lane_shader = Shader.new()
-			_lane_shader.code = LANE_SHADER
 		var m := ShaderMaterial.new()
 		m.shader = _lane_shader
 		m.render_priority = 3
@@ -1139,10 +1153,7 @@ func _sync_meg(dt: float) -> void:
 			dip = sin(k * PI) * 0.7
 			if _meg_shadow == null:
 				_meg_shadow = SharkView.new(&"megalodon")
-				var dark: StandardMaterial3D = mat(Color("06283d"), true, 0.55).duplicate()
-				dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS  # one even shade where fins overlap
-				dark.render_priority = 2  # over the water, or the surface washes it out
-				_meg_shadow.as_shadow(dark)
+				_meg_shadow.as_shadow(_meg_dark)
 				_meg_shadow.scale = Vector3(4.0, 0.12, 4.0)
 				_meg_shadow.rotation.y = -PI / 2  # crossing left to right
 				add_child(_meg_shadow)
@@ -1167,32 +1178,13 @@ func _sync_meg(dt: float) -> void:
 	_water_mat.set_shader_parameter("dip", dip)
 
 
-## A rolling wall of water cut from flat facets: dark face, bright lip, ragged foam on top, the Megalodon behind it.
+## The Megalodon's wave with the old shark behind it.
 func _make_wave() -> Node3D:
 	var n := Node3D.new()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	# Profile from the front foot, up the face, over the lip and down the back: [z, y, colour of the strip that follows].
-	var cut := [[-1.5, -0.2, Color("1fa3bd")], [-0.75, 0.45, Color("35c0d6")], [-0.85, 1.05, Color("f4fdff")], [-0.35, 1.45, Color("e3f8fb")],
-		[0.35, 1.15, Color("48cae4")], [1.3, 0.45, Color("35b5cf")], [2.4, -0.25, Color.WHITE]]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var last: Array[Vector3] = []
-	for i in 33:
-		var row: Array[Vector3] = []
-		for c: Array in cut:
-			var up := 1.0 + rng.randf_range(-0.16, 0.16)
-			row.append(Vector3(-22.0 + i * 1.375 + rng.randf_range(-0.2, 0.2), float(c[1]) * up, float(c[0]) + rng.randf_range(-0.18, 0.18)))
-		if not last.is_empty():
-			for j in cut.size() - 1:
-				st.set_color((cut[j][2] as Color).srgb_to_linear())
-				for v: Vector3 in [last[j], row[j], row[j + 1], last[j], row[j + 1], last[j + 1]]:
-					st.add_vertex(v)
-		last = row
-	st.generate_normals()
+	if _wave_mesh == null:
+		_wave_mesh = _cut_wave()
 	var face := MeshInstance3D.new()
-	face.mesh = st.commit()
+	face.mesh = _wave_mesh
 	face.material_override = Character.PAINT
 	n.add_child(face)
 	var meg := SharkView.new(&"megalodon")
@@ -1201,6 +1193,40 @@ func _make_wave() -> Node3D:
 	meg.position = Vector3(0, 0.35, 5.6)
 	n.add_child(meg)
 	return n
+
+
+static var _wave_mesh: ArrayMesh
+
+## A rolling wall of water: dark face, bright lip curling over in scallops, foam on top.
+static func _cut_wave() -> ArrayMesh:
+	# Profile from the front foot, up the face, over the lip and down the back: [z, y, colour of the strip that follows].
+	var cut := [[-1.6, -0.25, Color("1a8fa8")], [-0.95, 0.35, Color("2ba7bf")], [-1.0, 1.0, Color("f4fdff")], [-0.35, 1.5, Color("e3f8fb")],
+		[0.45, 1.15, Color("3bb4cc")], [1.4, 0.45, Color("2a9fb8")], [2.5, -0.3, Color.WHITE]]
+	var fine := 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last: Array[Vector3] = []
+	for i in 177:
+		var x := -22.0 + i * 0.25
+		var row: Array[Vector3] = []
+		var swell := 1.0 + 0.10 * sin(x * 0.9) + 0.06 * sin(x * 2.1 + 1.0)
+		var curl := absf(sin(x * 1.15 + 0.4 * sin(x * 0.5)))
+		for c in cut.size() - 1:
+			for k in fine if c < cut.size() - 2 else fine + 1:
+				var t := float(k) / fine
+				var q := [cut[maxi(c - 1, 0)], cut[c], cut[c + 1], cut[mini(c + 2, cut.size() - 1)]]
+				var z := cubic_interpolate(q[1][0], q[2][0], q[0][0], q[3][0], t)
+				var y := cubic_interpolate(q[1][1], q[2][1], q[0][1], q[3][1], t)
+				var lip := exp(-pow((c + t - 2.0) / 0.55, 2.0))
+				row.append(Vector3(x, y * swell - lip * curl * 0.22, z - lip * curl * 0.42))
+		if not last.is_empty():
+			for j in row.size() - 1:
+				st.set_color((cut[mini(j / fine, cut.size() - 2)][2] as Color).srgb_to_linear())
+				for v: Vector3 in [last[j], row[j], row[j + 1], last[j], row[j + 1], last[j + 1]]:
+					st.add_vertex(v)
+		last = row
+	st.generate_normals()
+	return st.commit()
 
 
 # --- Effects ---------------------------------------------------------------------------------------------------

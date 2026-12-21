@@ -36,14 +36,23 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
 - `scripts/view/ocean_view.gd` — see-through water shader over a sea floor, islands (palm, lighthouse, sandbar, raft),
   items, wave, splashes: still primitive meshes made in code (placeholder art, brief). It places the characters.
-- Characters are flat-shaded low-poly models (Mike, 2026-12-21: "similar to Sneaky Sasquatch"): `scripts/view/character.gd`
-  (loads a GLB, `turn("armL", degrees)` poses a bone about the model's own axes; foam and spray helpers),
-  `swimmer_view.gd` (crawl, doggy paddle, surf, wave ride, stunned, island idle, looks back at a striking shark),
-  `shark_view.gd` (all five types: swim wave, banking, bite, tells). All motion is code, there are no animation clips.
-  Models: `art/source/scripts/build_swimmer.py` and `build_sharks.py` (one recipe, a `SPECS` entry per shark) on
-  `lib_lowpoly.py`; rebuild with `blender -b --factory-startup -P <script>`, then `godot --headless --path . --import`.
-  One vertex-coloured material (`assets/materials/lowpoly_paint.tres`), no textures, 650-1,350 triangles each.
-  Close-up line-up: `VIEW=three godot --path . res://tools/shots/characters.tscn --resolution 1500x620`.
+- Characters are soft low-poly models (Mike, 2026-12-21: "similar to Sneaky Sasquatch", but "low poly shouldn't mean you
+  see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
+  (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
+  `swimmer_view.gd` (crawl, doggy paddle, surf, wave ride, stunned, island idle; `_face` = blinks, eyes, yelling),
+  `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_expression` = eyes follow you, scowl, blink, tongue).
+  All motion is code, there are no animation clips. Models: `art/source/scripts/build_swimmer.py` and `build_sharks.py`
+  (one recipe, a `SPECS` entry per shark) on `lib_character.py`; rebuild with `blender -b --factory-startup -P <script>`,
+  then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
+  `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
+  textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
+- Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
+  saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
+  `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,
+  feet, tube, board. There is no shop, price or currency yet; item names are marked `# i18n` but not extracted yet.
+  Try on in the game: `-- --wear=hat_duck,suit_palm,no_face`.
+  Line-ups: `VIEW=row godot --path . res://tools/shots/characters.tscn --resolution 2600x700` (sharks), with `OUTFITS=1
+  VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
 - `scripts/ui/hud.gd` — distance, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
   title, pause (dash mode: flick / hold, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
 - `scripts/main.gd` — flow and input: drag steers (relative, ~1:1 with the water), flick up dashes (or hold thumb up

@@ -19,6 +19,8 @@ static func save_defaults() -> Dictionary:
 		"runs": 0,
 		"islands_best": 0,
 		"sharks_met": [],
+		"wardrobe": [],  # cosmetic item ids owned beyond the free ones (scripts/cosmetics.gd)
+		"outfit": {},  # slot -> item id worn; "" = nothing
 	}
 
 
@@ -33,6 +35,8 @@ const SAVE_SYNC := {
 	"runs": "sum",
 	"islands_best": "max",
 	"sharks_met": "union",
+	"wardrobe": "union",
+	"outfit": "newest",
 }
 
 

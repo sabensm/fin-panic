@@ -5,7 +5,8 @@ extends Character
 
 const MODEL := preload("res://art/export/swimmer.glb")
 const SIZE := 1.45  ## cartoon-big so they read from the high camera
-const CHEST := 1.05  ## model height that sits at the swim position when lying in the water
+const CHEST := 0.92  ## model height that sits at the swim position when lying in the water
+const HAT_Y := 1.68  ## model height of a hat's brim
 ## Lying face down, head toward -Z (the model stands facing +Z).
 const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
@@ -15,6 +16,11 @@ var _board: MeshInstance3D
 var _foam: Node3D
 var _kick: MultiMeshInstance3D
 var _stroke := 0.0
+var _worn := {}  ## slot -> MeshInstance3D
+var _outfit := {}
+var _eyes := Vector2.ZERO  ## where the pupils point, -1..1 each way
+var _yell := 0.0  ## 0 smile .. 1 screaming
+var _blink := 0.0
 var _look := 0.0  ## -1..1: looking back over a shoulder
 
 
@@ -26,13 +32,13 @@ func _init() -> void:
 	model.position.y = -CHEST
 	_tube = _take(self, "Tube")
 	_board = _take(self, "Board")
-	model.get_node("Cap").queue_free()
 	_foam = make_foam([[-0.95, 0.12], [-0.6, 0.42], [-0.1, 0.5], [0.5, 0.36], [1.1, 0.3], [1.5, 0.42], [2.1, 0.2], [2.6, 0.0]], 0.13, 0.7)
 	_foam.position.y = 0.03
 	add_child(_foam)
 	_kick = make_spray(9)
 	add_child(_kick)
 	scale = Vector3.ONE * SIZE
+	wear(Cosmetics.STARTER)
 
 
 func _take(to: Node3D, part_name: String) -> MeshInstance3D:
@@ -43,14 +49,50 @@ func _take(to: Node3D, part_name: String) -> MeshInstance3D:
 	return m
 
 
-## One of the loose props on its own: "Cap" (the shark spits it out), "Board" and "Tube" (pickups).
-static func loose(part_name: String) -> MeshInstance3D:
+## Put on an outfit: {slot: item id} (Cosmetics.outfit()). Anything already worn stays as it is.
+func wear(outfit: Dictionary) -> void:
+	for slot: StringName in Cosmetics.SLOTS:
+		var id: StringName = outfit.get(slot, &"")
+		if _outfit.get(slot, &"-") == id:
+			continue
+		match slot:
+			&"skin":
+				(model.find_children("Skin", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = Cosmetics.material(id)
+			&"tube":
+				_tube.material_override = Cosmetics.material(id)
+			&"board":
+				_board.material_override = Cosmetics.material(id)
+			_:
+				if _worn.has(slot):
+					_worn[slot].queue_free()
+					_worn.erase(slot)
+				if id != &"":
+					var mi := Cosmetics.make(id)
+					skel.add_child(mi)
+					mi.skeleton = NodePath("..")
+					_worn[slot] = mi
+		_outfit[slot] = id
+
+
+## The hat being worn, on its own (the shark spits it out), sitting on its own origin.
+func loose_hat() -> Node3D:
+	var n := Node3D.new()
+	var mi := Cosmetics.make(_outfit.get(&"hat", &"hat_red"))
+	mi.skin = null
+	mi.position.y = -HAT_Y
+	n.add_child(mi)
+	n.scale = Vector3.ONE * SIZE
+	return n
+
+
+## The surfboard or inner tube on its own (pickups), in the player's colours.
+static func loose(part_name: String, id: StringName) -> MeshInstance3D:
 	var all := MODEL.instantiate()
 	var m: MeshInstance3D = all.get_node(part_name)
 	all.remove_child(m)
 	m.owner = null
 	all.free()
-	m.material_override = PAINT
+	m.material_override = Cosmetics.material(id)
 	return m
 
 
@@ -100,6 +142,7 @@ func sync(sim: RunSim, dt: float) -> void:
 			var roll := sin(_stroke) * 0.38
 			want = PRONE * Basis(Vector3.UP, roll)
 			_crawl(sim, dt, roll, ease)
+	_face(sim, dt, resting, tired, stunned, surfing or riding)
 	if dt <= 0.0:
 		_hold.basis = want
 		_hold.position = at
@@ -107,6 +150,44 @@ func sync(sim: RunSim, dt: float) -> void:
 		var k := 1.0 - exp(-dt * 14.0)
 		_hold.basis = Basis(_hold.basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), k))
 		_hold.position = _hold.position.lerp(at, k)
+
+
+## Blinks, wandering eyes, and a mouth that goes from a smile to a yell.
+func _face(sim: RunSim, dt: float, resting: bool, tired: bool, stunned: bool, thrilled: bool) -> void:
+	var k := 1.0 if dt <= 0.0 else 1.0 - exp(-dt * 12.0)
+	var hunted := not resting and not sim.shark.is_empty() and float(sim.shark.get("warn", 0.0)) > 0.0
+	var eyes := Vector2(sin(sim.t * 0.8) * 0.6, sin(sim.t * 0.53) * 0.3)
+	var yell := 0.12
+	var brow := 0.0
+	var lid := 0.0
+	if stunned:
+		eyes = Vector2(cos(sim.t * 14.0), sin(sim.t * 14.0))  # seeing stars
+		yell = 0.75
+		brow = 1.0
+	elif hunted:
+		eyes = Vector2(0.0, -0.2)
+		yell = 0.8 + 0.2 * sin(sim.t * 22.0)
+		brow = 1.0
+	elif tired:
+		yell = 0.4 + 0.25 * sin(sim.t * 7.0)  # panting
+		lid = 0.45
+		brow = 0.6
+	elif thrilled:
+		yell = 0.65
+		brow = 0.7
+	elif resting:
+		yell = 0.32 + 0.12 * sin(sim.t * 2.0)
+	_blink = 1.0 if fmod(sim.t, 3.4) < 0.11 or absf(fmod(sim.t, 3.4) - 0.24) < 0.05 else 0.0
+	_eyes = _eyes.lerp(eyes, k)
+	_yell = lerpf(_yell, yell, k)
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		shift("pupil" + side, Vector3(_eyes.x * 0.045 - s * 0.012, _eyes.y * 0.05, 0))
+		var shut := 1.0 if _blink > 0.0 and not stunned else lid
+		stretch("lid" + side, Vector3(1, shut, 1) if shut > 0.05 else Vector3.ONE * 0.02)  # open = tucked away inside the head
+		shift("brow" + side, Vector3(0, brow * 0.035 + (0.01 * sin(sim.t * 5.0) if resting else 0.0), 0))
+		turn("brow" + side, Vector3(0, 0, -s * brow * 18.0))
+	stretch("mouth", Vector3(0.75 + _yell * 0.35, 0.22 + _yell * 0.9, 1))
 
 
 func _crawl(sim: RunSim, dt: float, roll: float, ease: float) -> void:

@@ -34,6 +34,9 @@ var _sprint := false
 var _key_steer := 0.0
 var _over_t := -1.0
 var _was_best := 0.0
+var _log_hitches := Slip3.flag("--perf")
+var _built := 0
+var _recent: Array = []
 var _caught_by: StringName = &""
 
 
@@ -182,6 +185,8 @@ func _steer_by(px: float) -> void:
 # --- Frame -----------------------------------------------------------------------------------------------------
 
 func _process(dt: float) -> void:
+	if _log_hitches:
+		_note_hitch(dt)
 	if state == State.PAUSE:
 		return
 	_key_steer = Input.get_axis(&"ui_left", &"ui_right")
@@ -217,7 +222,22 @@ func _process(dt: float) -> void:
 			_on_retry()
 
 
+## Debug (--perf): every frame over 30 ms goes in the frame log with what had just happened, and whether the graphics
+## driver was building pipelines (docs.godotengine.org 4.7, Performance monitors, read 2026-12-21).
+func _note_hitch(dt: float) -> void:
+	var built := 0
+	for m in [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
+			Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		built += int(Performance.get_monitor(m))
+	if dt > 0.030:
+		Slip3Perf.note(get_tree(), "hitch %.0f ms, script %.0f ms, pipelines +%d, state %d, %.0f m, after %s" % [dt * 1000.0,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, built - _built, state, sim.dist, _recent])
+	_built = built
+
+
 func _on_event(e: Dictionary) -> void:
+	if _log_hitches:
+		_recent = (_recent + [String(e.kind)]).slice(-3)
 	view.on_event(e)
 	hud.on_event(e)
 	Feel.on_event(e)
