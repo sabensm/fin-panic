@@ -229,7 +229,7 @@ func _spawn_shark() -> void:
 			if pos.y > 25.0 else Vector2(clampf(pos.x + side * 9.0, -Tune.LANE_HALF - 2.0, Tune.LANE_HALF + 2.0), pos.y + 1.0),
 		"head": Vector2(0, 1), "speed": 0.0, "stalk": Tune.STALK_DIST,
 		"attack": _attack_gap(), "legs": 0, "aim": Vector2.ZERO, "from": Vector2.ZERO, "side": side,
-		"junk": -1, "travel": 0.0, "fin": 1.0, "bulge": 0.0, "flash": 0.0, "wiggle": 0.0, "gulped": false,
+		"junk": -1, "travel": 0.0, "warn": 0.0, "warn_from": Vector2.ZERO, "warn_dir": Vector2.ZERO, "fin": 1.0, "bulge": 0.0, "flash": 0.0, "wiggle": 0.0, "gulped": false,
 	}
 	sharks.append(s)
 	shark = s
@@ -277,6 +277,7 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 		s.stalk = clampf(float(s.stalk) - close * dt, 0.0, 9.0)
 	if s.state in [&"gw_tell", &"gw_lunge", &"hh_pause", &"hh_leg", &"tg_face", &"tg_charge", &"bl_charge", &"bl_tell"]:
 		s.closest = minf(float(s.get("closest", 99.0)), _mouth(s).distance_to(me))
+	_warn(s, me)
 	match s.state:
 		&"rise":
 			s.fin = minf(1.0, float(s.st) / Tune.SHARK_RISE_TIME)
@@ -464,6 +465,36 @@ func _step_shark(s: Dictionary, dt: float, m: float) -> void:
 			if s.st >= 1.2:
 				s.attack = _attack_gap()
 				_go(s, &"chase")
+
+
+## The warning the view draws while a special move winds up (Mike: "a clear indication it's starting its move"):
+## warn 0..1 grows to the moment it strikes, warn_from/warn_dir mark the lane it will strike along.
+func _warn(s: Dictionary, me: Vector2) -> void:
+	var p: Vector2 = s.pos
+	var k := 0.0
+	var from := p
+	var dir := Vector2.ZERO
+	match s.state:
+		&"gw_tell", &"bl_tell":
+			k = float(s.st) / Tune.GW_TELL
+			dir = me + Vector2(0.0, Tune.SWIM_SPEED * 0.35) - p
+		&"hh_pause":
+			k = float(s.st) / Tune.HH_PAUSE
+			dir = Vector2(s.aim) - p
+		&"tg_wide":
+			k = 0.25
+		&"tg_face":
+			k = 0.3 + 0.7 * float(s.st) / Tune.TG_FACE
+			dir = me - p
+		&"bl_lineup":
+			k = float(s.st) / Tune.BL_LINEUP
+			var j := _item(int(s.junk))
+			if not j.is_empty():
+				from = Vector2(j.x, j.y)
+				dir = me + Vector2(0.0, Tune.SWIM_SPEED * 0.8) - from
+	s.warn = clampf(k, 0.0, 1.0)
+	s.warn_from = from
+	s.warn_dir = dir
 
 
 func _miss(s: Dictionary) -> void:

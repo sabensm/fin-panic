@@ -71,6 +71,24 @@ void fragment() {
 }
 """
 
+## The strike lane a shark is about to use: red-orange chevrons racing along it, getting stronger to the strike.
+const LANE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float warn = 0.0;
+void fragment() {
+	float x = abs(UV.x - 0.5) * 2.0;
+	float along = UV.y;
+	float chev = fract(along * 5.0 + x * 0.6 + TIME * 3.0);
+	float stripe = smoothstep(0.0, 0.08, chev) * (1.0 - smoothstep(0.35, 0.45, chev));
+	float edge = 1.0 - smoothstep(0.75, 1.0, x);
+	float fade = smoothstep(0.0, 0.15, along) * (1.0 - smoothstep(0.8, 1.0, along));
+	vec3 col = mix(vec3(1.0, 0.62, 0.12), vec3(1.0, 0.2, 0.2), warn);
+	ALBEDO = col;
+	ALPHA = edge * fade * (0.25 + stripe * 0.7) * (0.45 + 0.55 * warn);
+}
+"""
+
 const FOAM_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -104,6 +122,8 @@ var _floor_shader: Shader
 var _foam_shader: Shader
 var _nodes := {}  ## id -> Node3D (islands, items)
 var _sharks := {}  ## id -> Node3D
+var _lanes := {}  ## shark id -> strike-lane MeshInstance3D
+var _lane_shader: Shader
 var _swimmer: Node3D
 var _parts := {}  ## swimmer parts by name
 var _buoys: MultiMeshInstance3D
@@ -879,6 +899,12 @@ func _make_shark(type: StringName) -> Node3D:
 	bulge.name = "Bulge"
 	var wake := part(torus(0.4, 0.6), Color.WHITE, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 2.2), root, true, 0.35)
 	wake.name = "Wake"
+	var alarm := part(torus(1.5, 1.8), Color("ff3b30"), Vector3(0, 0.2, -0.4), Vector3.ZERO, Vector3.ONE, root, true, 0.8)
+	var am: StandardMaterial3D = alarm.material_override.duplicate()
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.render_priority = 4
+	alarm.material_override = am
+	alarm.name = "Alarm"
 	return root
 
 
@@ -921,6 +947,7 @@ func _sync_sharks(dt: float) -> void:
 			body.get_node("Face").rotation.y = sin(sim.t * 25.0) * 0.25
 		elif s.type == &"hammerhead":
 			body.get_node("Face").rotation.y = 0.0
+		_sync_warning(s, n)
 		if s.state == &"gulp":
 			var g := float(s.st)
 			body.scale = Vector3.ONE * (1.0 + 0.15 * sin(minf(g, 1.2) * 12.0))
@@ -931,6 +958,50 @@ func _sync_sharks(dt: float) -> void:
 		if not live.has(id):
 			_sharks[id].queue_free()
 			_sharks.erase(id)
+			if _lanes.has(id):
+				_lanes[id].queue_free()
+				_lanes.erase(id)
+
+
+func _sync_warning(s: Dictionary, n: Node3D) -> void:
+	var k := float(s.get("warn", 0.0))
+	var alarm: MeshInstance3D = n.get_node("Alarm")
+	alarm.visible = k > 0.0
+	if k > 0.0:
+		var beat := 0.5 + 0.5 * sin(sim.t * lerpf(14.0, 30.0, k))
+		var sc := lerpf(1.25, 0.85, k) + beat * 0.12
+		alarm.scale = Vector3(sc, 1.0, sc)
+		(alarm.material_override as StandardMaterial3D).albedo_color = Color(1.0, lerpf(0.6, 0.18, k), 0.15, 0.45 + 0.45 * beat)
+	var dir: Vector2 = s.get("warn_dir", Vector2.ZERO)
+	var lane: MeshInstance3D = _lanes.get(s.id)
+	if k <= 0.0 or dir.length() < 0.5:
+		if lane:
+			lane.visible = false
+		return
+	if lane == null:
+		if _lane_shader == null:
+			_lane_shader = Shader.new()
+			_lane_shader.code = LANE_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = _lane_shader
+		m.render_priority = 3
+		lane = MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE
+		lane.mesh = pm
+		lane.material_override = m
+		lane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(lane)
+		_lanes[s.id] = lane
+	lane.visible = true
+	var length := clampf(dir.length() + 3.0, 5.0, 15.0)
+	var width := 2.8 if s.type == &"hammerhead" else 1.9
+	var from: Vector2 = s.warn_from
+	var mid := from + dir.normalized() * length * 0.5
+	lane.position = w(mid, 0.06)
+	lane.rotation = Vector3(0.0, atan2(dir.x, -dir.y), 0.0)
+	lane.scale = Vector3(width, 1.0, length)
+	(lane.material_override as ShaderMaterial).set_shader_parameter("warn", k)
 
 
 # --- Megalodon -------------------------------------------------------------------------------------------------

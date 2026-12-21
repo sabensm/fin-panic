@@ -406,10 +406,15 @@ func _draw_shark_marker() -> void:
 	if s.is_empty() or s.state == &"rise" and float(s.fin) < 0.1:
 		return
 	var p: Vector2 = s.pos
+	var warn := float(s.get("warn", 0.0))
 	if view.on_screen(p):
+		if warn > 0.0:
+			_draw_bang(view.screen_of(p, 1.2) + Vector2(0, -70), warn)
 		return
 	var sp := view.screen_of(p)
 	var c: Color = SHARK_COLORS.get(s.type, Color.WHITE)
+	if warn > 0.0:
+		c = Color("ff3b30") if fmod(Time.get_ticks_msec() / 1000.0, 0.2) < 0.1 else Color("ffb703")
 	var rect := Rect2(Vector2.ZERO, size).grow(-56.0)
 	var centre := size * 0.5
 	var d := sp - centre
@@ -459,6 +464,19 @@ func _draw_island_marker(font: Font) -> void:
 	var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	draw_string_outline(font, at + Vector2(-w * 0.5, 70), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 10, INK)
 	draw_string(font, at + Vector2(-w * 0.5, 70), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
+
+
+## A red "!" bubble over a shark that's winding up its move; it pops in and beats faster toward the strike.
+func _draw_bang(at: Vector2, k: float) -> void:
+	var pop := minf(1.0, k * 4.0)
+	var r := (26.0 + 6.0 * sin(Time.get_ticks_msec() / lerpf(70.0, 35.0, k))) * pop
+	draw_circle(at, r + 6.0, INK)
+	draw_circle(at, r, Color("ff3b30"))
+	var font := Slip3Ui.font(900)
+	var fs := int(40.0 * pop)
+	if fs > 4:
+		var wdt := font.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, at + Vector2(-wdt * 0.5, fs * 0.36), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 func _draw_swipe_arrow() -> void:
