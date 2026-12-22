@@ -41,6 +41,7 @@ var _recent: Array = []
 var _caught_by: StringName = &""
 var goals: Goals
 var shop: Wardrobe
+var tunes: Tunes
 var _banked := 0  ## shells of this run already in the wallet
 var _bonus := 0  ## shells this run's goals paid (already in the wallet)
 var _counts := true  ## false in debug runs that start far out: they earn nothing
@@ -50,6 +51,8 @@ func _ready() -> void:
 	Slip3Ui.fit_ui_scale(get_window())
 	Feel.register_all()
 	autoplay = Slip3.flag("--autoplay")
+	tunes = Tunes.new()
+	add_child(tunes)
 	view = OceanView.new()
 	add_child(view)
 	var layer := CanvasLayer.new()
@@ -65,6 +68,7 @@ func _ready() -> void:
 		_record_run()
 		_new_run(true))
 	hud.feel_changed.connect(_apply_settings)
+	hud.song_changed.connect(func() -> void: tunes.choose())
 	hud.shop_pressed.connect(_open_shop)
 	shop = Wardrobe.new()
 	layer.add_child(shop)
@@ -120,6 +124,11 @@ func _new_run(title: bool) -> void:
 	hud.reset(sim, view, title)
 	hud.show_goals(goals.active)
 	state = State.TITLE if title else State.PLAY
+	tunes.set_paused(false)
+	if title:
+		tunes.home()
+	else:
+		tunes.again()
 	_over_t = -1.0
 	_finger = -1
 	_thumb.lift()
@@ -168,9 +177,11 @@ func _set_paused(on: bool) -> void:
 		_finger = -1
 		_thumb.lift()
 		hud.set_paused(true, _paused_from == State.TITLE)
+		tunes.set_paused(true)
 	elif not on and state == State.PAUSE:
 		state = _paused_from
 		hud.set_paused(false)
+		tunes.set_paused(false)
 
 
 func _notification(what: int) -> void:
@@ -236,6 +247,7 @@ func _process(scaled_dt: float) -> void:
 	var dt := scaled_dt / _pace  # real time: only the steps below slow down
 	if _log_hitches:
 		_note_hitch(dt)
+	tunes.step(dt)
 	if state == State.PAUSE:
 		return
 	_key_steer = Input.get_axis(&"ui_left", &"ui_right")
@@ -245,6 +257,7 @@ func _process(scaled_dt: float) -> void:
 		state = State.OPENING
 		view.title_mode = false
 		view.play_opening()
+		tunes.opening()
 	if state == State.OPENING:
 		hud.modulate.a = move_toward(hud.modulate.a, 0.0, dt / 0.2)
 		if view.opening_done():
@@ -301,6 +314,7 @@ func _on_event(e: Dictionary) -> void:
 	view.on_event(e)
 	hud.on_event(e)
 	Feel.on_event(e)
+	tunes.on_event(e)
 	if _counts:
 		_pay(goals.on_event(e))
 	match e.kind:

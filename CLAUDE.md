@@ -103,6 +103,10 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
   match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
   Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
+- **Music (Mike, 2026-12-22: all three songs, "letting people pick, or set to random"):** `scripts/songs.gd` (list, picker order, random), `scripts/tunes.gd` (plays
+  them: layers `isle`, `swim`, `chase` of one tune, faded by the run). Rule to keep: the music never stops or dips for a wind-up, strike or dodge; the
+  warning is an effect on top (`windup`). Brief and rulings: `docs/audio/`. Songs are written in code: `tools/music/song_*.py`, `render.py`, then `export_game.sh`;
+  `SONG=surf tools/music/record_take.sh` records the real game, `heard.py` / `warn.py` measure it. Debug: `-- --song=band|surf|shark|off`.
 - `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
   sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
 

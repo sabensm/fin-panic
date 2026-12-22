@@ -12,6 +12,7 @@ static func register_all() -> void:
 	Sound.register(&"dash", _sweep_noise(0.28, 600.0, 3200.0, 0.4))
 	Sound.register(&"sting_note", _notes([[784.0, 0.11], [1175.0, 0.22]], 0.4, &"square"))
 	Sound.register(&"tell", _notes([[1568.0, 0.05], [0.0, 0.04], [1568.0, 0.05]], 0.22, &"square"))
+	Sound.register(&"windup", preload("res://assets/audio/windup.wav"))  # a wooden ratchet, over the music
 	Sound.register(&"gulp", _gulp())
 	Sound.register(&"pickup", _notes([[988.0, 0.06], [1319.0, 0.06], [1976.0, 0.12]], 0.35, &"sine"))
 	Sound.register(&"shell", _notes([[1047.0, 0.04], [1568.0, 0.09]], 0.32, &"sine"))
@@ -58,6 +59,7 @@ static func on_event(e: Dictionary) -> void:
 			Haptics.notify("warning")
 		&"tell":
 			Sound.play(&"tell", -8.0)
+			Sound.play(&"windup")
 		&"lunge", &"ram":
 			Sound.play(&"whoosh", -6.0, 1.3)
 		&"caught":
