@@ -31,7 +31,7 @@
 - SH-3 Roundness: edge radius at least 0.05 m, or 15% of the object's smallest side if that is larger. No boxes, plain cylinders or cones.
 - SH-4 Silhouette from above: each prop is recognisable as a flat black shape seen from the game camera. If the top view is only a circle, change the pose or cut it open (the coconut is halved to show white).
 - SH-5 Big, medium, small: one big form, one or two medium, few small. Details under 0.15 m are left out.
-- SH-6 Faces: living things get ping-pong eyes on top. Objects never get faces.
+- SH-6 Faces: living things get ping-pong eyes on top; a shark's sit on the sides of its head and look where it is going, never at the camera. Objects never get faces.
 
 ## 4. Palette & value (CV-), Lagoon
 **On the water, each of these colours has one job.** UI buttons and the swimmer's outfit are exempt.
