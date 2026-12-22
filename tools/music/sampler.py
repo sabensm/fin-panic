@@ -1,5 +1,5 @@
 """Recorded instruments (all CC0, see assets/third_party/LICENSES.md), in place of the made-in-code ones where a real
-player is better. The recordings live in tools/out/music/samples (git-ignored, about 0.8 GB): only rendered music ships.
+player is better. The recordings live in tools/out/music/samples (git-ignored, about 0.8 GB; get_samples.sh downloads them): only rendered music ships.
 Each sample's start and tuning are measured, not taken from its name."""
 import glob, os, re, subprocess, hashlib
 import numpy as np
