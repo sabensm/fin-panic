@@ -17,6 +17,7 @@ const MODELS := {
 	&"nut": preload("res://art/export/pickup_nut.glb"),
 	&"coconut": preload("res://art/export/pickup_coconut.glb"),
 	&"jelly": preload("res://art/export/hazard_jelly.glb"),
+	&"crab": preload("res://art/export/critter_crab.glb"),
 	&"float": preload("res://art/export/rope_float.glb"),
 	&"cord": preload("res://art/export/rope_cord.glb"),
 	&"gap": preload("res://art/export/rope_gap.glb"),
@@ -38,7 +39,10 @@ const MODELS := {
 }
 ## Models that repeat: every copy of one is a single draw (bible BU-2), placed afresh each frame. name -> most at once.
 const BATCHES := {&"shell": 64, &"nut": 64, &"coconut": 16, &"jelly": 64, &"float": 160, &"cord": 48, &"gap": 32, &"lane_coral": 32, &"lane_cream": 32,
-	&"ring": 16, &"ink": 8, &"barrel": 24, &"log": 24, &"seaweed": 24, &"floor_reef": 12, &"floor_kelp": 12, &"floor_anchor": 6, &"floor_star": 12}
+	&"ring": 16, &"ink": 8, &"barrel": 24, &"log": 24, &"seaweed": 24, &"floor_reef": 12, &"floor_kelp": 12, &"floor_anchor": 6, &"floor_star": 12,
+	&"crab": 6}
+## The crabs that live on an island: where (x, height, z, as built) and which way they face.
+const CRABS := {&"beach": [[Vector3(-1.9, 0.645, -4.6), 0.5], [Vector3(1.5, 0.635, -4.5), -0.4]], &"palm": [[Vector3(1.75, 0.505, 1.35), 0.35]]}
 const SEAWEED_BUILT_AT := 2.6  ## m, its radius in build_props.py
 const BOATS := [&"boat_navy", &"boat_orange", &"boat_teal"]
 const NOISE := preload("res://assets/textures/water_noise.png")
@@ -133,6 +137,8 @@ var _batches := {}  ## name -> MultiMesh
 var _best_line: Node3D
 var _wave: Node3D
 var _meg_shadow: SharkView
+var _beat := 0.0  ## how far the warning ring's pulse has got
+var _beat_t := 0.0
 var _meg_dark: StandardMaterial3D
 var _cap: Node3D
 var _cap_v := Vector3.ZERO
@@ -525,6 +531,14 @@ func _build_shades() -> void:
 	_shade_floor = both[1]
 
 
+## One soft shadow lying at a height of its own (on sand).
+func _shade_top_at(at: Vector3, half: Vector2) -> void:
+	var i := _shade_top.visible_instance_count
+	if i < MAX_SHADES:
+		_shade_top.visible_instance_count = i + 1
+		_shade_top.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(half.x, 1.0, half.y)), at))
+
+
 ## A soft shadow under something floating: its half size on the water, and (unless it's a rope) one on the sea floor.
 func _shade(at: Vector3, half: Vector2, deep := true) -> void:
 	var i := _shade_top.visible_instance_count
@@ -708,12 +722,31 @@ func _sync_islands() -> void:
 			deck.position.y = sin(sim.t * 1.3 + isl.id) * 0.05
 			deck.rotation = Vector3(sin(sim.t * 0.9 + isl.id) * 0.016, 0.0, sin(sim.t * 1.1) * 0.016)
 			_shade(n.position, Vector2.ONE * float(isl.r) * 1.18)
+		if CRABS.has(isl.kind) and absf(cam_y - float(isl.y)) < 60.0:
+			for i in (CRABS[isl.kind] as Array).size():
+				_crab(isl, i)
 	if changed:
 		_sync_shores()
 	var stand := w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6)
 	if _in_opening():
 		stand = _swimmer.hips() if opening_t > SwimmerView.WAKE and opening_t < SwimmerView.DIVE - 0.25 else Vector3(0, 0, 1e6)
 	ISLAND.set_shader_parameter("stand", Vector3(stand.x, 0.0, stand.z))
+
+
+## A crab about its business: a quick scuttle sideways, a good long think, and back.
+func _crab(isl: Dictionary, i: int) -> void:
+	var home: Vector3 = CRABS[isl.kind][i][0]
+	var yaw: float = CRABS[isl.kind][i][1]
+	var k := 1.0 if isl.kind == &"beach" else float(isl.r) / ISLAND_BUILT_AT
+	var at := w(Vector2(isl.x, isl.y)) + (home * k if isl.kind != &"beach" else home + Vector3(0, 0, BEACH_BACK))
+	var t := fposmod(sim.t + float(isl.id) * 1.7 + i * 2.6, 7.0)
+	var go := smoothstep(0.0, 0.7, t) - smoothstep(3.6, 4.3, t)
+	var busy := float(t < 0.7 or (t > 3.6 and t < 4.3))
+	var turn := Basis(Vector3.UP, yaw)
+	at += turn * Vector3((go - 0.5) * 0.5, absf(sin(sim.t * 24.0)) * 0.05 * busy, 0.0) * k
+	var tap := sin(sim.t * 24.0) * 0.10 * busy + sin(sim.t * 1.6 + i) * 0.03
+	_put(&"crab", at, turn * Basis(Vector3.BACK, tap) * Basis.from_scale(Vector3.ONE * k))
+	_shade_top_at(at + Vector3(0.05, 0.03, 0), Vector2(0.62, 0.42) * k)
 
 
 ## Tells the water where land is: it draws the shallows and the foam (water.gdshader).
@@ -1060,7 +1093,10 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 	var alarm: MeshInstance3D = n.get_node("Alarm")
 	alarm.visible = k > 0.0
 	if k > 0.0:
-		var beat := 0.5 + 0.5 * sin(sim.t * lerpf(14.0, 30.0, k))
+		# Added up step by step: sin(t * a changing speed) races, and strobes late in a run.
+		_beat += clampf(sim.t - _beat_t, 0.0, 0.05) * lerpf(14.0, 30.0, k)
+		_beat_t = sim.t
+		var beat := 0.5 + 0.5 * sin(_beat)
 		var sc := lerpf(1.25, 0.85, k) + beat * 0.12
 		alarm.scale = Vector3(sc, 1.0, sc)
 		(alarm.material_override as StandardMaterial3D).albedo_color = Color("ff7514").lerp(Color("ff2a1f"), k) * Color(1, 1, 1, 0.80 + 0.16 * beat)

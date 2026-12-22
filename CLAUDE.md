@@ -46,12 +46,21 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
   (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
   `swimmer_view.gd` (crawl, doggy paddle, surf, wave ride, stunned, island idle; `_face` = blinks, eyes, yelling),
-  `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_expression` = eyes follow you, scowl, blink, tongue).
+  `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_gape` = the bite, `_expression` = eyes, lids, tongue).
   All motion is code, there are no animation clips. Models: `art/source/scripts/build_swimmer.py` and `build_sharks.py`
   (one recipe, a `SPECS` entry per shark) on `lib_character.py`; rebuild with `blender -b --factory-startup -P <script>`,
   then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
   textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
+- **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, no underbite, big eyes that bulge from the sides and look ahead at the prey, never up at the camera:
+  outline, fins and back pattern tell them apart. A full rebuild takes about 4 minutes. Poses: `ONLY=tiger VIEW=game|low|side|three OPEN=1 LICK=1 ROLL=1` with characters.tscn.
+  The jaw is a hinge (`_gape`); to bite, the shark rolls on its side (`_roll`, from `ROLL_FROM` m) so the camera sees the jaws. The Megalodon doesn't roll.
+- **Art kit (2026-12-22):** `lib_sculpt.py` (`Clay`: blended soft forms, plus exact surfaces `sheet`, `turned`, `pipe`,
+  `band`, `dot`: use those for anything thin or small) and `lib_props.py` (palms, rocks, eyes, gulls...). Replaces `lib_character.py` for everything but the island ground. `finish()` bakes real
+  shadow and bounce colour in Cycles into the vertex colours; vertex alpha = how wet (`wetness()` in `light.gdshaderinc`). `LIGHT=A|B` before a build gives
+  the two lighting-test losers. Thin or off-centre clay needs `box_=near(...)`. `build_lookdev.py` = the game's light and cameras inside Blender.
+  Any models side by side: `MODELS=a,b GAP=3 godot --path . res://tools/shots/models.tscn`. `HEAVY=130000` with shots.tscn lists what fills a heavy frame.
+  Crabs are their own model (`CRABS`, `_crab` in `ocean_view.gd`).
 - Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
   saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
   `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,

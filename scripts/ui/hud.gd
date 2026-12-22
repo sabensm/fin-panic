@@ -77,6 +77,8 @@ var _next_tip: Label
 var _tube: StringName = &"tube_orange"  ## the one they wear
 var _boxes := {}
 var _fill := StyleBoxFlat.new()
+var _beat := 0.0  ## how far the "!" badge's pulse has got
+var _beat_ms := 0
 var _arc_a := 0.0  ## how much of the low-stamina arc shows
 var _arc_side := -1.0
 var _arc_wait := 0.0
@@ -1098,7 +1100,10 @@ func _draw_bang(at: Vector2, k: float) -> void:
 
 func _draw_bang_c(at: Vector2, k: float, c: Color) -> void:
 	var pop := minf(1.0, k * 4.0)
-	var r := (26.0 + 6.0 * sin(Time.get_ticks_msec() / lerpf(70.0, 35.0, k))) * pop
+	var now := Time.get_ticks_msec()
+	_beat += clampf(now - _beat_ms, 0.0, 50.0) / lerpf(70.0, 35.0, k)  # added up: a changing speed inside sin() strobes
+	_beat_ms = now
+	var r := (26.0 + 6.0 * sin(_beat)) * pop
 	draw_circle(at, r + 6.0, INK)
 	draw_circle(at, r, c)
 	var font := Slip3Ui.font(900)
