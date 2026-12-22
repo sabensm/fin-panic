@@ -23,7 +23,7 @@ WHITE, INK = "#FFFFFF", "#18202C"
 LOOKS = {
     # Clear, sunny, natural: scalloped leaves, soft slopes.
     "lagoon": dict(sand="#FFE0A0", sand2="#FFECC2", wet="#E9BE7C", grass="#7CCB4E", leaf=("#3FA845", "#5CC252"), rib="#9BE06A", trunk=("#B97B48", "#9A6238"),
-                   rock="#A9B4C4", bush="#3E9E4C", shade="#E2B878", shell=("#FFB81F", "#FFDF7A"), jelly=("#C65BE0", "#F0B8FA"), buoy=("#FF8F6B", "#FFF6E6"), row=("#FFF6E6", "#1F3F66")),
+                   rock="#A9B4C4", bush="#3E9E4C", shade="#C4AEB4", shell=("#FFB81F", "#FFDF7A"), jelly=("#C65BE0", "#F0B8FA"), buoy=("#FF8F6B", "#FFF6E6"), row=("#FFF6E6", "#1F3F66")),
     # Bath toys: everything blown up like an inflatable.
     "toy": dict(sand="#FFD27A", sand2="#FFE09A", wet="#F2B45C", grass="#59D66B", leaf=("#22B463", "#2ECC71"), rib="#7BEB9B", trunk=("#FF9F5A", "#F07F3C"),
                 rock="#B8A6E8", bush="#22B463", shade="#EDB257", shell=("#FFC21F", "#FFE98F"), jelly=("#FF5FB4", "#FFC2E4"), buoy=("#FF5470", "#FFFFFF"), row=("#FFFFFF", "#FF9A1F")),
@@ -285,7 +285,8 @@ def foam_puffs(r, seed):
 
 
 def save(k, path):
-    ob = k.finish(os.path.basename(path), ao=.5)
+    big = "island" in path or "beach" in path
+    ob = k.finish(os.path.basename(path), ao=.85 if big else .6, reach=1.1 if big else .45, cool=3.0)
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path + ".glb", export_format="GLB", use_selection=True, export_yup=True, export_apply=True)

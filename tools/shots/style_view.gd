@@ -38,6 +38,11 @@ float shore(vec2 p) {
 float aa(float d) { float w = clamp(fwidth(d), 0.0005, 0.03); return smoothstep(-w, w, d); }
 """
 
+## Air: the sea pales with distance too, by the same amount as the props (style_light.gdshader).
+const AIR := """
+vec3 airy(vec3 c, float d) { return mix(c, vec3(0.80, 0.95, 0.99), smoothstep(31.0, 47.0, d) * 0.34); }
+"""
+
 const FLOORS := {
 	&"lagoon": """
 void fragment() {
@@ -148,12 +153,15 @@ void fragment() { float r = length(UV * 2.0 - 1.0); ALBEDO = tint.rgb; ALPHA = t
 const WOB := Vector3(1.4824, 0.6479, 2.4872)  ## the build script's outline(seed 4)
 
 var look: StringName = &"lagoon"
+var lit := true  ## the kickoff lighting pass (LIGHT=0 = as first shown)
 var props := ""  ## folder with the built props
 var _meshes := {}
 var _floor_m: ShaderMaterial
 
 
 func _ready() -> void:
+	if lit:
+		Cosmetics.SHADER.code = load("res://tools/shots/style_light.gdshader").code
 	super()
 	_lane_shader = Shader.new()
 	_lane_shader.code = LANE
@@ -177,7 +185,8 @@ func prop(name_: String) -> MeshInstance3D:
 func _sheet(code: String, blend: bool) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled%s;\nvarying vec3 wp;\n" % (", blend_mix, depth_draw_never" if blend else "") \
-		+ NOISE + "void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\n" + code
+		+ NOISE + AIR + "void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\n" \
+		+ (code.replace("ALBEDO = pow(col,", "col = airy(col, -VERTEX.z); ALBEDO = pow(col,") if lit else code)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	return m
@@ -314,3 +323,25 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 	var alarm: MeshInstance3D = n.get_node("Alarm")
 	if alarm.visible:
 		(alarm.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.18, 0.12, 0.96)
+
+
+## The soft dark line where a floating thing meets the water.
+func contact(p: Vector2, size: Vector2, yaw := 0.0, strength := 0.42, h := 0.015) -> void:
+	_blob(w(p, h), size, yaw, Color(0.03, 0.16, 0.42, strength), 0.75)
+
+
+func _blob(at: Vector3, size: Vector2, yaw: float, c: Color, soft: float) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = _shader("blob", BLOB)
+	m.set_shader_parameter("tint", c)
+	m.set_shader_parameter("soft", soft)
+	m.render_priority = 2
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2.ONE * 2.0
+	mi.mesh = pm
+	mi.scale = Vector3(size.x, 1.0, size.y)
+	mi.rotation.y = yaw
+	mi.position = at
+	mi.material_override = m
+	add_child(mi)
