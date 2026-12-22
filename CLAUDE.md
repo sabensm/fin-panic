@@ -55,8 +55,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
 - `scripts/ui/hud.gd` — distance (counts down to the record line for the last 60 m), shells, goals while resting, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
   title, pause (tuning sliders, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
-- **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are only ever earned by swimming (no real
-  money for now). `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
+- **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are earned by swimming; Mike wants
+  Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
   `scripts/goals.gd` (pure): three goals at a time, `POOL` = kinds, steps, pay; at least one always adds up across runs; a run goal
   not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
@@ -153,4 +153,5 @@ Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3
 - `icon.png` (1024², no alpha) comes from `tools/make_icon.gd` until real art replaces it. First App Store submission needs the bundle id registered + an ASC app record.
 
 ## Art direction
-<!-- ART-IMPORTS: /art-direction-kickoff replaces this comment with @docs/art/ART_BIBLE.md and @docs/art/ART_DECISIONS.md -->
+@docs/art/ART_BIBLE.md
+@docs/art/ART_DECISIONS.md
