@@ -110,7 +110,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - **Sound effects (Mike, 2026-12-22: "Beachcomber is the best"):** coconuts, planks, bottles, shells and water. `scripts/sounds.gd` = data (takes, which event plays what, haptics),
   `scripts/feel.gd` = plays them and follows the shark's state (`Feel.play(&"goal")` from anywhere). Rules to keep: creaking wood is only ever a shark winding up; a wind-up's file lasts
   exactly as long as that shark's (`Tune`: change one, change the other in `final.py`; tested) and climbs until the line locks; other effects step back for it, the music never does.
-  Made in code by `tools/sfx/final.py` (needs numpy, clang and the CC0 samples in `tools/out/music/samples`), then import. New sound = one line there and in `Sounds.TAKES`; levels are baked in, play at 0 dB.
+  Made in code by `tools/sfx/final.py` (needs numpy, clang and the CC0 samples: `tools/music/get_samples.sh` downloads them), then import. New sound = one line there and in `Sounds.TAKES`; levels are baked in, play at 0 dB.
   Brief: `docs/audio/SOUND_BRIEF.md`. Prove it: `tools/sfx/record_game.sh`, then `check_game.py`; `feel_probe.tscn` fires every sound headless. Don't symlink samples: Godot's import writes into the target.
 - `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
   sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
