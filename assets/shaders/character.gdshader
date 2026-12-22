@@ -14,6 +14,7 @@ uniform vec3 col_c : source_color = vec3(1.0);
 // Pattern printed on zone A in zone B's colour: 0 none, 1 hoops, 2 dots, 3 pinstripes, 4 centre stripe, 5 checks, 6 stars, 7 waves.
 uniform int pattern = 0;
 uniform float pattern_size = 0.2;
+uniform float flesh = 0.0;  // 1 = skin
 
 float edge(float d) {
 	float w = max(fwidth(d), 0.0001);
@@ -47,6 +48,9 @@ void fragment() {
 	if (recolor) {
 		vec3 a = pattern == 0 ? col_a : mix(col_a, col_b, printed(UV));
 		c = COLOR.r * a + COLOR.g * col_b + COLOR.b * col_c;
+		// The three zones add up to how open a spot is: tint the creases, red on skin and blue on everything else.
+		float shut = 1.0 - clamp(COLOR.r + COLOR.g + COLOR.b, 0.0, 1.0);
+		c *= mix(vec3(1.0), mix(vec3(0.84, 0.95, 1.16), vec3(1.42, 0.92, 0.74), flesh), shut);
 	}
-	ALBEDO = lit(c, normalize(NORMAL), VIEW, VIEW_MATRIX, -VERTEX.z);
+	ALBEDO = shaded(c, normalize(NORMAL), VIEW, VIEW_MATRIX, -VERTEX.z, wetness(COLOR.a), flesh);
 }

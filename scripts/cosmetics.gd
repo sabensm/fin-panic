@@ -158,8 +158,9 @@ static func material(id: StringName) -> ShaderMaterial:
 		m.set_shader_parameter("col_c", Color(String(it.c)))
 		m.set_shader_parameter("pattern", int(it.get("print", Print.NONE)))
 		m.set_shader_parameter("pattern_size", float(it.get("size", 0.2)))
-		if it.slot in [&"face", &"skin"]:
-			m.set_shader_parameter("gloss", 0.10)  # skin and hair don't shine like rubber
+		if it.slot == &"skin":
+			m.set_shader_parameter("flesh", 1.0)  # light bleeds through skin: its shadows stay warm
+			m.set_shader_parameter("gloss", 0.14)
 		_mats[id] = m
 	return _mats[id]
 

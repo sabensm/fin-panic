@@ -2,7 +2,7 @@ extends Node3D
 ## A line-up of the character models in the game's own light, for checking the look up close:
 ##   godot --path . res://tools/shots/characters.tscn --resolution 1600x1000
 ## env: ONLY (swimmer, or shark types), VIEW = game (default) | top | front | side | back | three | island, OUT (png name),
-##   OUTFITS=1 lines up the swimmer in a set of different outfits instead. POSE_T (s) moves the pose on. WEAR=hat_duck,suit_palm dresses ONLY=swimmer.
+##   OUTFITS=1 lines up the swimmer in a set of different outfits instead. POSE_T (s) moves the pose on. CLAY=1 grey clay, CLAY=black silhouettes. ZOOM (1.05 = the whole row) and AIM (height, m) frame it. WEAR=hat_duck,suit_palm dresses ONLY=swimmer.
 
 const SHARKS: Array[StringName] = [&"great_white", &"hammerhead", &"tiger", &"bull", &"megalodon"]
 const OUTFITS := ["", "suit_sailor,hat_bucket,face_captain,skin_porcelain,no_eyes", "suit_palm,hat_none,eyes_star,skin_cocoa,face_silver", "suit_frog,hat_none,eyes_snorkel,feet_flippers,no_face,skin_honey",
@@ -35,10 +35,21 @@ func _ready() -> void:
 	var dir: Vector3 = {"top": Vector3(0, 1, 0.01), "front": Vector3(0, 0.45, -1), "side": Vector3(1, 0.3, 0), "back": Vector3(0, 0.3, 1),
 		"three": Vector3(-0.5, 0.75, -0.9), "row": Vector3(0, 0.95, -1), "island": Vector3(0.1, 0.6, 1)}.get(OS.get_environment("VIEW"), Vector3(0, 26, 14.5))
 	var cam := Camera3D.new()
-	cam.fov = 20.0
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	add_child(cam)
-	cam.look_at_from_position(dir.normalized() * maxf(4.0, list.size() * gap) * 2.9 + Vector3(0, 2.0 if people else 0.3, 0), Vector3(0, 2.0 if people else 0.3, 0))
+	# Flat-on and never more than 28 m away: air (bible LT-8) starts at 31 m and used to wash the line-up out.
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(4.0, list.size() * gap) * float(OS.get_environment("ZOOM") if OS.get_environment("ZOOM") != "" else "1.05")
+	var aim := Vector3(0, float(OS.get_environment("AIM")) if OS.get_environment("AIM") != "" else (2.0 if people else 0.3), 0)
+	cam.look_at_from_position(dir.normalized() * 24.0 + aim, aim)
+	if OS.get_environment("CLAY") != "":  # judge the form alone: plain grey, or CLAY=black for silhouettes
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("b9b4ae")
+		if OS.get_environment("CLAY") == "black":
+			m.albedo_color = Color.BLACK
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for g: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			g.material_override = m
 	for i in 6:
 		for n in list.size():  # posed every frame, like the game: a pose set before the node is in the tree isn't drawn
 			if people:

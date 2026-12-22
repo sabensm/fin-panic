@@ -25,6 +25,9 @@ def export_glb(name, objects=None):
         export_yup=True,
         export_apply=True,
         export_extras=False,
+        # The active colours with their alpha (how wet a part is). The default, MATERIAL, drops alpha on opaque materials:
+        # io_scene_gltf2/blender/exp/primitive_extract.py in Blender 5.3 ("add_alpha"), read 2026-12-22.
+        export_vertex_color="ACTIVE",
     )
     print(f"EXPORTED {path}")
     return path
