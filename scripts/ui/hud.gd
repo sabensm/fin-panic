@@ -79,6 +79,7 @@ func _ready() -> void:
 	_center = _label("", 60, Color("ffd23f"), 14)
 	_hint = _label("", 32, Color.WHITE, 10)
 	_next = _label("", 26, Color.WHITE, 8)
+	_warm_type()
 	for l in [_banner, _tip, _hint, _next]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pause_btn = Button.new()
@@ -438,6 +439,20 @@ func show_over(by: StringName, new_best: bool, best: float, earned: int, goals: 
 	tw.tween_property(card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Every letter of the big outlined sizes, drawn once almost invisibly at the start: cutting them the moment a shark's name
+## first comes up costs frames.
+func _warm_type() -> void:
+	var made: Array[Label] = []
+	for like: Label in [_dist, _banner, _tip, _center, _hint, _next]:
+		var l := _label("ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?.,:'·+-", like.label_settings.font_size, Color.WHITE, like.label_settings.outline_size)
+		l.modulate.a = 0.012
+		made.append(l)
+	for i in 3:
+		await get_tree().process_frame
+	for l in made:
+		l.queue_free()
+
+
 func hide_over() -> void:
 	_over.visible = false
 
@@ -660,7 +675,7 @@ func _draw_stamina(font: Font) -> void:
 		draw_arc(Vector2(x, cy), 18.0, 0, TAU, 24, Color("ff6b35"), 10.0)
 		draw_arc(Vector2(x, cy), 18.0, 0, TAU, 24, Color(INK, 0.6), 2.0)
 	if sim.ink_active():
-		draw_circle(Vector2(r.position.x - 30.0, cy), 16.0, Color("9d4edd"))
+		draw_circle(Vector2(r.position.x - 30.0, cy), 16.0, Color("3b3f8f"))
 
 
 func _draw_shark_marker() -> void:

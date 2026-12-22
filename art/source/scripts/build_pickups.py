@@ -58,10 +58,31 @@ def coconut(k):
     for up in (1, -1):  # a lid and its underside: one-sided faces
         vs = ring + [at + Vector((0, 0, .14 if up > 0 else .06))]
         k.add(vs, [[j, (j + 1) % n, n][::up] for j in range(n)], [coral if j % 2 else WHITE for j in range(n)], W)
+    ring(k)
+
+
+def ring(k):
+    """Every full pickup sits in one, and nothing else does (CV-4)."""
     k.ring((0, 0, .02), 1.26, (.15, .12), P["ring"], W, seg=32, tube=8)
 
 
-BUILD = {"shell": shell, "nut": lambda k: half(k, .72), "coconut": coconut}
+def ink(k):
+    """A small squid who has had enough of today. Navy: purple means sting (CV-13)."""
+    c, pale, INK = P["ink"], P["floor_4"], "#18202C"
+    k.tube([((0, 1.02, .16), .07), ((0, .72, .20), .30), ((0, .28, .22), .42), ((0, -.10, .20), .36)], c, W, sides=9, levels=1)
+    for s in (-1, 1):
+        k.ball((s * .40, .66, .18), (.30, .20, .07), c, W, seg=10, rings=6)
+        k.ball((s * .22, -.22, .46), .20, WHITE, W, seg=11, rings=7)
+        k.ball((s * .20, -.31, .58), (.10, .08, .09), INK, W, seg=8, rings=5)
+    for x, y, q in ((-.14, .55, .08), (.12, .38, .10), (-.08, .18, .07)):
+        k.ball((x, y, .60 if y < .5 else .52), (q, q, .04), pale, W, seg=7, rings=4)
+    for i in range(6):
+        x = (i - 2.5) * .15
+        k.tube([((x, -.28, .10), .10), ((x * 1.7 + .05, -.58, .06), .09), ((x * 2.0 - .06, -.82, .05), .08), ((x * 2.5 + .05, -1.02, .06), .06)], c, W, sides=5, levels=1)
+    ring(k)
+
+
+BUILD = {"ring": ring, "ink": ink, "shell": shell, "nut": lambda k: half(k, .72), "coconut": coconut}
 for name in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
     S.reset_scene()
     k = L.Sculpt()
