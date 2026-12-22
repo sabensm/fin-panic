@@ -23,13 +23,13 @@ WHITE, INK = "#FFFFFF", "#18202C"
 LOOKS = {
     # Clear, sunny, natural: scalloped leaves, soft slopes.
     "lagoon": dict(sand="#FFE0A0", sand2="#FFECC2", wet="#E9BE7C", grass="#7CCB4E", leaf=("#3FA845", "#5CC252"), rib="#9BE06A", trunk=("#B97B48", "#9A6238"),
-                   rock="#A9B4C4", bush="#3E9E4C", shade="#E2B878", shell=("#FFC52E", "#FFF3CF"), jelly=("#C65BE0", "#F0B8FA"), buoy=("#FF7A59", "#FFF6E6"), row=("#FFF6E6", "#FF5A4E")),
+                   rock="#A9B4C4", bush="#3E9E4C", shade="#E2B878", shell=("#FFB81F", "#FFDF7A"), jelly=("#C65BE0", "#F0B8FA"), buoy=("#FF8F6B", "#FFF6E6"), row=("#FFF6E6", "#1F3F66")),
     # Bath toys: everything blown up like an inflatable.
     "toy": dict(sand="#FFD27A", sand2="#FFE09A", wet="#F2B45C", grass="#59D66B", leaf=("#22B463", "#2ECC71"), rib="#7BEB9B", trunk=("#FF9F5A", "#F07F3C"),
-                rock="#B8A6E8", bush="#22B463", shade="#EDB257", shell=("#FFD23F", "#FFFFFF"), jelly=("#FF5FB4", "#FFC2E4"), buoy=("#FF5470", "#FFFFFF"), row=("#FFFFFF", "#FF5470")),
+                rock="#B8A6E8", bush="#22B463", shade="#EDB257", shell=("#FFC21F", "#FFE98F"), jelly=("#FF5FB4", "#FFC2E4"), buoy=("#FF5470", "#FFFFFF"), row=("#FFFFFF", "#FF9A1F")),
     # A printed seaside poster: few colours, clean cut shapes, stepped sand.
     "postcard": dict(sand="#F7D9A0", sand2="#FBEBCB", wet="#E8A66B", grass="#5E9C76", leaf=("#1F6F5C", "#3C8F6E"), rib="#1F6F5C", trunk=("#C4704A", "#C4704A"),
-                     rock="#2F5D73", bush="#1F6F5C", shade="#E5B97C", shell=("#F2A81D", "#FFF7E4"), jelly=("#B0479A", "#E9A6CF"), buoy=("#E4573D", "#FFF7E4"), row=("#FFF7E4", "#E4573D")),
+                     rock="#2F5D73", bush="#1F6F5C", shade="#E5B97C", shell=("#E8920C", "#FFD36B"), jelly=("#B0479A", "#E9A6CF"), buoy=("#E4573D", "#FFF7E4"), row=("#FFF7E4", "#2F5D73")),
 }
 
 
@@ -133,11 +133,11 @@ def island(style, c, r, seed, palms, extras):
     k = L.Sculpt(seed)
     pts = outline(r, 14, .055, seed)
     if style == "toy":
-        lay = [(-2.4, 1.25, c["wet"]), (-.9, 1.20, c["wet"]), (-.1, 1.10, c["sand"]), (.45, 1.04, c["sand"]), (.85, .85, c["sand2"]), (1.0, .5, c["sand2"])]
+        lay = [(-.9, 1.10, c["wet"]), (-.5, 1.12, c["wet"]), (-.1, 1.10, c["sand"]), (.45, 1.04, c["sand"]), (.85, .85, c["sand2"]), (1.0, .5, c["sand2"])]
     elif style == "postcard":
         lay = [(-2.4, 1.20, c["wet"]), (-.2, 1.08, c["wet"]), (.10, 1.06, c["wet"]), (.16, .92, c["sand"]), (.42, .90, c["sand"]), (.47, .70, c["sand2"]), (.60, .68, c["sand2"]), (.63, .40, c["sand2"])]
     else:
-        lay = [(-2.5, 2.05, c["wet"]), (-1.0, 1.42, c["wet"]), (-.14, 1.10, c["wet"]), (.14, .98, c["sand"]), (.46, .80, c["sand"]), (.66, .52, c["sand2"]), (.70, .3, c["sand2"])]
+        lay = [(-1.2, 1.20, c["wet"]), (-.6, 1.17, c["wet"]), (-.14, 1.10, c["wet"]), (.14, .98, c["sand"]), (.46, .80, c["sand"]), (.66, .52, c["sand2"]), (.70, .3, c["sand2"])]
     ground = k.plate(pts, lay, c["sand"], W, levels=3)
     if extras:
         g = [(x * .55 - .25 * r / 3, y * .50 + .35) for x, y in outline(r, 11, .10, seed + 5)]
@@ -154,7 +154,7 @@ def island(style, c, r, seed, palms, extras):
             for j in range(4):
                 a = j * 1.7 + bx
                 k.ball((bx + math.cos(a) * .24, by + math.sin(a) * .2, .95 + .10 * (j == 3)), .30 + .05 * (j % 2), c["bush"], W, seg=14, rings=9)
-            k.ball((bx + .08, by - .22, 1.22), .10, c["shell"][1], W, seg=10, rings=6)
+            k.ball((bx + .08, by - .22, 1.22), .12, WHITE, W, seg=10, rings=6)
             k.ball((bx + .08, by - .22, 1.29), .05, c["shell"][0], W, seg=8, rings=5)
     for vs, fs in shadows:
         k.add(vs, fs, c["shade"], W)
@@ -247,7 +247,7 @@ def buoy(c, gap):
         k.plate([(0, .10), (.02, .42), (.45, .36), (.98, .30), (.80, .02), (.98, -.26), (.45, -.24), (.02, -.24)], [(1.86, .96, g), (1.92, 1, g), (1.98, .96, g)], g, W, levels=2)
     else:
         a, b = c["row"]
-        k.plate(outline(.42, 12, 0, 1), [(-.25, .6, a), (-.05, 1.0, a), (.08, 1.04, b), (.22, 1.0, a), (.36, .72, a), (.42, .35, a)], a, W, levels=2)
+        k.plate(outline(.42, 12, 0, 1), [(-.25, .6, a), (-.05, 1.0, a), (.10, 1.02, a), (.24, .92, b), (.38, .62, a), (.43, .30, a)], a, W, levels=2)
     return k
 
 
@@ -261,7 +261,7 @@ def reef(c, seed):
     """Lumps and weeds on the sea floor (z = 0 is the floor here)."""
     k = L.Sculpt(seed)
     rng = random.Random(seed)
-    cols = ["#E88FA0", "#F2B27A", "#8FC7A0", "#C59AD8"]
+    cols = ["#5DBFC6", "#7CCDC2", "#55AFC8", "#A9C9BE"]  # quiet: the sea floor never competes with a pickup
     for i in range(6):
         a, d = rng.uniform(0, 6.28), rng.uniform(.2, 1.7)
         s = rng.uniform(.3, .75)
@@ -269,7 +269,7 @@ def reef(c, seed):
     for i in range(7):
         a, d = rng.uniform(0, 6.28), rng.uniform(1.2, 2.2)
         p = Vector((math.cos(a) * d, math.sin(a) * d, 0))
-        k.tube([(p, .10), (p + Vector((.15, .2, .5)), .13), (p + Vector((-.05, .5, 1.0)), .04)], "#4FA97A", W, sides=6, levels=1)
+        k.tube([(p, .10), (p + Vector((.15, .2, .5)), .13), (p + Vector((-.05, .5, 1.0)), .04)], "#3FA79C", W, sides=6, levels=1)
     return k
 
 
