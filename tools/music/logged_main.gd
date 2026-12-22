@@ -10,3 +10,8 @@ func _on_event(e: Dictionary) -> void:
 
 func note(kind: String) -> void:
 	log_events.append({"t": tick, "kind": kind, "item": ""})
+
+func _pay(done: Array[Dictionary]) -> void:
+	super(done)
+	for g in done:
+		note("goal")
