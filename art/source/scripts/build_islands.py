@@ -124,7 +124,8 @@ def build_palm():
     return joined("island_palm", ground, k)
 
 
-def joined(name, ground, k):
+def joined(name, ground, k, pools=None):
+    """pools: {ground vertex: darkness}, for land too coarse to carry its own shadows (see pool)."""
     # Join land and what stands on it, then paint the soft cast shadow into the land's vertices (LT-5).
     whole = L.Sculpt(4)
     whole.v, whole.w = ground.v + k.v, ground.w + k.w
@@ -134,14 +135,16 @@ def joined(name, ground, k):
     cast = BVHTree.FromPolygons([tuple(p) for p in k.v], k.f)
     rng = random.Random(1)
     rays = [(SUN + Vector([rng.uniform(-.10, .10) for _ in range(3)])).normalized() for _ in range(24)]
-    dark = []
-    for p in ground.v:
+    dark = [pools.get(i, 0.0) for i in range(len(ground.v))] if pools else []
+    for p in ground.v if not pools else []:
         q = p + Vector((0, 0, .06))
         dark.append(sum(cast.ray_cast(q, d, 9)[0] is not None for d in rays) / len(rays) if p.z > -.1 else 0.0)
     attr, uv = ob.data.color_attributes["Col"], ob.data.uv_layers[0]
     for poly in ob.data.polygons:
         for li, vi in zip(poly.loop_indices, poly.vertices):
             c = attr.data[li].color
+            if pools and vi < len(dark):
+                c = L.rgb(whole.c[poly.index])  # no crease shadow either: the pools do that job
             if vi < len(dark):
                 s = dark[vi]
                 c = [c[0] * L.lerp(1, .56, s), c[1] * L.lerp(1, .58, s), c[2] * L.lerp(1, 1.10, s), 1.0]
@@ -182,15 +185,19 @@ def towel(k, x, y, z, yaw, a, b):
 
 
 def castle(k, x, y, z):
-    """A proud sandcastle, slightly out of true."""
-    wet = P["sand_wet"]
-    for dx, dy, w, h in ((0, 0, .50, 1.05), (-.62, .10, .34, .62), (.60, -.02, .36, .72), (.02, -.52, .30, .42)):
-        k.plate([(x + dx + p.x, y + dy + p.y) for p in outline(w, 8)], [(z - .1, 1.12, None), (z + h * .8, .86, None), (z + h, .92, None)], wet, STILL, levels=1)
-        for i in range(4):
-            a = math.pi * (i + .5) / 2
-            k.ball((x + dx + math.cos(a) * w * .62, y + dy + math.sin(a) * w * .62, z + h + .03), w * .26, wet, STILL, seg=7, rings=5)
-    k.tube([((x, y, z + 1.0), .05), ((x, y, z + 1.85), .05)], P["cream"], STILL, sides=5, levels=0)
-    k.plate([(x + .02, y + .03), (x + .02, y - .10), (x + .34, y - .09), (x + .62, y - .03), (x + .34, y + .03)], [(z + 1.45, 1, None), (z + 1.80, 1, None)], P["boat_orange"], STILL, levels=1)
+    """A proud sandcastle: four round towers, walls and a keep, pale on top so the plan reads from above."""
+    wet, pale, t = P["sand_wet"], P["sand_top"], Matrix.Rotation(.3, 3, "Z")
+    put = lambda dx, dy, dz=0: Vector((x, y, z)) + t @ Vector((dx, dy, dz))
+    d = .74
+    for a, b in (((-d, -d), (d, -d)), ((d, -d), (d, d)), ((d, d), (-d, d)), ((-d, d), (-d, -d))):
+        k.tube([(put(*a, .16), (.15, .26)), (put(*b, .16), (.15, .26))], wet, STILL, sides=6, levels=0)
+    for dx, dy, w, h in ((-d, -d, .34, .62), (d, -d, .34, .62), (d, d, .34, .62), (-d, d, .34, .62), (0, 0, .46, 1.05)):
+        c = put(dx, dy)
+        k.plate([(c.x + p.x, c.y + p.y) for p in outline(w, 7)], [(z - .1, 1.15, wet), (z + h * .85, .92, wet), (z + h, 1.10, wet), (z + h + .02, .78, pale), (z + h - .02, .4, pale)], pale, STILL, levels=1)
+    top = put(0, 0, 1.0)
+    k.tube([(top, .05), (top + Vector((0, 0, .95)), .05)], P["cream"], STILL, sides=5, levels=0)
+    f = top + Vector((0, 0, .85))
+    k.plate([(f.x + a, f.y + b) for a, b in ((0, .24), (0, -.24), (.42, -.18), (.85, 0), (.42, .18))], [(f.z, 1, None), (f.z + .07, 1, None)], P["boat_orange"], STILL, levels=1)
 
 
 def bucket(k, x, y, z):
@@ -207,26 +214,57 @@ def beach_ball(k, x, y, z, s):
 def build_beach():
     """Where every run starts. You stand at (0, 6.7) looking out to sea; the camera is behind you, so nothing tall goes in
     the middle (CM-4). Two crabs have the place to themselves."""
-    k, ground = L.Sculpt(5), L.Sculpt(5)
-    lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.36, .925, P["sand"]), (.54, .82, P["sand"]),
-           (.66, .62, P["sand_top"]), (.72, .30, P["sand_top"])]
-    land = ground.plate([tuple(p) for p in outline(BEACH, 24, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
+    k, ground, pools = L.Sculpt(5), L.Sculpt(5), {}
+    lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.38, .92, P["sand"]), (.60, .78, P["sand"]), (.70, .45, P["sand"])]
+    land = ground.plate([tuple(p) for p in outline(BEACH, 18, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
     high = lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
     on = lambda x, y: (x, y, high(x, y))
+
+    def pool(x, y, wide, long=None, tall=0.0, dark=.8):
+        """A soft shadow lying on the sand: dark inside, fading to nothing at its rim. tall slides it away from the sun."""
+        long = long or wide
+        away, n, base = Vector((.64, .77)), 16, len(ground.v)
+        c = Vector((x, y)) + away * tall * .78
+        rings = [c + (away * math.cos(2 * math.pi * i / n) * long + Vector((-away.y, away.x)) * math.sin(2 * math.pi * i / n) * wide) * q for q in (.42, .72, 1.0) for i in range(n)]
+        ground.add([(p.x, p.y, high(p.x, p.y) + .022) for p in [c] + rings],
+                   [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + q * n + i, 1 + (q + 1) * n + i, 1 + (q + 1) * n + (i + 1) % n, 1 + q * n + (i + 1) % n] for q in (0, 1) for i in range(n)],
+                   P["sand"], STILL)
+        for i in range(1 + 3 * n):
+            pools[base + i] = dark * (1.0 if i < 1 + n else .5 if i < 1 + 2 * n else 0.0)
+
     umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
-    towel(k, *on(-2.35, 2.7), .30, P["boat_teal"], P["cream"])
-    castle(k, *on(3.2, 4.1))
-    bucket(k, *on(4.45, 3.3))
-    beach_ball(k, *on(2.0, 2.2), .50)
-    umbrella(k, *on(5.6, .6), P["boat_teal"], (.25, -.1))
-    towel(k, *on(4.2, -.3), -.35, P["coral"], P["cream"])
-    palm(k, (-7.4, 3.0, .5), 1.2, -1.0, .3, 7)
-    palm(k, (7.9, 3.3, .5), 1.1, .9, .2, 7)
-    for x, y, s, seed in ((-6.2, 4.3, .55, 3), (-5.5, 4.75, .34, 8), (6.7, 4.6, .48, 5)):
+    pool(-3.95, 3.8, 1.55, 1.6, 2.1)
+    towel(k, *on(-2.35, 2.4), .30, P["boat_teal"], P["cream"])
+    pool(-2.3, 2.45, 1.0, 1.5, dark=.55)
+    castle(k, *on(3.1, 3.5))
+    pool(3.1, 3.5, 1.45, 1.75, .5)
+    bucket(k, *on(4.75, 3.0))
+    pool(4.75, 3.0, .50, .65, .25)
+    beach_ball(k, *on(1.5, 1.9), .50)
+    pool(1.5, 1.9, .58, .75, .4)
+    umbrella(k, *on(5.6, .3), P["boat_teal"], (.25, -.1))
+    pool(5.8, .2, 1.5, 1.55, 2.1)
+    towel(k, *on(4.2, -.6), -.35, P["coral"], P["cream"])
+    pool(4.25, -.55, 1.0, 1.5, dark=.55)
+    palm(k, (-7.0, 1.6, .5), 1.2, -1.0, .3, 5)
+    pool(-7.0, 1.6, .55)
+    pool(-7.9, 1.0, 1.9, 2.0, 3.4, .6)
+    for x, y, s, seed in ((-6.2, 4.1, .55, 3), (6.6, 4.1, .48, 5)):
         rock(k, *on(x, y), s, seed)
-    crab(k, on(-1.9, 5.0), .5)
-    crab(k, on(1.75, 4.55), -.4)
-    return joined("island_beach", ground, k)
+        pool(x, y, s * 1.25, s * 1.45, s * .4)
+    for x, y, yaw in ((-1.9, 4.9, .5), (1.2, 4.7, -.4)):
+        crab(k, on(x, y), yaw)
+        pool(x, y, .52, .56, .1)
+    ob = joined("island_beach", ground, k, pools)
+    # The pools are lit exactly like the sand under them, or their rims would show.
+    me = ob.data
+    normals = [v.normal.copy() for v in me.vertices]
+    for i in pools:
+        at = ground.v[i]
+        near = [(1 / ((me.vertices[q].co - at).length + .01), q) for q in ground.f[land.ray_cast(at + Vector((0, 0, 5)), Vector((0, 0, -1)))[2]]]
+        normals[i] = sum((me.vertices[q].normal * w for w, q in near), Vector()).normalized()
+    me.normals_split_custom_set_from_vertices([tuple(n) for n in normals])
+    return ob
 
 
 BUILD = {"palm": build_palm, "beach": build_beach}

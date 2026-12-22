@@ -35,11 +35,12 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
 - `scripts/view/ocean_view.gd` — draws the world and places the characters. **Finished to the bible (Mike OK'd the test island 2026-12-21: "Felt really
-  good, keep building!"):** water, palm island, shells, nuts, coconuts, strike lane and ring. Still placeholder primitives: beach,
-  sandbar, lighthouse, raft, jelly, other pickups, boat, ropes, net, junk, seaweed. Finished models load through `OceanView.model()`.
+  good, keep building!"):** water, beach, palm island, shells, nuts, coconuts, jelly, ropes, gap buoys,
+  lane floats, strike lane and ring. Still placeholder primitives: sandbar, lighthouse, raft, other pickups, boat, net, junk, seaweed.
+  Things that repeat have no node: `_draw_item` places them each frame with `_put` (one MultiMesh per model, `BATCHES` = most at once). Finished models load through `OceanView.model()`.
   `assets/shaders/light.gdshaderinc` is the one light (bible §5) for characters, props and islands. `water.gdshader` draws all shallows and
-  foam from the shore list `_sync_shores` sends; an island's outline (`PHASES`, `WOBBLE`) must match in `build_islands.py` and `SHORE_WOBBLE`.
-  Build scripts: `build_islands.py`, `build_pickups.py`, `build_water_noise.py`; `build_world_frames.py` = kickoff sketches of the other props.
+  foam from the shore list `_sync_shores` sends; an island's outline (`PHASES`, `WOBBLE`) must match in `build_islands.py` and `OceanView.SHORES`.
+  Build scripts: `build_islands.py`, `build_pickups.py`, `build_hazards.py`, `build_water_noise.py`; `build_world_frames.py` = kickoff sketches of the other props.
 - Characters are soft low-poly models (Mike, 2026-12-21: "similar to Sneaky Sasquatch", but "low poly shouldn't mean you
   see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
   (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
