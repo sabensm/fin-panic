@@ -221,10 +221,12 @@ def suit_trunks(k):
 
 
 def suit_wet(k):
-    zipper = lambda p: np.maximum(np.abs(p[:, 0]) - .013, np.maximum(p[:, 1], .56 - p[:, 2]))
     panel = lambda p: .205 - np.abs(p[:, 0]) - .10 * np.abs(p[:, 2] - .74)  # contrast side panels
     garment(k, BODY, z_above(1.105), .022, "A", torso_w, 1500, .018, "B", (.026, .014), wet=.45,
-            paint=[Paint("B", panel, 0.0), Paint("C", zipper, 0.0)])
+            paint=[Paint("B", panel, 0.0)])
+    over = grow(BODY, .024)
+    line = np.array([(0, surface_y(BODY, 0, z) - .024, z) for z in np.linspace(.575, 1.03, 12)])
+    k.band(line, C.gradient(over, line), "C", torso_w, .015, .008, sides=6, wet=.7)
     y = surface_y(BODY, 0, 1.0) - .030
     k.dot((0, y, .985), (.020, .012, .030), "C", "chest", seg=10, rings=6, wet=.8)
     legs_of(k, .235, .022, "A", "C", 0, 400, wet=.45)
@@ -274,7 +276,7 @@ def on_head(az, z, out=0.0):
 
 def hat_petal(k):
     dome(k, CAP_LINE, .022, "A")
-    spots = [(a, .285 if a > 180 else .20) for a in range(-90, 270, 60)] + [(a, .385) for a in range(-60, 300, 120)]
+    spots = [(a, .20) for a in range(-30, 270, 60) if a < 230] + [(a, .385) for a in range(-60, 300, 120)]
     for az, z in spots:
         flower(k, *on_head(az, z, .026), .058)
     flower(k, np.array([0, .02, HZ + .442]), np.array([0, 0, 1.0]), .062)
@@ -282,15 +284,13 @@ def hat_petal(k):
 
 def flower(k, at, n, r):
     R = np.array(C.look_at(n))
-    pts = []
-    for i in range(40):
-        a = 2 * math.pi * i / 40
-        q = r * (1.0 + .34 * math.cos(5 * a))
-        pts.append((math.cos(a) * q, math.sin(a) * q))
-    M = np.eye(4)
-    M[:3, :3], M[:3, 3] = R, at
-    k.add(slab(pts, M, .017, .030, smooth_n=0), .0135, "B", 170, [], "head", wet=.3)
-    k.dot(at + n * .013, (r * .36, r * .36, r * .24), "C", "head", seg=9, rings=5, rot=R, wet=.4)
+
+    def petals(u, v):
+        a = u * 2 * np.pi
+        q = r * v * (1.0 + .34 * np.cos(5 * a))
+        return at + np.stack([np.cos(a) * q, np.sin(a) * q, .016 * np.cos(v * np.pi * .62) + .004], 1) @ R.T
+    k.sheet(petals, 20, 3, "B", "head", wet=.3, loop=True, flip=tuple(at - n))
+    k.dot(at + n * .018, (r * .36, r * .36, r * .24), "C", "head", seg=9, rings=5, rot=R, wet=.4)
 
 
 def hat_shark(k):
@@ -329,11 +329,13 @@ def hat_duck(k):
 
 
 def hat_bucket(k):
-    base = HZ + .165
-    prof = [(.300, base + .292), (.332, base + .262), (.372, base + .15), (.418, base + .055), (.500, base + .004), (.545, base - .040), (.535, base - .055), (.485, base - .022), (.415, base + .010), (.36, base + .02), (.0, base + .02)]
-    prof = [(.0, base + .306), (.22, base + .306)] + prof
-    k.add(C.lathe(prof, n=70, squash=(1, .94)), .026, "A", 1700,
-          [Paint("B", lambda p: np.abs(p[:, 2] - (base + .098)) - .034, 0.0), Paint("C", lambda p: np.abs(np.hypot(p[:, 0], p[:, 1] / .94) - .512) - .008, 0.0, .9)], "head", wet=CLOTH, hide=grow(HEAD0, -.03))
+    """Soft cotton: a band, a drooping brim with a coloured edge, a button on top."""
+    b = HZ + .228  # clear of the brows and the goggles
+    prof = [(.385, b + .005), (.470, b - .022), (.540, b - .058), (.562, b - .056), (.560, b - .034), (.525, b - .002), (.470, b + .030), (.425, b + .055),
+            (.415, b + .068), (.402, b + .128), (.392, b + .140), (.372, b + .200), (.345, b + .262), (.322, b + .292), (.285, b + .312), (.15, b + .322), (.001, b + .324)]
+    cols = ["A", "A", "C", "C", "C", "A", "A", "A", "B", "A", "A", "A", "A", "A", "A", "A"]
+    k.turned(prof, cols, "head", seg=30, wet=CLOTH, squash=(1, .95))
+    k.dot((0, 0, b + .328), (.034, .034, .018), "B", "head", seg=9, rings=5, wet=.3)
 
 
 def hat_tuft(k):
@@ -363,7 +365,7 @@ def eyes_goggles(k):
         g = blend(g, lug, k=.04)
         f = g if f is None else blend(f, g, k=.02)
     f = blend(f, limb([((-.035, -.402, HZ + .075), .019), ((0, -.412, HZ + .083), .018), ((.035, -.402, HZ + .075), .019)]), k=.03)
-    k.add(f, .012, "A", 1500, [], "head", wet=WET)
+    k.add(f, .012, "A", 1150, [], "head", wet=WET)
 
 
 def eyes_mask(k):
@@ -456,11 +458,12 @@ def feet_flippers(k):
         x = .182
         out = [(-.085, .02), (-.100, -.16), (-.150, -.40), (-.188, -.615), (-.135, -.655), (-.06, -.640), (0, -.672), (.06, -.640), (.135, -.655), (.188, -.615), (.150, -.40), (.100, -.16), (.085, .02)]
         blade = slab(out, Matrix.Translation((x, 0, .040)), .018, .03)
-        ribs = blend(*[limb([((x + dx * .55, -.13, .062), .017), ((x + dx * 1.35, -.40, .054), .014), ((x + dx * 1.75, -.60, .046), .009)], n=8) for dx in (-.085, 0, .085)], k=.004)
-        shoe = both(grow(LEG1, .021), lambda p: np.maximum(p[:, 2] - (.105 - .20 * p[:, 1]), -.205 - p[:, 1]), k=.02)
-        f = blend(blend(shoe, blade, k=.05), ribs, k=.014)
         w = lambda p, sd=sd: {"foot" + sd: np.ones(len(p))}
-        k.add(side(f, s), .0185, "A", 1500, [Paint("B", side(grow(ribs, .002), s), 0.0), Paint("B", side(lambda p: np.maximum(-(p[:, 2] - (.105 - .20 * p[:, 1]) + .022), p[:, 1] * 0 - 1), s), 0.0)], w, wet=.7, hide=grow(side(LEG1, s), -.004))
+        for dx in (-.085, 0, .085):
+            k.pipe([((s * (x + dx * .60), -.16, .064), .020), ((s * (x + dx * 1.35), -.40, .056), .016), ((s * (x + dx * 1.75), -.59, .050), .010)], "B", w, sides=6, n=6, wet=.7)
+        shoe = both(grow(LEG1, .021), lambda p: np.maximum(p[:, 2] - (.105 - .20 * p[:, 1]), -.205 - p[:, 1]), k=.02)
+        f = blend(shoe, blade, k=.05)
+        k.add(side(f, s), .0185, "A", 950, [Paint("B", side(lambda p: np.maximum(-(p[:, 2] - (.105 - .20 * p[:, 1]) + .022), p[:, 1] * 0 - 1), s), 0.0)], w, wet=.7, hide=grow(side(LEG1, s), -.004))
 
 
 ITEMS = {f.__name__: f for f in (suit_onepiece, suit_trunks, suit_wet, suit_mankini, hat_racer, hat_petal, hat_shark, hat_duck, hat_bucket, hat_tuft,
@@ -472,7 +475,7 @@ def tube():
     k = C.Clay()
     bands = lambda p: np.abs((np.degrees(np.arctan2(p[:, 1], p[:, 0])) + 45) % 90 - 45) / 45 * .33 - .165  # four wide bands
     f = ring((0, 0, 0), .47, .185)
-    k.add(f, .044, "A", 1000, [Paint("B", bands, 0.0)], None, wet=WET, box_=((-1, -1, -.4), (1, 1, .4)))
+    k.add(f, .044, "A", 700, [Paint("B", bands, 0.0)], None, wet=WET, box_=((-1, -1, -.4), (1, 1, .4)))
     for i in range(4):  # the grab line, held at each band
         a0 = math.radians(45 + 90 * i)
         pts = []
