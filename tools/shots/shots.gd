@@ -4,6 +4,7 @@ extends Node
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility \
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
 ## POSE=surf|tube|tired|ride|stun|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
+## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
 var _t := 0.0
@@ -25,7 +26,14 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	_when = OS.get_environment("WHEN")
 	_main = load("res://scenes/main.tscn").instantiate()
+	if OS.get_environment("SHELLS") != "":
+		Save.add("shells", int(OS.get_environment("SHELLS")))
 	add_child(_main)
+	if OS.get_environment("SHOP") != "":
+		_main.call("_open_shop")
+		_main.shop._open_slot(StringName(OS.get_environment("SHOP")))
+		if OS.get_environment("TRY") != "":
+			_main.shop._try(StringName(OS.get_environment("TRY")))
 
 
 func _process(dt: float) -> void:

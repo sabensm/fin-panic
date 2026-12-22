@@ -33,6 +33,24 @@ func _init() -> void:
 			if sim.mode == RunSim.Mode.CAUGHT:
 				break
 	print("types seen over 6 long runs: ", seen.keys())
+	# Whoever gets there meets the first Megalodon wave for certain.
+	var waves := 0
+	for i in 4:
+		var sim := RunSim.new(60 + i)
+		sim.no_sharks = true
+		sim.pos.y = Tune.MEG_FROM - 20.0
+		sim.dist = sim.pos.y
+		sim.mode = RunSim.Mode.SWIM
+		while sim.pos.y < Tune.MEG_FROM + Tune.MEG_FIRST + 60.0 and sim.t < 60.0:
+			sim.items.clear()
+			sim.islands = sim.islands.slice(0, 1)
+			sim.stamina = 1.0
+			sim.step(1.0 / 60.0, {"aim": 0.0, "swim": true})
+			if sim.events.any(func(e: Dictionary) -> bool: return e.kind == &"meg_wave"):
+				waves += 1
+				break
+			sim.events.clear()
+	_check(waves == 4, "the first Megalodon wave comes soon after %d m (%d/4)" % [Tune.MEG_FROM, waves])
 	print("FAILS: %d" % fails)
 	quit(0 if fails == 0 else 1)
 

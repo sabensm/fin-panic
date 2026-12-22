@@ -10,6 +10,7 @@ const HAT_Y := 1.68  ## model height of a hat's brim
 ## Lying face down, head toward -Z (the model stands facing +Z).
 const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
+var show_tube := false  ## trying one on in the wardrobe
 var _hold := Node3D.new()  ## turns the whole body: standing, lying, surfing
 var _tube: MeshInstance3D
 var _board: MeshInstance3D
@@ -107,7 +108,7 @@ func sync(sim: RunSim, dt: float) -> void:
 	var drifting := not (sim.swimming or resting or caught)
 	var ease := 1.0 - exp(-dt * 22.0) if dt > 0.0 else 1.0
 	_stroke += dt * (2.0 + sim.vel.length() * 1.05) * (1.0 + 0.5 * sim.effort)
-	_tube.visible = sim.has_tube
+	_tube.visible = sim.has_tube or show_tube
 	_board.visible = surfing
 	_foam.visible = not resting and not caught
 	_kick.visible = _foam.visible and not surfing and not tired and not drifting

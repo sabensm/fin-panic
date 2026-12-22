@@ -27,6 +27,8 @@ var winded := false  ## ran out of stamina and not over it yet
 var feel_turn := 1.0  ## tuning sliders (Settings, debug builds)
 var feel_glide := 1.0
 var perfects := 0  ## perfect dodges this run
+var shells := 0  ## picked up or earned this run
+var nonstop := 0.0  ## the furthest swum this run without stopping at an island
 var sprinting := false
 var stun_t := 0.0
 var surf_t := 0.0
@@ -59,6 +61,9 @@ var no_sharks := false  ## debug
 
 var events: Array[Dictionary] = []
 
+var _shell_rng := RandomNumberGenerator.new()  ## its own, so shells never change the course a seed gives
+var _rest_dist := 0.0  ## dist at the last island
+var _meg_came := false
 var _next_id := 1
 var _gen_y := 0.0  ## y of the last island generated
 var _gen_x := 0.0
@@ -71,6 +76,7 @@ var _slow := 1.0  ## seaweed, stings and nets, eased in
 
 func _init(seed_value: int = 0, best_before: float = 0.0) -> void:
 	rng.seed = seed_value if seed_value != 0 else randi()
+	_shell_rng.seed = hash([rng.seed, "shells"])
 	best = best_before
 	var beach := {"id": _id(), "x": 0.0, "y": -6.0, "r": 5.0, "kind": &"beach", "visited": true}
 	islands.append(beach)
@@ -78,7 +84,7 @@ func _init(seed_value: int = 0, best_before: float = 0.0) -> void:
 	pos = Vector2(0.0, beach.y + beach.r - 0.3)
 	_gen_y = beach.y
 	_gen_x = 0.0
-	meg_next = Tune.MEG_FROM + rng.randf_range(0.0, Tune.MEG_EVERY[1])
+	meg_next = Tune.MEG_FROM + rng.randf_range(0.0, Tune.MEG_FIRST)
 	_generate_to(pos.y + 220.0)
 	next_type = _pick_shark()
 
@@ -185,6 +191,7 @@ func _step_swim(dt: float, input: Dictionary) -> void:
 	_nets_and_whirls()
 	if pos.y > dist:
 		dist = pos.y
+	nonstop = maxf(nonstop, dist - _rest_dist)
 	if best > 0.0 and not passed_best and dist > best:
 		passed_best = true
 		_emit(&"new_best", {"y": best})
@@ -208,10 +215,12 @@ func _reach_island(isl: Dictionary) -> void:
 	pos = c + (pos - c).normalized() * (float(isl.r) - 0.2)
 	surf_t = 0.0
 	ride_t = 0.0
-	if not isl.visited:
+	_rest_dist = dist
+	var fresh: bool = not isl.visited
+	if fresh:
 		isl.visited = true
 		islands_reached += 1
-	_emit(&"island", {"id": isl.id, "count": islands_reached})
+	_emit(&"island", {"id": isl.id, "count": islands_reached, "new": fresh})
 	if not shark.is_empty():
 		_go(shark, &"sulk")
 		_emit(&"shark_gives_up", {"type": shark.type})
@@ -338,6 +347,7 @@ func _step_perfect() -> void:
 	if float(shark.near) > Tune.PERFECT_MARGIN or safe_t > 0.0:
 		return
 	perfects += 1
+	shells += Tune.PERFECT_SHELLS
 	stamina = minf(1.0, stamina + Tune.PERFECT_STAMINA)
 	shark.stalk = minf(9.0, float(shark.stalk) + Tune.PERFECT_GAIN)
 	shark.paid = true
@@ -889,7 +899,7 @@ func _step_items(dt: float) -> void:
 					stun_t = Tune.STUN_TIME
 					stamina = maxf(0.0, stamina - Tune.JELLY_STING)
 					_emit(&"sting", {"x": pos.x, "y": pos.y})
-			&"coconut", &"tube", &"ink", &"surfboard", &"nut":
+			&"coconut", &"tube", &"ink", &"surfboard", &"nut", &"shell":
 				if mode == Mode.SWIM and Vector2(it.x, it.y).distance_to(pos) < Tune.PICKUP_RADIUS + Tune.SWIMMER_RADIUS:
 					_pickup(it)
 
@@ -901,6 +911,8 @@ func _pickup(it: Dictionary) -> void:
 			stamina = minf(1.0, stamina + Tune.COCONUT)
 		&"nut":
 			stamina = minf(1.0, stamina + Tune.TRAIL_COCONUT)
+		&"shell":
+			shells += 1
 		&"tube":
 			has_tube = true
 		&"ink":
@@ -1145,7 +1157,8 @@ func _step_meg(dt: float) -> void:
 	if meg.is_empty():
 		if mode == Mode.SWIM and pos.y > meg_next:
 			meg_next += rng.randf_range(Tune.MEG_EVERY[0], Tune.MEG_EVERY[1])
-			if rng.randf() < meg_chance:
+			if rng.randf() < meg_chance or not _meg_came:
+				_meg_came = true
 				meg = {"state": &"tell", "st": 0.0, "wave_y": 0.0, "hit": false, "x": rng.randf_range(-6.0, 6.0)}
 				_emit(&"meg_tell", {})
 		return
@@ -1201,7 +1214,9 @@ func _generate_to(y_to: float) -> void:
 			kind = &"palm"
 		var isl := {"id": _id(), "x": x, "y": y, "r": r, "kind": kind, "visited": false}
 		islands.append(isl)
+		var had := items.size()
 		_fill_gap(prev_y + prev_r + 7.0, y - r - 5.0, Vector2(x, y), r)
+		_add_shells(prev_y + prev_r + 7.0, y - r - 5.0, Vector2(x, y), r, items.slice(had))
 		_gen_y = y
 		_gen_x = x
 
@@ -1408,6 +1423,68 @@ func _rope_piece(y0: float, take: Callable, placed: Array[Vector2]) -> void:
 				return
 			_rope(y + 1.0, [[_gap_x(), half]], placed)
 			_add_boat(y + 7.0)
+
+
+## Shells on the risky line of what's already in the gap, and trails that lead away from the next island.
+func _add_shells(y0: float, y1: float, isl: Vector2, isl_r: float, made: Array[Dictionary]) -> void:
+	var spots: Array[Vector2] = []
+	for it in made:
+		var c := Vector2(it.x, it.y)
+		match it.kind:
+			&"rope":
+				var gap: Array = it.gaps[0]
+				var net := {}
+				for n in made:
+					if n.kind == &"net" and float(n.y) > c.y and float(n.y) - c.y < 4.0:
+						for g: Array in it.gaps:
+							if absf(float(g[0]) - float(n.x)) < 1.0:
+								gap = g
+								net = n
+				for i in Tune.SHELL_ROPE:
+					spots.append(Vector2(gap[0], c.y + (i - 1) * 1.6))
+				if not net.is_empty():
+					for i in Tune.SHELL_NET:
+						spots.append(Vector2(float(net.x) + (i - 1) * 1.5, float(net.y) + 1.0))
+			&"whirl":
+				var a := _shell_rng.randf() * TAU
+				for i in Tune.SHELL_WHIRL:
+					spots.append(c + Vector2.from_angle(a + i * 0.55) * float(it.r) * 0.65)
+			&"boat":
+				if _shell_rng.randf() < Tune.SHELL_BOAT_CHANCE:
+					var x := _shell_rng.randf_range(-Tune.LANE_HALF + 2.0, Tune.LANE_HALF - 2.0 - Tune.SHELL_BOAT * 1.7)
+					for i in Tune.SHELL_BOAT:
+						spots.append(Vector2(x + i * 1.7, c.y))
+	for _i in maxi(1, floori((y1 - y0) / Tune.SHELL_TRAIL_EVERY)):
+		var side := -signf(isl.x) if absf(isl.x) > 3.0 else (1.0 if _shell_rng.randf() < 0.5 else -1.0)
+		var at := Vector2(side * _shell_rng.randf_range(4.0, 9.5), _shell_rng.randf_range(y0, maxf(y0, y1 - Tune.SHELL_TRAIL * Tune.SHELL_TRAIL_STEP)))
+		var bend := _shell_rng.randf_range(-2.0, 2.0)
+		for i in Tune.SHELL_TRAIL:
+			var p := at + Vector2(sin(i * 0.6) * bend, i * Tune.SHELL_TRAIL_STEP)
+			if not made.any(func(it: Dictionary) -> bool: return _in_the_way(it, p)):
+				spots.append(p)
+	var put: Array[Vector2] = []
+	for p in spots:
+		if absf(p.x) > Tune.LANE_HALF - 0.6 or p.y < y0 or p.distance_to(isl) < isl_r + 2.0 \
+				or put.any(func(q: Vector2) -> bool: return p.distance_to(q) < 1.2):
+			continue
+		put.append(p)
+		items.append({"id": _id(), "kind": &"shell", "x": p.x, "y": p.y})
+
+
+## Whether something in the water already has this spot (a trail leaves it out).
+func _in_the_way(it: Dictionary, p: Vector2) -> bool:
+	match it.kind:
+		&"rope":
+			return absf(p.y - float(it.y)) < 1.5
+		&"wall":
+			return p.y > float(it.y) - 1.0 and p.y < float(it.y) + float(it.len) + 1.0
+		&"net":
+			return _in_net(it, p)
+		&"whirl":
+			return p.distance_to(Vector2(it.x, it.y)) < float(it.r)
+		&"rip", &"current":
+			return false
+	return p.distance_to(Vector2(it.x, it.y)) < 1.8
 
 
 ## A set piece somewhere in the gap. Reserves its rows so the loose items keep clear of it.

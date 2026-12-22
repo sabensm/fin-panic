@@ -72,12 +72,13 @@ const BOUNCE_BACK := 6.0  ## an inner tube knocks the shark back this far
 const SULK_TIME := 2.6  ## circles once, then swims off
 const INK_TIME := 3.0  ## shark swims to where you were (brief)
 
-## Shark types. unlock = distance where it first appears (brief).
+## Shark types. unlock = distance where it first appears. The brief had 300 / 700 / 1,200 m; brought closer on
+## 2026-12-21 (Mike's OK) because a typical run ended before most of them.
 const SHARKS := {
 	&"great_white": {"name": "Great White", "unlock": 0.0, "tip": "Swerve when its fin sinks!"},
-	&"hammerhead": {"name": "Hammerhead", "unlock": 300.0, "tip": "Slip behind the head when it pauses!"},
-	&"tiger": {"name": "Tiger Shark", "unlock": 700.0, "tip": "Stripes flash: it cuts you off. Turn away as it charges!"},
-	&"bull": {"name": "Bull Shark", "unlock": 1200.0, "tip": "It rams junk at you. Watch the wobble!"},
+	&"hammerhead": {"name": "Hammerhead", "unlock": 250.0, "tip": "Slip behind the head when it pauses!"},
+	&"tiger": {"name": "Tiger Shark", "unlock": 500.0, "tip": "Stripes flash: it cuts you off. Turn away as it charges!"},
+	&"bull": {"name": "Bull Shark", "unlock": 800.0, "tip": "It rams junk at you. Watch the wobble!"},
 }
 
 # Great White: fin sinks, the water bulges, then a straight lunge.
@@ -116,7 +117,8 @@ const BL_CHARGE_SPEED := 15.0  ## no junk nearby: a short charge like a weak lun
 const BL_CHARGE_DIST := 14.0
 
 # Megalodon: a rare event, a giant wave rolls up from behind.
-const MEG_FROM := 2000.0  ## (brief)
+const MEG_FROM := 1200.0  ## (brief had 2,000; brought closer with the sharks above)
+const MEG_FIRST := 100.0  ## m after MEG_FROM by which the first wave has come, for certain
 const MEG_EVERY := [450.0, 800.0]  ## m between chances
 const MEG_CHANCE := 0.5
 const MEG_TELL := 2.2  ## s: the sea dips, a shadow crosses the horizon
@@ -139,6 +141,19 @@ const PICKUPS := {
 }
 const COCONUT := 0.25
 const TRAIL_COCONUT := 0.07  ## the small coconuts strung in trails
+# --- Shells (the currency, only ever earned by swimming) --------------------------------------------------------
+# They mark the risky line: through a buoy gap (the one with the net, if there is one), round a whirlpool, along a
+# boat's row, and in trails that lead away from the next island.
+const PERFECT_SHELLS := 3
+const SHELL_ROPE := 3  ## in a line through the gap
+const SHELL_NET := 3  ## more of them in the net behind it
+const SHELL_WHIRL := 5  ## in an arc round the pull
+const SHELL_BOAT := 4  ## along its row
+const SHELL_BOAT_CHANCE := 0.6
+const SHELL_TRAIL := 6
+const SHELL_TRAIL_STEP := 2.0  ## m between them
+const SHELL_TRAIL_EVERY := 110.0  ## m of gap per trail (at least one)
+
 const SURF_TIME := 5.0
 const SURF_MULT := 1.9
 
@@ -156,6 +171,7 @@ const HAZARDS := [
 	[0.0, 3, 0, 0, 0, 2],
 	[300.0, 3, 1, 0, 0, 2],
 	[700.0, 3, 1, 1, 0, 3],
+	[800.0, 3, 1, 1, 2, 3],
 	[1200.0, 3, 2, 1, 2, 3],
 	[2000.0, 4, 2, 2, 3, 3],
 ]

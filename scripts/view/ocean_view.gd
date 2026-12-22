@@ -168,6 +168,10 @@ var shake := 0.0
 var rest_k := 1.0  ## 0 swimming view .. 1 close-up on the resting swimmer
 var title_mode := false  ## the title screen frames the beach wider
 
+var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
+var shop_mode := false
+var _prop: Node3D  ## a surfboard being tried on, stood in the sand
+
 var _water: MeshInstance3D
 var _floor: MeshInstance3D
 var _water_mat: ShaderMaterial
@@ -277,6 +281,20 @@ func wear(outfit: Dictionary) -> void:
 	_swimmer.wear(outfit)
 
 
+## The wardrobe is open on this slot: the tube goes round their waist, the board stands beside them.
+func show_slot(slot: StringName, outfit: Dictionary) -> void:
+	_swimmer.show_tube = shop_mode and slot == &"tube"
+	if _prop:
+		_prop.queue_free()
+		_prop = null
+	if shop_mode and slot == &"board":
+		_prop = SwimmerView.loose("Board", outfit[&"board"])
+		add_child(_prop)
+		_prop.scale = Vector3.ONE * SwimmerView.SIZE
+		_prop.position = w(sim.pos) + Vector3(1.9, 1.3, 0.0)
+		_prop.rotation_degrees = Vector3(62, 0, -6)
+
+
 func w(p: Vector2, h := 0.0) -> Vector3:
 	return Vector3(p.x, h, -p.y)
 
@@ -318,6 +336,11 @@ func _update_camera(dt: float, snap := false) -> void:
 	var rx := lerpf(cam_x, sim.pos.x, k)
 	var look := Vector3(rx, 0.0, -cam_y - lerpf(3.5, -0.6, k))
 	cam.position = Vector3(rx + k * 1.5, lerpf(26.0, 9.5, k), -cam_y + lerpf(11.0, 6.5, k)) + sh
+	shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
+	if shop_k > 0.0:
+		var s := smoothstep(0.0, 1.0, shop_k)
+		cam.position = cam.position.lerp(Vector3(rx, 6.6, -cam_y + 9.2), s)
+		look = look.lerp(Vector3(rx, -0.9, -cam_y + 1.1), s)
 	cam.look_at(look + sh, Vector3.UP)
 
 
@@ -697,7 +720,7 @@ func _sync_items(dt: float) -> void:
 			_nodes[it.id] = n
 		var p := w(Vector2(it.x, it.y))
 		match it.kind:
-			&"coconut", &"tube", &"ink", &"surfboard", &"nut":
+			&"coconut", &"tube", &"ink", &"surfboard", &"nut", &"shell":
 				n.position = p + Vector3(0, 0.15 + sin(sim.t * 3.0 + it.id) * 0.1, 0)
 				n.rotation.y += dt * 1.2
 			&"jelly":
@@ -750,6 +773,13 @@ func _make_item(it: Dictionary) -> Node3D:
 	if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"jelly", &"junk"]:
 		n.scale = Vector3.ONE * 1.4
 	match it.kind:
+		&"shell":  # placeholder: a fan of ribs
+			n.rotation.y = float(it.id) * 0.7
+			for i in 5:
+				var a := deg_to_rad(-60.0 + i * 30.0)
+				part(capsule(0.17, 0.8), Color("ff8fa3") if i % 2 == 0 else Color("ffe3d3"), Vector3(sin(a) * 0.26, 0.1, -cos(a) * 0.26),
+					Vector3(90, -rad_to_deg(a), 0), Vector3.ONE, n)
+			part(sphere(0.17, 10), Color("fff1e0"), Vector3(0, 0.12, 0.16), Vector3.ZERO, Vector3.ONE, n)
 		&"nut":
 			part(sphere(0.3, 10), Color("8a5a2b"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
 			part(sphere(0.06), Color("2b1a0e"), Vector3(0, 0.27, 0.06), Vector3.ZERO, Vector3.ONE, n)
@@ -1299,7 +1329,7 @@ func on_event(e: Dictionary) -> void:
 			splash(Vector2(e.x, e.y), Color.WHITE, 1.4, 0.6)
 			shake = maxf(shake, 0.35)
 		&"pickup":
-			splash(Vector2(e.x, e.y), Color("ffe066"), 1.0, 0.5)
+			splash(Vector2(e.x, e.y), Color("ffb3c1") if e.item == &"shell" else Color("ffe066"), 0.6 if e.item == &"shell" else 1.0, 0.4 if e.item == &"shell" else 0.5)
 			if e.item == &"ink":
 				ink_cloud(Vector2(e.x, e.y))
 		&"sting", &"bonk":
