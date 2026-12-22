@@ -46,13 +46,15 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
   (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
   `swimmer_view.gd` (crawl, doggy paddle, surf, wave ride, stunned, island idle; `_face` = blinks, eyes, yelling),
-  `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_expression` = eyes follow you, scowl, blink, tongue).
+  `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_gape` = the bite, `_expression` = eyes, lids, tongue).
   All motion is code, there are no animation clips. Models: `art/source/scripts/build_swimmer.py` and `build_sharks.py`
   (one recipe, a `SPECS` entry per shark) on `lib_character.py`; rebuild with `blender -b --factory-startup -P <script>`,
   then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
   textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
-- **Art kit (2026-12-22, waiting for Mike's OK on the look):** `lib_sculpt.py` (`Clay`: blended soft forms, plus exact surfaces `sheet`, `turned`, `pipe`,
+- **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, small eyes on the sides, no features bent to face the camera, no underbite:
+  outline, fins and back pattern tell them apart. A full rebuild takes about 4 minutes. Poses: `ONLY=tiger VIEW=game|low|side|three OPEN=1 LICK=1` with characters.tscn.
+- **Art kit (2026-12-22):** `lib_sculpt.py` (`Clay`: blended soft forms, plus exact surfaces `sheet`, `turned`, `pipe`,
   `band`, `dot`: use those for anything thin or small) and `lib_props.py` (palms, rocks, eyes, gulls...). Replaces `lib_character.py` for everything but the island ground. `finish()` bakes real
   shadow and bounce colour in Cycles into the vertex colours; vertex alpha = how wet (`wetness()` in `light.gdshaderinc`). `LIGHT=A|B` before a build gives
   the two lighting-test losers. Thin or off-centre clay needs `box_=near(...)`. `build_lookdev.py` = the game's light and cameras inside Blender.

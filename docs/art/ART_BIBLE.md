@@ -22,7 +22,7 @@
 | ID | Reference | Borrow | Ignore |
 |---|---|---|---|
 | RF-1 | Sneaky Sasquatch (Mike's reference) | Simple chunky shapes, friendly humour, flat colour | Visible facets, muted forest palette |
-| RF-2 | Our own swimmer and sharks | The standard to match: shader, roundness, painted creases, ping-pong eyes | Nothing |
+| RF-2 | Our own swimmer and sharks, as rebuilt 2026-12-22 | The standard to match: shader, roundness, baked shadow and bounce, crisp colour borders | Nothing |
 | RF-3 | Real shallow lagoons from the air | Pale sand to azure steps, soft sun net, shadows on the sea floor | Realistic waves, reflections, murk |
 
 ## 3. Shape language (SH-)
@@ -67,18 +67,18 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 
 - LT-4 No blow-outs: key plus sky stays at or under 1.03 per channel, and no large surface has a channel above `#FB` in its palette colour.
 - LT-5 **Shadow tint:** painted shadows are blue or violet. Sand shadow `#C4AEB4`, on-water contact `#08296B`, feet on sand `#33296B`. No black, grey or brown shadow anywhere.
-- LT-6 **Contact (AO):** crease shadow is baked into vertices at build time. Characters: strength 0.55, reach 0.45 m. Props: 0.55, 0.45 m, cooler tint. Islands: 0.66, 1.1 m, so rocks, trunks and grass sit in the sand.
+- LT-6 **Contact (AO) and bounce:** crease shadow and the colour neighbouring surfaces throw into it are baked in Cycles into vertex colour at build time (`lib_sculpt.py`). Skin keeps warm shadows. Island ground: 0.66, 1.1 m, so rocks, trunks and grass sit in the sand.
 - LT-7 **Everything touches something.** Floating things: a tight soft dark blob at the waterline (42% strength) plus a shadow on the sea floor. Things on sand: a contact blob, plus a longer soft shadow away from the sun. Swimmers and sharks at the surface sit in their foam.
 - LT-8 **Air:** things pale toward `(0.60, 0.88, 0.98)` from 31 m to 47 m from the camera, 34% at most, on props, water and sea floor alike. Done in the shaders, not Godot fog. In play it only reaches the top third of the screen. Strike lanes, the HUD and its markers are never hazed.
 - LT-9 **Tonemap: Linear**, exposure 1.0. ACES and AgX were rendered on this frame (2026-12-21): ACES bleached the water and foam together, AgX greyed the colours. Both suit realistic light; ours is painted.
 - LT-10 **Glow: off.** It is a daytime world and glow costs full-screen passes. The one lamp we have, in the lighthouse, gets a soft painted halo instead.
-- LT-11 **Baked light:** the vertex shadow in LT-6 is our bake. No lightmaps: the course is generated as you swim.
+- LT-11 **Baked light:** the vertex shadow and bounce in LT-6 are our bake; sun, sky and rim are never baked. No lightmaps: the course is generated as you swim.
 - LT-12 Real-time shadows go off once every prop has its painted one.
 - LT-13 A theme may change light colours and shadow tint, but keeps all three lights, contact and air.
 
 ## 6. Materials (MT-)
 - MT-1 Models: `character.gdshader`, unshaded with the three lights of §5 built in. No StandardMaterial3D in finished art.
-- MT-2 Finish: rim as LT-3, `gloss` 0.22 for everything; sand, rock and leaves `gloss` 0.05 (sv).
+- MT-2 Finish: rim as LT-3, `gloss` 0.22; how much shows follows the wetness in each vertex's alpha (cloth and sand about 0.1, skin and rubber 0.5, eyes and glass 0.98).
 - MT-3 No textures on models: vertex colour only. The water may use one tiling noise texture, 256 px (sv), to replace costly shader maths.
 - MT-4 Water is two layers: an opaque painted sea floor 2.6 m down, and a see-through surface (alpha 0.20) carrying foam and glints. Sunk sharks must stay visible through it (the Great White's tell).
 - MT-5 Sun net: wide, soft, broken up, 15% strength at most, and only over pale patches.
@@ -113,10 +113,10 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 | ID | Asset class | Tris | Materials | Texture | Notes |
 |---|---|---|---|---|---|
 | BU-1 | Character | 10-19k | 1 shader | none | As built |
-| BU-2 | Pickup, shell, buoy | 300-1,500 | 1 | none | Repeated ones drawn as MultiMesh |
-| BU-3 | Jelly, junk, boat | 1-4k | 1 | none | |
-| BU-4 | Island | 12k at most | 1 | none | The style-frame island is 35k and must come down |
-| BU-5 | Sea floor piece | 1k at most | 1 | none | |
+| BU-2 | Pickup, shell, buoy | 300-1,500 | 1 | none | Repeated ones drawn as MultiMesh. Ink may use 2,400, the full coconut 1,600 |
+| BU-3 | Jelly, junk, boat | 1-4k | 1 | none | Boats 4,100 |
+| BU-4 | Island | 12,200 at most | 1 | none | |
+| BU-5 | Sea floor piece | 1k at most | 1 | none | The anchor may use 1,300 |
 | BU-6 | Whole screen | 150k at most | 120 draw calls at most | 1 x 256 px | Two full-screen water layers, no more |
 
 ## 12. Naming & export (NM-, EX-)

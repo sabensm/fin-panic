@@ -43,7 +43,7 @@ func _ready() -> void:
 		await _shoot(n, scene, Vector3(0, 1.0, 0.8))
 	for kind: StringName in [&"great_white", &"hammerhead", &"tiger", &"bull", &"megalodon"]:
 		var s := SharkView.new(kind)
-		await _shoot("shark_" + String(kind), s, Vector3(0.4, 0.62, 1.0))
+		await _shoot("shark_" + String(kind), s, Vector3(0.62, 0.34, 1.0))
 	get_tree().quit()
 
 

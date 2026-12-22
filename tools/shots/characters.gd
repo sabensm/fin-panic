@@ -33,7 +33,7 @@ func _ready() -> void:
 		add_child(list[i])
 	var people := list[0] is SwimmerView
 	var dir: Vector3 = {"top": Vector3(0, 1, 0.01), "front": Vector3(0, 0.45, -1), "side": Vector3(1, 0.3, 0), "back": Vector3(0, 0.3, 1),
-		"three": Vector3(-0.5, 0.75, -0.9), "row": Vector3(0, 0.95, -1), "island": Vector3(0.1, 0.6, 1)}.get(OS.get_environment("VIEW"), Vector3(0, 26, 14.5))
+		"three": Vector3(-0.5, 0.75, -0.9), "row": Vector3(0, 0.95, -1), "low": Vector3(-0.75, 0.12, -0.9), "game": Vector3(0, 26, 14.5), "island": Vector3(0.1, 0.6, 1)}.get(OS.get_environment("VIEW"), Vector3(0, 26, 14.5))
 	var cam := Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	add_child(cam)
@@ -56,7 +56,7 @@ func _ready() -> void:
 				_sim.t = t + n * 0.37
 				(list[n] as SwimmerView).sync(_sim, 0.0)
 			else:
-				(list[n] as SharkView).idle(t, 5.0, 0.15)
+				(list[n] as SharkView).idle(t, 5.0, float(OS.get_environment("OPEN")) if OS.get_environment("OPEN") != "" else 0.08, float(OS.get_environment("LICK")))
 		await get_tree().process_frame
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tools/out"))
 	var out := OS.get_environment("OUT") if OS.get_environment("OUT") != "" else "characters"

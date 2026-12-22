@@ -11,8 +11,8 @@ const MODELS := {
 	&"bull": preload("res://art/export/shark_bull.glb"),
 	&"megalodon": preload("res://art/export/shark_megalodon.glb"),
 }
-const WIDTH := {&"great_white": 0.84, &"hammerhead": 0.66, &"tiger": 0.82, &"bull": 1.08, &"megalodon": 1.02}
-const DROOP := {&"tiger": 42.0, &"megalodon": 40.0}  ## heavy eyelids: how far they hang when nothing is going on, in degrees
+const WIDTH := {&"great_white": 0.66, &"hammerhead": 0.52, &"tiger": 0.64, &"bull": 0.86, &"megalodon": 0.96}
+const DROOP := {&"tiger": 16.0, &"megalodon": 20.0}  ## heavy eyelids: how far they hang when nothing is going on, in degrees
 const LUNGING := [&"gw_lunge", &"tg_charge", &"bl_charge", &"hh_leg"]
 const FLOAT := 0.16  ## how high it rides: fins and gums clear of the water
 
@@ -39,7 +39,7 @@ func _init(kind: StringName) -> void:
 	if not stripes.is_empty():
 		_stripes = stripes[0]
 	var w: float = WIDTH[kind]
-	_foam = make_foam([[-2.2, 0.1], [-1.75, w * 0.85], [-0.6, w + 0.2], [0.4, w + 0.12], [1.4, w * 0.62 + 0.1], [2.3, 0.34], [3.2, 0.42], [4.2, 0.0]], 0.17, 0.72)
+	_foam = make_foam([[-2.25, 0.0], [-1.95, w * 0.42], [-1.35, w * 0.88], [-0.6, w + 0.13], [0.4, w + 0.10], [1.3, w * 0.6 + 0.08], [2.2, 0.26], [3.1, 0.34], [4.1, 0.0]], 0.15, 0.72)
 	_foam.position.y = 0.03
 	add_child(_foam)
 	_spray = make_spray(10)
@@ -83,9 +83,7 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 	var shake := sin(_beat) * -5.0
 	if s.state == &"hh_pause":
 		shake = sin(t * 25.0) * 15.0
-	turn(&"head", Vector3(_jaw * 30.0, shake, 0))
-	turn(&"jaw", Vector3(_jaw * -11.0, shake * 0.6, 0))
-	shift(&"jaw", Vector3(0, -0.04, -0.12) * _jaw)
+	_gape(_jaw, shake)
 	# The face.
 	var warn := float(s.get("warn", 0.0)) > 0.0
 	var gaze := (prey - Vector2(s.pos)).rotated(h.angle_to(Vector2(0, 1))).limit_length(1.0)
@@ -133,6 +131,15 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 		set_spray(_spray, t, 0.24, 1.3, 0.8)
 
 
+## The mouth, 0 shut .. 1 wide open. Shut, the chin hides under the snout. Open, the snout is thrown back and the jaw drops and
+## slides forward (as a real shark's does), so the high camera sees into the mouth.
+func _gape(open: float, shake: float) -> void:
+	turn(&"head", Vector3(open * 62.0, shake, 0))
+	turn(&"jaw", Vector3(open * -11.0, shake, 0))
+	stretch(&"jaw", Vector3(1.0 - 0.17 * open, 1, 1))  # its wide back corners stay behind the cheeks
+	shift(&"jaw", Vector3(0, -0.06, -0.76) * maxf(0.0, open - 0.15))
+
+
 ## gaze: where it looks (x right, y forward). scowl: -1 surprised .. 1 furious. lick: tongue out. k: how fast it gets there.
 func _expression(gaze: Vector2, scowl: float, lick: float, t: float, k: float) -> void:
 	_gaze = _gaze.lerp(gaze, k)
@@ -141,22 +148,21 @@ func _expression(gaze: Vector2, scowl: float, lick: float, t: float, k: float) -
 	var blink := 1.0 if fmod(t + type.length() * 0.7, 3.1) < 0.12 and _scowl > -0.5 else 0.0
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
-		turn("pupil" + side, Vector3(-_gaze.y * 26.0, 0, -_gaze.x * 30.0 + s * 4.0))
-		turn("lid" + side, Vector3(-125.0 if blink > 0.0 else -lerpf(float(DROOP.get(type, 0.0)) * (1.0 - maxf(0.0, -_scowl)), 46.0, maxf(0.0, _scowl)), 0, -s * 14.0 * maxf(0.0, _scowl)))
-		turn("brow" + side, Vector3(0, s * _scowl * 26.0, 0))
-		shift("brow" + side, Vector3(-s * 0.03, 0.05 * maxf(0.0, -_scowl), -0.07 * _scowl))
+		# The eyes are on the sides of the head: they roll forward and back after you, and the lid comes down from above.
+		turn("pupil" + side, Vector3(0, s * _gaze.y * 16.0 - _gaze.x * 14.0, 0))
+		var low := lerpf(float(DROOP.get(type, 0.0)) * (1.0 - maxf(0.0, -_scowl)), 34.0, maxf(0.0, _scowl))
+		turn("lid" + side, Vector3(-16.0 * maxf(0.0, _scowl), 0, -s * (104.0 if blink > 0.0 else low)))
 	stretch(&"tongue", Vector3(0.3 + _lick * 0.7, 0.3 + _lick * 0.7, 0.3 + _lick * (0.75 + 0.08 * sin(t * 11.0))))
 	turn(&"tongue", Vector3(0, sin(t * 5.5) * 7.0 * _lick, 0))
 
 
 ## The Megalodon only has to look alive: it swims in place at `speed` with its mouth `open`.
-func idle(t: float, speed: float, open: float) -> void:
+func idle(t: float, speed: float, open: float, lick := 0.0) -> void:
 	turn(&"spine1", Vector3(0, sin(t * speed) * 7.0, 0))
 	turn(&"spine2", Vector3(0, sin(t * speed - 0.8) * 12.0, 0))
 	turn(&"tail", Vector3(0, sin(t * speed - 1.7) * 26.0, 0))
-	turn(&"head", Vector3(open * 30.0, 0, 0))
-	turn(&"jaw", Vector3(open * -11.0, 0, 0))
-	_expression(Vector2(sin(t * 0.7) * 0.5, 0.6), 0.6, 0.0, t, 1.0)
+	_gape(open, 0.0)
+	_expression(Vector2(sin(t * 0.7) * 0.5, 0.6), 0.6, lick, t, 1.0)
 	_foam.visible = false
 	_spray.visible = false
 

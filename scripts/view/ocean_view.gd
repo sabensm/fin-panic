@@ -137,6 +137,8 @@ var _batches := {}  ## name -> MultiMesh
 var _best_line: Node3D
 var _wave: Node3D
 var _meg_shadow: SharkView
+var _beat := 0.0  ## how far the warning ring's pulse has got
+var _beat_t := 0.0
 var _meg_dark: StandardMaterial3D
 var _cap: Node3D
 var _cap_v := Vector3.ZERO
@@ -1091,7 +1093,10 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 	var alarm: MeshInstance3D = n.get_node("Alarm")
 	alarm.visible = k > 0.0
 	if k > 0.0:
-		var beat := 0.5 + 0.5 * sin(sim.t * lerpf(14.0, 30.0, k))
+		# Added up step by step: sin(t * a changing speed) races, and strobes late in a run.
+		_beat += clampf(sim.t - _beat_t, 0.0, 0.05) * lerpf(14.0, 30.0, k)
+		_beat_t = sim.t
+		var beat := 0.5 + 0.5 * sin(_beat)
 		var sc := lerpf(1.25, 0.85, k) + beat * 0.12
 		alarm.scale = Vector3(sc, 1.0, sc)
 		(alarm.material_override as StandardMaterial3D).albedo_color = Color("ff7514").lerp(Color("ff2a1f"), k) * Color(1, 1, 1, 0.80 + 0.16 * beat)
