@@ -19,6 +19,7 @@ PALETTE = {
     "wood": "#B97B48", "wood_dark": "#9A6238", "rock": "#A9B4C4",  # CV-11
     "floor_1": "#5DBFC6", "floor_2": "#7CCDC2", "floor_3": "#55AFC8", "floor_4": "#90D6E0",  # CV-12
     "ink": "#3B3F8F",  # CV-13
+    "coral": "#FF8F6B",  # as in the locked Lagoon frame: straw, umbrellas, lane floats
     "boat_orange": "#FF8F3A", "boat_teal": "#2BA6A4",  # CV-14
     "placeholder_light": "#BFBFBF", "placeholder_mid": "#808080", "placeholder_dark": "#404040",  # the template's test cube
 }

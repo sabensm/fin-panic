@@ -1,11 +1,11 @@
 """Islands (bible SH-, CV-9 to CV-11, LT-5 to LT-7, BU-4). Run:
-  blender -b --factory-startup -P art/source/scripts/build_islands.py [-- palm]
+  blender -b --factory-startup -P art/source/scripts/build_islands.py [-- palm beach]
 Writes art/export/island_<kind>.glb, built at radius RADIUS (the game scales it to the island's own). z = 0 is the
 waterline. One mesh, colours in the vertices: crease shadow and the palms' cast shadow are painted in. UV.x says how
 loose a point is (0 = still, 1 = it sways; island.gdshader moves it).
 
 The outline is a circle with a wobble. The water shader draws the foam along the same line, so WOBBLE and PHASES must
-match OceanView.SHORE_WOBBLE.
+match OceanView.SHORES.
 """
 import math
 import os
@@ -25,14 +25,17 @@ P = S.PALETTE
 RADIUS, WOBBLE, PHASES = 3.3, .055, (1.4824, .6479, 2.4872)
 SUN = Vector((-.396, -.472, .788)).normalized()  # LT-1 in Blender's axes
 STILL = "still"
+BEACH, BEACH_WOBBLE, BEACH_PHASES = (12.0, 7.0), .04, (0.0, 1.5708, 1.5708)  # half width and depth; no wobble where you start
 
 
 def outline(r, n, wob=0.0, ph=PHASES):
-    out = []
+    """r: radius, or (half width, half depth). The same sum as shore() in water.gdshader."""
+    out, (rx, ry) = [], r if isinstance(r, tuple) else (r, r)
     for i in range(n):
         a = 2 * math.pi * i / n
         k = 1 + wob * (math.sin(a * 2 + ph[0]) + .6 * math.sin(a * 3 + ph[1]) + .35 * math.sin(a * 5 + ph[2]))
-        out.append(Vector((math.cos(a) * r * k, math.sin(a) * r * k)))
+        k *= math.hypot(rx * math.cos(a), ry * math.sin(a))
+        out.append(Vector((math.cos(a) * k, math.sin(a) * k)))
     return out
 
 
@@ -109,8 +112,7 @@ def build_palm():
     palm(k, (.80, .95, .55), .82, .7, .6, 6)
     for x, y, s, seed in ((2.10, 1.35, .52, 3), (2.62, .62, .33, 8), (-2.35, -.95, .40, 5)):
         z = high(x, y)
-        k.plate([(x + p.x, y + p.y) for p in outline(s, 8, .10, (seed, seed * 2, seed * 3))],
-                [(z - .25, 1.0, None), (z + s * .30, 1.04, None), (z + s * .72, .74, None), (z + s * .86, .34, None)], P["rock"], STILL, levels=1)
+        rock(k, x, y, z, s, seed)
     for x, y in ((-1.45, 1.55), (-.35, 1.95), (.95, 1.80)):
         for j in range(3):
             a = j * 2.1 + x
@@ -119,12 +121,16 @@ def build_palm():
         k.ball((x, y, high(x, y) + .22), (.11, .11, .06), "#FFFFFF", STILL, seg=6, rings=4)
         k.ball((x, y, high(x, y) + .27), .055, P["shell"], STILL, seg=6, rings=4)
     crab(k, (1.75, -1.35, high(1.75, -1.35)), .35)
+    return joined("island_palm", ground, k)
+
+
+def joined(name, ground, k):
     # Join land and what stands on it, then paint the soft cast shadow into the land's vertices (LT-5).
     whole = L.Sculpt(4)
     whole.v, whole.w = ground.v + k.v, ground.w + k.w
     whole.f = ground.f + [[i + len(ground.v) for i in f] for f in k.f]
     whole.c = ground.c + k.c
-    ob = whole.finish("island_palm", ao=.66, reach=1.1, cool=3.0)
+    ob = whole.finish(name, ao=.66, reach=1.1, cool=3.0)
     cast = BVHTree.FromPolygons([tuple(p) for p in k.v], k.f)
     rng = random.Random(1)
     rays = [(SUN + Vector([rng.uniform(-.10, .10) for _ in range(3)])).normalized() for _ in range(24)]
@@ -144,7 +150,86 @@ def build_palm():
     return ob
 
 
-BUILD = {"palm": build_palm}
+def rock(k, x, y, z, s, seed):
+    k.plate([(x + p.x, y + p.y) for p in outline(s, 8, .10, (seed, seed * 2, seed * 3))],
+            [(z - .25, 1.0, None), (z + s * .30, 1.04, None), (z + s * .72, .74, None), (z + s * .86, .34, None)], P["rock"], STILL, levels=1)
+
+
+def umbrella(k, x, y, z, col, lean):
+    """A fat striped parasol. The canopy stirs a little in the wind."""
+    n, top = 12, Vector((x + lean[0], y + lean[1], z + 2.1))
+    k.tube([((x, y, z - .2), .07), (top + Vector((0, 0, .35)), .07)], P["cream"], STILL, sides=6, levels=0)
+    tilt = Vector((lean[0], lean[1], 2.1)).to_track_quat("Z", "Y").to_matrix()
+    prof = [(1.42, -.16), (1.46, -.02), (1.12, .24), (.62, .44), (.14, .53)]
+    vs = [top + tilt @ Vector((math.cos(2 * math.pi * j / n) * q * (.95 if j % 2 else 1), math.sin(2 * math.pi * j / n) * q * (.95 if j % 2 else 1), h)) for q, h in prof for j in range(n)]
+    fs = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(4) for j in range(n)] + [[4 * n + j for j in range(n)]]
+    k.cage(vs, fs, [col if (j // 2) % 2 else P["cream"] for _ in range(4) for j in range(n)] + [col], lambda _p: {"loose": .12, STILL: .88}, levels=1)
+    k.ball(top + tilt @ Vector((0, 0, .56)), .11, col, STILL, seg=8, rings=5)
+
+
+def towel(k, x, y, z, yaw, a, b):
+    t, rows, cols = Matrix.Rotation(yaw, 3, "Z"), 7, []
+    vs, fs = [], []
+    for i in range(rows + 1):
+        for s, h in ((-1, 0), (-1, .07), (1, .07), (1, 0)):
+            vs.append(Vector((x, y, z)) + t @ Vector((s * .62, (i / rows - .5) * 2.4, h)))
+    for i in range(rows):
+        for q in range(3):
+            fs.append([i * 4 + q, i * 4 + q + 1, i * 4 + q + 5, i * 4 + q + 4])
+            cols.append(a if i % 2 else b)
+    fs += [[0, 1, 2, 3], [rows * 4 + q for q in range(4)]]
+    k.cage(vs, fs, cols + [b, b], STILL, levels=1)
+
+
+def castle(k, x, y, z):
+    """A proud sandcastle, slightly out of true."""
+    wet = P["sand_wet"]
+    for dx, dy, w, h in ((0, 0, .50, 1.05), (-.62, .10, .34, .62), (.60, -.02, .36, .72), (.02, -.52, .30, .42)):
+        k.plate([(x + dx + p.x, y + dy + p.y) for p in outline(w, 8)], [(z - .1, 1.12, None), (z + h * .8, .86, None), (z + h, .92, None)], wet, STILL, levels=1)
+        for i in range(4):
+            a = math.pi * (i + .5) / 2
+            k.ball((x + dx + math.cos(a) * w * .62, y + dy + math.sin(a) * w * .62, z + h + .03), w * .26, wet, STILL, seg=7, rings=5)
+    k.tube([((x, y, z + 1.0), .05), ((x, y, z + 1.85), .05)], P["cream"], STILL, sides=5, levels=0)
+    k.plate([(x + .02, y + .03), (x + .02, y - .10), (x + .34, y - .09), (x + .62, y - .03), (x + .34, y + .03)], [(z + 1.45, 1, None), (z + 1.80, 1, None)], P["boat_orange"], STILL, levels=1)
+
+
+def bucket(k, x, y, z):
+    c = P["boat_teal"]
+    k.plate([(x + p.x, y + p.y) for p in outline(.36, 10)], [(z - .02, .72, c), (z + .42, .98, P["cream"]), (z + .52, 1.06, c), (z + .53, .84, P["sand_wet"]), (z + .46, .5, None)], P["sand_wet"], STILL, levels=1)
+
+
+def beach_ball(k, x, y, z, s):
+    seg, rings = 12, 8
+    pie = [P["coral"], P["cream"], P["boat_teal"], P["cream"], P["shell"], P["cream"]]
+    k.ball((x, y, z + s * .92), s, [pie[(f % seg) // 2] for f in range(seg * rings)], STILL, seg=seg, rings=rings, rot=Matrix.Rotation(.7, 3, "X") @ Matrix.Rotation(.4, 3, "Z"))
+
+
+def build_beach():
+    """Where every run starts. You stand at (0, 6.7) looking out to sea; the camera is behind you, so nothing tall goes in
+    the middle (CM-4). Two crabs have the place to themselves."""
+    k, ground = L.Sculpt(5), L.Sculpt(5)
+    lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.36, .925, P["sand"]), (.54, .82, P["sand"]),
+           (.66, .62, P["sand_top"]), (.72, .30, P["sand_top"])]
+    land = ground.plate([tuple(p) for p in outline(BEACH, 24, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
+    high = lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
+    on = lambda x, y: (x, y, high(x, y))
+    umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
+    towel(k, *on(-2.35, 2.7), .30, P["boat_teal"], P["cream"])
+    castle(k, *on(3.2, 4.1))
+    bucket(k, *on(4.45, 3.3))
+    beach_ball(k, *on(2.0, 2.2), .50)
+    umbrella(k, *on(5.6, .6), P["boat_teal"], (.25, -.1))
+    towel(k, *on(4.2, -.3), -.35, P["coral"], P["cream"])
+    palm(k, (-7.4, 3.0, .5), 1.2, -1.0, .3, 7)
+    palm(k, (7.9, 3.3, .5), 1.1, .9, .2, 7)
+    for x, y, s, seed in ((-6.2, 4.3, .55, 3), (-5.5, 4.75, .34, 8), (6.7, 4.6, .48, 5)):
+        rock(k, *on(x, y), s, seed)
+    crab(k, on(-1.9, 5.0), .5)
+    crab(k, on(1.75, 4.55), -.4)
+    return joined("island_beach", ground, k)
+
+
+BUILD = {"palm": build_palm, "beach": build_beach}
 for kind in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
     S.reset_scene()
     ob = BUILD[kind]()

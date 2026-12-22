@@ -1,7 +1,7 @@
 class_name OceanView
 extends Node3D
-## Draws a RunSim: the ocean, islands, swimmer, sharks, pickups and hazards. Finished to the art bible: the water, the palm
-## island, shells and coconuts (models from art/export). The rest is still placeholder, primitive meshes made here. Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
+## Draws a RunSim: the ocean, islands, swimmer, sharks, pickups and hazards. Finished to the art bible: the water, the beach,
+## the palm island, shells, coconuts, jellies, ropes and buoys (models from art/export). The rest is still placeholder, primitive meshes made here. Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
 
 const SAND := Color("d9a352")
 
@@ -10,17 +10,29 @@ const SEA_FLOOR := preload("res://assets/materials/sea_floor.tres")
 const ISLAND := preload("res://assets/materials/island.tres")
 const MODELS := {
 	&"island_palm": preload("res://art/export/island_palm.glb"),
+	&"island_beach": preload("res://art/export/island_beach.glb"),
 	&"shell": preload("res://art/export/pickup_shell.glb"),
 	&"nut": preload("res://art/export/pickup_nut.glb"),
 	&"coconut": preload("res://art/export/pickup_coconut.glb"),
+	&"jelly": preload("res://art/export/hazard_jelly.glb"),
+	&"float": preload("res://art/export/rope_float.glb"),
+	&"cord": preload("res://art/export/rope_cord.glb"),
+	&"gap": preload("res://art/export/rope_gap.glb"),
+	&"lane_coral": preload("res://art/export/lane_coral.glb"),
+	&"lane_cream": preload("res://art/export/lane_cream.glb"),
 }
+## Models that repeat: every copy of one is a single draw (bible BU-2), placed afresh each frame. name -> most at once.
+const BATCHES := {&"shell": 64, &"nut": 64, &"coconut": 16, &"jelly": 64, &"float": 160, &"cord": 48, &"gap": 32, &"lane_coral": 32, &"lane_cream": 32}
 const ISLAND_BUILT_AT := 3.3  ## m, the radius the island models are made at (RADIUS in build_islands.py)
-const SHORE_WOBBLE := Vector4(1.4824, 0.6479, 2.4872, 0.055)  ## their outline: PHASES and WOBBLE in build_islands.py
+## Their outlines, the wobble's three phases and strength: as in build_islands.py.
+const SHORES := {&"palm": Vector4(1.4824, 0.6479, 2.4872, 0.055), &"beach": Vector4(0.0, 1.5708, 1.5708, 0.04)}
+const BEACH_HALF := Vector2(12.0, 7.0)  ## m, BEACH in build_islands.py
+const BEACH_BACK := 2.0  ## m the beach's middle lies behind its sim position
 const MAX_SHORES := 6  ## as in water.gdshader
 const FLOOR_Y := -2.6
 ## Half size (m) of the soft shadow under each floating thing (bible LT-7).
-const SHADES := {&"shell": 0.75, &"nut": 0.45, &"coconut": 0.95}
-const MAX_SHADES := 64
+const SHADES := {&"shell": 0.75, &"nut": 0.45, &"coconut": 0.95, &"jelly": 0.95}
+const MAX_SHADES := 128
 
 ## The strike lane a shark is about to use: solid red chevrons racing along it between two pale rails (bible CV-5), so it
 ## reads on pale water too. Starts orange, turns red as the strike comes.
@@ -135,7 +147,7 @@ var _sharks := {}  ## id -> Node3D
 var _lanes := {}  ## shark id -> strike-lane MeshInstance3D
 var _lane_shader: Shader
 var _swimmer: SwimmerView
-var _buoys: MultiMeshInstance3D
+var _batches := {}  ## name -> MultiMesh
 var _best_line: Node3D
 var _wave: Node3D
 var _meg_shadow: SharkView
@@ -160,7 +172,7 @@ func _ready() -> void:
 	add_child(cam)
 	_build_water()
 	_build_shades()
-	_build_buoys()
+	_build_batches()
 	_best_line = _make_best_line()
 	add_child(_best_line)
 	# Cut the foam and the wave and compile the sharks' shaders now, not in the middle of a chase (the Megalodon's
@@ -260,8 +272,9 @@ func _process(dt: float) -> void:
 	if sim == null:
 		return
 	_sync_islands()
+	_begin_batches()
 	_sync_items(dt)
-	_sync_shades()
+	_sync_lanes()
 	_sync_sharks(dt)
 	_sync_swimmer(dt)
 	_sync_meg(dt)
@@ -270,7 +283,6 @@ func _process(dt: float) -> void:
 	var c := Vector3(cam_x, 0.0, -cam_y - 15.0)
 	_water.position = Vector3(c.x, 0.0, c.z)
 	_floor.position = Vector3(c.x, FLOOR_Y, c.z)
-	_buoys.position = Vector3(0.0, 0.0, -floorf(cam_y / 3.0) * 3.0)
 
 
 func _update_camera(dt: float, snap := false) -> void:
@@ -452,20 +464,83 @@ func _build_shades() -> void:
 	_shade_floor = both[1]
 
 
-func _sync_shades() -> void:
-	var i := 0
-	for it in sim.items:
-		if i >= MAX_SHADES:
-			break
-		if not SHADES.has(it.kind) or absf(float(it.y) - cam_y) > 50.0:
-			continue
-		var r := float(SHADES[it.kind])
-		var p := w(Vector2(it.x, it.y))
-		_shade_top.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r * 1.25, 1.0, r * 1.25)), p + Vector3(0.05, 0.015, -0.05)))
-		_shade_floor.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), p + Vector3(1.1, FLOOR_Y + 0.05, -1.1)))
-		i += 1
-	_shade_top.visible_instance_count = i
-	_shade_floor.visible_instance_count = i
+## A soft shadow under something floating: its half size on the water, and (unless it's a rope) one on the sea floor.
+func _shade(at: Vector3, half: Vector2, deep := true) -> void:
+	var i := _shade_top.visible_instance_count
+	if i < MAX_SHADES:
+		_shade_top.visible_instance_count = i + 1
+		_shade_top.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(half.x, 1.0, half.y)), Vector3(at.x + 0.05, 0.015, at.z - 0.05)))
+	i = _shade_floor.visible_instance_count
+	if deep and i < MAX_SHADES:
+		_shade_floor.visible_instance_count = i + 1
+		_shade_floor.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(half.x * 0.8, 1.0, half.y * 0.8)), Vector3(at.x + 1.1, FLOOR_Y + 0.05, at.z - 1.1)))
+
+
+func _build_batches() -> void:
+	for key: StringName in BATCHES:
+		var one := model(key)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = one.mesh
+		mm.instance_count = BATCHES[key]
+		mm.visible_instance_count = 0
+		mm.custom_aabb = AABB(Vector3(-60, -5, -100000), Vector3(120, 10, 200000))
+		one.free()
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Character.PAINT
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_batches[key] = mm
+
+
+func _begin_batches() -> void:
+	for mm: MultiMesh in _batches.values():
+		mm.visible_instance_count = 0
+	_shade_top.visible_instance_count = 0
+	_shade_floor.visible_instance_count = 0
+
+
+func _put(key: StringName, at: Vector3, basis_ := Basis.IDENTITY) -> void:
+	var mm: MultiMesh = _batches[key]
+	var i := mm.visible_instance_count
+	if i < mm.instance_count:
+		mm.visible_instance_count = i + 1
+		mm.set_instance_transform(i, Transform3D(basis_, at))
+
+
+## True for things near enough to be on screen (y = metres swum).
+func _near(y: float) -> bool:
+	return y > cam_y - 24.0 and y < cam_y + 52.0
+
+
+## Things that are drawn in batches. False = this one has a node of its own.
+func _draw_item(it: Dictionary) -> bool:
+	match it.kind:
+		&"shell", &"nut", &"coconut":
+			if _near(it.y):
+				var p := w(Vector2(it.x, it.y), 0.15 + sin(sim.t * 3.0 + it.id) * 0.1)
+				_put(it.kind, p, Basis(Vector3.UP, float(it.id) * 0.7 + sim.t * 1.2))
+				_shade(p, Vector2.ONE * float(SHADES[it.kind]) * 1.25)
+		&"jelly":
+			if _near(it.y):
+				var pulse := 1.0 + sin(sim.t * 4.0 + it.id) * 0.08
+				var p := w(Vector2(it.x, it.y), sin(sim.t * 2.0 + it.id) * 0.05)
+				_put(&"jelly", p, Basis(Vector3.UP, sin(it.id * 2.4) * 0.9) * Basis.from_scale(Vector3(pulse, 1.0 / pulse, pulse)))
+				_shade(p, Vector2.ONE * float(SHADES[&"jelly"]) * 1.25)
+		&"rope":
+			if _near(it.y):
+				_rope_row(it)
+		&"wall":
+			var a := Vector2(it.x, it.y)
+			var b := a + Vector2(0, it.len)
+			if _near(a.y) or _near(b.y) or (a.y < cam_y and b.y > cam_y):
+				_rope_span(a, b)
+				_gap_buoy(a)
+				_gap_buoy(b)
+		_:
+			return false
+	return true
 
 
 ## Foam around an island's waterline: a ragged white band that breathes in and out.
@@ -487,30 +562,14 @@ func foam_ring(r: float) -> MeshInstance3D:
 	return mi
 
 
-func _build_buoys() -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = sphere(0.32, 10)
-	var n := 2 * 40
-	mm.instance_count = n
-	for i in 40:
-		for side in 2:
-			var idx := i * 2 + side
-			var x := Tune.LANE_HALF + 0.9 if side == 0 else -Tune.LANE_HALF - 0.9
-			mm.set_instance_transform(idx, Transform3D(Basis(), Vector3(x, 0.08, 30.0 - i * 3.0)))
-			mm.set_instance_color(idx, Color("ff4d4d") if i % 2 == 0 else Color.WHITE)
-	_buoys = MultiMeshInstance3D.new()
-	_buoys.multimesh = mm
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.6
-	_buoys.material_override = m
-	add_child(_buoys)
-	# The rope between them.
+## The floats down both sides of the course.
+func _sync_lanes() -> void:
+	var first := floori((cam_y - 24.0) / 3.0)
+	for i in range(first, first + 26):
+		for side in [-1.0, 1.0]:
+			_put(&"lane_coral" if posmod(i, 2) == 0 else &"lane_cream", w(Vector2(side * (Tune.LANE_HALF + 0.9), i * 3.0), 0.02 + sin(sim.t * 1.8 + i * 0.9) * 0.05))
 	for side in [-1.0, 1.0]:
-		var rope := part(box(Vector3(0.06, 0.06, 130.0)), Color("fff2c4"), Vector3(side * (Tune.LANE_HALF + 0.9), 0.05, -50.0))
-		_buoys.add_child(rope)
+		_put(&"cord", w(Vector2(side * (Tune.LANE_HALF + 0.9), cam_y + 15.0)), Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(80.0, 0.7, 0.6)))
 
 
 func _make_best_line() -> Node3D:
@@ -565,11 +624,11 @@ func _sync_shores() -> void:
 		if isl.kind == &"raft" or float(isl.y) < cam_y - 40.0 or at.size() >= MAX_SHORES:
 			continue
 		var r := float(isl.r)
-		if isl.kind == &"beach":  # a long placeholder mound, its middle a little behind
-			at.append(Vector4(isl.x, 2.0 - float(isl.y), 12.0, 7.0))
+		if isl.kind == &"beach":
+			at.append(Vector4(isl.x, BEACH_BACK - float(isl.y), BEACH_HALF.x, BEACH_HALF.y))
 		else:
 			at.append(Vector4(isl.x, -float(isl.y), r, r))
-		wobble.append(SHORE_WOBBLE if isl.kind == &"palm" else Vector4.ZERO)
+		wobble.append(SHORES.get(isl.kind, Vector4.ZERO))
 	WATER.set_shader_parameter("shore_count", at.size())
 	at.resize(MAX_SHORES)
 	wobble.resize(MAX_SHORES)
@@ -589,17 +648,12 @@ func _make_island(isl: Dictionary) -> Node3D:
 		land.scale = Vector3.ONE * (r / ISLAND_BUILT_AT)
 		n.add_child(land)
 		return n
+	if isl.kind == &"beach":
+		var land := model(&"island_beach", ISLAND)
+		land.position.z = BEACH_BACK
+		n.add_child(land)
+		return n
 	match isl.kind:
-		&"beach":
-			_dome(n, Vector3(0, -0.1, 2.0), Vector3(12.0, 0.8, 7.0), SAND)
-			_dome(n, Vector3(0, 0.1, 4.5), Vector3(10.0, 0.6, 5.0), SAND.lightened(0.06))
-			_umbrella(n, Vector3(-3.4, 0.55, 2.4), Color("ff5a5f"), rng)
-			_umbrella(n, Vector3(3.8, 0.55, 3.6), Color("3a86ff"), rng)
-			_towel(n, Vector3(-2.2, 0.62, 3.4), Color("ffd166"), 15.0)
-			_towel(n, Vector3(2.6, 0.6, 4.6), Color("06d6a0"), -20.0)
-			_palm(n, Vector3(-7.5, 0.4, 5.5), rng, 1.2)
-			_palm(n, Vector3(7.8, 0.4, 6.0), rng, 1.1)
-			_rock(n, Vector3(5.6, 0.2, 1.4), 0.7, rng)
 		&"raft":
 			n.add_child(foam_ring(1.8))
 			var deck := Node3D.new()
@@ -653,44 +707,6 @@ func _rock(n: Node3D, at: Vector3, s: float, rng: RandomNumberGenerator) -> void
 		Vector3(1.0, rng.randf_range(0.55, 0.8), rng.randf_range(0.8, 1.2)), n)
 
 
-## A cartoon palm: a curving, ringed trunk and drooping fronds in two greens, coconuts under the crown.
-func _palm(n: Node3D, at: Vector3, rng: RandomNumberGenerator, size := 1.0) -> void:
-	var root := Node3D.new()
-	root.position = at
-	root.rotation_degrees.y = rng.randf() * 360.0
-	root.scale = Vector3.ONE * size
-	n.add_child(root)
-	var seg := root
-	var bend := rng.randf_range(5.0, 9.0)
-	for i in 7:
-		var s := Node3D.new()
-		s.position = Vector3(0, 0.0 if i == 0 else 0.42, 0)
-		s.rotation_degrees.x = bend
-		seg.add_child(s)
-		part(cyl(0.15 - i * 0.008, 0.19 - i * 0.008, 0.46, 10), Color("a06b3c") if i % 2 == 0 else Color("8b5a2b"), Vector3(0, 0.21, 0), Vector3.ZERO, Vector3.ONE, s)
-		seg = s
-	var crown := Node3D.new()
-	crown.position = Vector3(0, 0.46, 0)
-	crown.rotation_degrees.x = -bend * 6.0  # undo the lean so the fronds sit level
-	seg.add_child(crown)
-	for i in 8:
-		var frond := Node3D.new()
-		frond.rotation_degrees = Vector3(0, i * 45.0 + rng.randf_range(-12, 12), 0)
-		crown.add_child(frond)
-		var f := frond
-		var c := Color("2f9e44") if i % 2 == 0 else Color("51cf66")
-		for j in 3:
-			var leaf := Node3D.new()
-			leaf.position = Vector3(0, 0, 0.0 if j == 0 else 0.62)
-			leaf.rotation_degrees.x = (-14.0 if j == 0 else 22.0) + rng.randf_range(-4, 4)
-			f.add_child(leaf)
-			part(box(Vector3(0.5 - j * 0.12, 0.06, 0.7)), c.lightened(j * 0.08), Vector3(0, 0, 0.32), Vector3.ZERO, Vector3.ONE, leaf)
-			f = leaf
-	for i in 3:
-		var a := i * TAU / 3.0
-		part(sphere(0.14, 8), Color("5c3a1e"), Vector3(cos(a) * 0.17, -0.12, sin(a) * 0.17), Vector3.ZERO, Vector3.ONE, crown)
-
-
 func _umbrella(n: Node3D, at: Vector3, c: Color, rng: RandomNumberGenerator) -> void:
 	var u := Node3D.new()
 	u.position = at
@@ -712,6 +728,8 @@ func _towel(n: Node3D, at: Vector3, c: Color, yaw: float) -> void:
 func _sync_items(dt: float) -> void:
 	var live := {}
 	for it in sim.items:
+		if _draw_item(it):
+			continue
 		live[it.id] = true
 		var n: Node3D = _nodes.get(it.id)
 		if n == null:
@@ -720,13 +738,9 @@ func _sync_items(dt: float) -> void:
 			_nodes[it.id] = n
 		var p := w(Vector2(it.x, it.y))
 		match it.kind:
-			&"coconut", &"tube", &"ink", &"surfboard", &"nut", &"shell":
+			&"tube", &"ink", &"surfboard":
 				n.position = p + Vector3(0, 0.15 + sin(sim.t * 3.0 + it.id) * 0.1, 0)
 				n.rotation.y += dt * 1.2
-			&"jelly":
-				n.position = p + Vector3(0, sin(sim.t * 2.0 + it.id) * 0.05, 0)
-				var pulse := 1.0 + sin(sim.t * 4.0 + it.id) * 0.08
-				n.scale = Vector3(pulse, 1.0 / pulse, pulse)
 			&"junk":
 				var wob := float(it.get("wobble", 0.0))
 				n.position = p + Vector3(sin(sim.t * 30.0) * 0.08 * wob, 0.05 + sin(sim.t * 2.0 + it.id) * 0.06, 0)
@@ -770,12 +784,9 @@ func _sync_items(dt: float) -> void:
 func _make_item(it: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.position = w(Vector2(it.x, it.y))
-	if it.kind in [&"tube", &"ink", &"surfboard", &"jelly", &"junk"]:
+	if it.kind in [&"tube", &"ink", &"surfboard", &"junk"]:
 		n.scale = Vector3.ONE * 1.4
 	match it.kind:
-		&"shell", &"nut", &"coconut":
-			n.add_child(model(it.kind))
-			n.rotation.y = float(it.id) * 0.7
 		&"tube":
 			n.add_child(SwimmerView.loose("Tube", Cosmetics.outfit()[&"tube"]))
 			_ring(n, Color("ffe066"))
@@ -793,15 +804,6 @@ func _make_item(it: Dictionary) -> Node3D:
 			board.scale = Vector3.ONE * 0.85
 			n.add_child(board)
 			_ring(n, Color("ffe066"))
-		&"jelly":
-			n.scale = Vector3.ONE * 1.6
-			part(sphere(0.5, 14), Color("ff5fc8"), Vector3(0, 0.1, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0), n, true, 0.85)
-			part(sphere(0.25, 10), Color("ffd6f3"), Vector3(0, 0.25, 0), Vector3.ZERO, Vector3(1.0, 0.5, 1.0), n, true)
-			part(sphere(0.07), Color.BLACK, Vector3(-0.15, 0.33, -0.3), Vector3.ZERO, Vector3.ONE, n, true)
-			part(sphere(0.07), Color.BLACK, Vector3(0.15, 0.33, -0.3), Vector3.ZERO, Vector3.ONE, n, true)
-			for i in 5:
-				var a := i * TAU / 5.0
-				part(capsule(0.05, 0.9), Color("ff6fc8"), Vector3(cos(a) * 0.3, -0.2, sin(a) * 0.3 + 0.3), Vector3(70, 0, 0), Vector3.ONE, n)
 		&"seaweed":
 			var r := float(it.r)
 			part(cyl(r, r, 0.05, 20), Color("1b4332"), Vector3(0, -0.25, 0), Vector3.ZERO, Vector3.ONE, n, true, 0.55)
@@ -827,14 +829,6 @@ func _make_item(it: Dictionary) -> Node3D:
 					part(box(Vector3(0.18, 0.04, 1.2)), Color("e7fbff"), Vector3(s * 0.35, 0, 0), Vector3(0, s * dir * 40.0, 0), Vector3.ONE, a, true, 0.85)
 		&"boat":
 			_make_boat(it, n)
-		&"rope":
-			n.position = w(Vector2(0.0, it.y))
-			_rope_row(n, it)
-		&"wall":
-			n.position = w(Vector2(it.x, it.y))
-			_rope_span(n, Vector3.ZERO, Vector3(0, 0, -float(it.len)))
-			_gap_buoy(n, Vector3.ZERO)
-			_gap_buoy(n, Vector3(0, 0, -float(it.len)))
 		&"net":
 			var sz := Vector2(it.w, it.h)
 			var q := MeshInstance3D.new()
@@ -993,38 +987,40 @@ func _sync_boat(it: Dictionary, n: Node3D) -> void:
 		splash(Vector2(stern, y + randf_range(-0.6, 0.6)), Color.WHITE, 0.7, 0.45)
 
 
-func _rope_span(n: Node3D, a: Vector3, b: Vector3) -> void:
+func _rope_span(a: Vector2, b: Vector2) -> void:
 	var d := b - a
 	var len := d.length()
 	if len < 0.2:
 		return
-	var rope := part(cyl(0.08, 0.08, len, 6), Color("fff3b0"), (a + b) * 0.5 + Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, n)
-	rope.look_at_from_position(rope.position, rope.position + d.normalized(), Vector3.UP if absf(d.normalized().y) < 0.9 else Vector3.RIGHT)
-	rope.rotate_object_local(Vector3.RIGHT, PI * 0.5)
-	var steps := int(len / 1.4)
+	var mid := w((a + b) * 0.5)
+	_put(&"cord", mid, Basis(Vector3.UP, d.angle()) * Basis.from_scale(Vector3(len, 1.0, 1.0)))
+	_shade(mid, Vector2(absf(d.x) * 0.55 + 0.6, absf(d.y) * 0.55 + 0.6), false)
+	var steps := maxi(1, int(len / 1.35))
 	for i in steps + 1:
-		var q := a + d * (float(i) / maxf(steps, 1))
-		part(sphere(0.36, 10), Color("ffd23f") if i % 2 == 0 else Color("1d3557"), q + Vector3(0, 0.14, 0), Vector3.ZERO, Vector3(1.0, 0.85, 1.0), n)
+		var q := a + d * (float(i) / steps)
+		if _near(q.y):
+			_put(&"float", w(q, sin(sim.t * 2.0 + i * 0.8) * 0.04))
 
 
-## A big gap-end buoy with a pole and a flag, so the way through reads from far off.
-func _gap_buoy(n: Node3D, at: Vector3) -> void:
-	part(sphere(0.55, 12), Color("2fc97e"), at + Vector3(0, 0.18, 0), Vector3.ZERO, Vector3(1.0, 0.9, 1.0), n)
-	part(cyl(0.07, 0.07, 1.9, 6), Color("3d3d3d"), at + Vector3(0, 1.1, 0), Vector3.ZERO, Vector3.ONE, n)
-	part(box(Vector3(0.8, 0.5, 0.05)), Color("2fc97e"), at + Vector3(0.4, 1.8, 0), Vector3.ZERO, Vector3.ONE, n)
+## The way through: a big green buoy with a flag at each end of a gap (bible CV-7).
+func _gap_buoy(at: Vector2) -> void:
+	var p := w(at, sin(sim.t * 1.7 + at.x) * 0.06)
+	_put(&"gap", p, Basis(Vector3.FORWARD, sin(sim.t * 1.4 + at.x) * 0.06))
+	_shade(p, Vector2.ONE * 1.1)
 
 
-func _rope_row(n: Node3D, it: Dictionary) -> void:
+func _rope_row(it: Dictionary) -> void:
 	var gaps: Array = it.gaps.duplicate()
 	gaps.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var y := float(it.y)
 	var x := -Tune.LANE_HALF - 1.0
 	for g: Array in gaps:
 		var g0 := float(g[0]) - float(g[1])
-		_rope_span(n, Vector3(x, 0, 0), Vector3(g0, 0, 0))
-		_gap_buoy(n, Vector3(g0, 0, 0))
+		_rope_span(Vector2(x, y), Vector2(g0, y))
+		_gap_buoy(Vector2(g0, y))
 		x = float(g[0]) + float(g[1])
-		_gap_buoy(n, Vector3(x, 0, 0))
-	_rope_span(n, Vector3(x, 0, 0), Vector3(Tune.LANE_HALF + 1.0, 0, 0))
+		_gap_buoy(Vector2(x, y))
+	_rope_span(Vector2(x, y), Vector2(Tune.LANE_HALF + 1.0, y))
 
 
 func _ring(n: Node3D, c: Color) -> void:
@@ -1317,11 +1313,11 @@ func on_event(e: Dictionary) -> void:
 			splash(Vector2(e.x, e.y), Color.WHITE, 1.4, 0.6)
 			shake = maxf(shake, 0.35)
 		&"pickup":
-			splash(Vector2(e.x, e.y), Color("ffb3c1") if e.item == &"shell" else Color("ffe066"), 0.6 if e.item == &"shell" else 1.0, 0.4 if e.item == &"shell" else 0.5)
+			splash(Vector2(e.x, e.y), Color("ffdf7a") if e.item == &"shell" else Color("ffe066"), 0.6 if e.item == &"shell" else 1.0, 0.4 if e.item == &"shell" else 0.5)
 			if e.item == &"ink":
 				ink_cloud(Vector2(e.x, e.y))
 		&"sting", &"bonk":
-			splash(Vector2(e.x, e.y), Color("ff8fd8") if e.kind == &"sting" else Color("ffb703"), 0.8, 0.5)
+			splash(Vector2(e.x, e.y), Color("f0b8fa") if e.kind == &"sting" else Color("ffb703"), 0.8, 0.5)
 			shake = maxf(shake, 0.5)
 		&"tube_pop":
 			splash(Vector2(e.x, e.y), Color("ff6b35"), 1.5, 0.6)
