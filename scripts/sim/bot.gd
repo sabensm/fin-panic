@@ -4,6 +4,7 @@ extends RefCounted
 ## out of the way of each shark move just before it lands. Used by the headless balance test and the title screen's attract mode.
 
 var dodge := true
+var greedy := false  ## goes after shells (to measure what a run earns)
 var skill := 1.0  ## 0..1: how often it reacts to a tell in time
 var rng := RandomNumberGenerator.new()
 var _react := 0.0
@@ -37,6 +38,13 @@ func input(sim: RunSim, dt: float) -> Dictionary:
 			goal_x = float(it.x) + (2.2 if sim.pos.x >= float(it.x) else -2.2)
 		if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"nut"] and float(it.y) > sim.pos.y and float(it.y) - sim.pos.y < 10.0 and absf(float(it.x) - sim.pos.x) < 4.0:
 			goal_x = float(it.x)
+	if greedy:
+		var near := 14.0
+		for it in sim.items:
+			var ahead := float(it.y) - sim.pos.y
+			if it.kind == &"shell" and ahead > 0.5 and ahead < near and absf(float(it.x) - sim.pos.x) < ahead * 1.2 + 1.0:
+				near = ahead
+				goal_x = float(it.x)
 	goal_x = _water_goal(sim, goal_x)
 	out.steer_x = goal_x
 	if sim.net_t > 0.0:

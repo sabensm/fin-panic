@@ -1,0 +1,55 @@
+class_name Shop
+extends RefCounted
+## What the wardrobe costs, in shells. Shells are only earned by swimming; there is no real-money price anywhere.
+## A free item (Cosmetics.ITEMS "free") has no price; everything else must have one here.
+## A run earns roughly 15-40 shells plus goals, so the cheapest items take a run or two and the showpieces a week.
+
+const PRICES := {
+	&"hat_melon": 40, &"eyes_lime": 40, &"face_silver": 50, &"tube_donut": 60,
+	&"suit_sailor": 80, &"suit_dots": 80, &"arms_floaties": 90, &"hat_petal": 100, &"feet_flippers": 100,
+	&"face_captain": 110, &"face_ginger": 110, &"suit_palm": 120, &"suit_picnic": 120, &"hat_bucket": 120,
+	&"suit_lagoon": 140, &"eyes_snorkel": 140, &"board_shark": 150, &"eyes_star": 170, &"suit_frog": 180, &"suit_mint": 180,
+	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350,
+}
+
+
+## The Save autoload, found by path so tests run with --script can load this file too.
+static func _save() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("Save")
+
+
+static func wallet() -> int:
+	return int(_save().get_value("shells", 0))
+
+
+static func price(id: StringName) -> int:
+	return int(PRICES.get(id, 0))
+
+
+## Buys it and puts it on. False if they can't afford it, or already have it.
+static func buy(id: StringName) -> bool:
+	if Cosmetics.owned(id) or not PRICES.has(id) or wallet() < price(id):
+		return false
+	_save().add("shells", -price(id))
+	Cosmetics.unlock(id)
+	Cosmetics.equip(id)
+	_save().flush()
+	return true
+
+
+## Remember what they had their eye on (this device).
+static func wish(id: StringName) -> void:
+	_save().set_local("wish", String(id))
+
+
+## What they're saving for: the last thing they tried on and couldn't afford, else the cheapest they don't have.
+## &"" once they own everything.
+static func saving_for() -> StringName:
+	var w := StringName(str(_save().local("wish", "")))
+	if PRICES.has(w) and not Cosmetics.owned(w):
+		return w
+	var best: StringName = &""
+	for id: StringName in PRICES:
+		if not Cosmetics.owned(id) and (best == &"" or price(id) < price(best)):
+			best = id
+	return best

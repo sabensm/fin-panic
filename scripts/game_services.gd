@@ -21,6 +21,8 @@ static func save_defaults() -> Dictionary:
 		"sharks_met": [],
 		"wardrobe": [],  # cosmetic item ids owned beyond the free ones (scripts/cosmetics.gd)
 		"outfit": {},  # slot -> item id worn; "" = nothing
+		"shells": 0,  # to spend (scripts/shop.gd)
+		"goals": {},  # the three on the go and how far each kind has got (scripts/goals.gd)
 	}
 
 
@@ -37,6 +39,8 @@ const SAVE_SYNC := {
 	"sharks_met": "union",
 	"wardrobe": "union",
 	"outfit": "newest",
+	"shells": "sum",
+	"goals": "newest",
 }
 
 

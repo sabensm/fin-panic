@@ -9,8 +9,10 @@ signal resume_pressed
 signal quit_pressed
 signal pause_pressed
 signal feel_changed
+signal shop_pressed
 
 const INK := Color("13324a")
+const BEST_NEAR := 60.0  ## m before their record when the HUD starts counting down to it
 const SHARK_COLORS := {
 	&"great_white": Color("6f8ca6"), &"hammerhead": Color("3a9ba6"), &"tiger": Color("ee8b2c"), &"bull": Color("a0525d"),
 }
@@ -49,6 +51,21 @@ var _over_best: Label
 var _over_stats: Label
 var _sound_btn: Button
 var _title_best: Label
+var _shells: PanelContainer  ## top right: this run's shells, or on the title what there is to spend
+var _shells_n := -1
+var _shells_pop := 0.0
+var _shop_btn: Button
+var _goals_box: PanelContainer  ## shown while resting
+var _goals_list: GoalList
+var _toast: PanelContainer
+var _toast_words: Label
+var _toast_pay: Label
+var _toasts: Array[Dictionary] = []
+var _toast_t := 0.0
+var _over_shells: Label
+var _over_goals: GoalList
+var _over_want: Label
+var _over_bar: ProgressBar
 var _top := 0.0  ## safe-area top inset
 
 
@@ -76,6 +93,7 @@ func _ready() -> void:
 	_pause_btn.custom_minimum_size = Vector2(88, 88)
 	_pause_btn.pressed.connect(func() -> void: pause_pressed.emit())
 	add_child(_pause_btn)
+	_build_goals()
 	_build_title()
 	_build_over()
 	_build_pause()
@@ -124,8 +142,100 @@ func _layout() -> void:
 	_next.position = Vector2(40, s.y * 0.66)
 	_next.size = Vector2(s.x - 80, 50)
 	_pause_btn.position = Vector2(22, _top + 10.0)
+	_place_corner()
+	_place_goals()
 	for c in [_title, _over, _pause]:
 		c.size = s
+
+
+func _place_corner() -> void:
+	if _toast == null:  # still being built
+		return
+	_shop_btn.position = Vector2(size.x - _shop_btn.size.x - 22.0, _top + 10.0)
+	_shells.position = Vector2(size.x - _shells.size.x - 22.0, _top + (112.0 if _shop_btn.visible else 18.0))
+	_shells.pivot_offset = _shells.size * 0.5
+	_toast.position = Vector2((size.x - _toast.size.x) * 0.5, _top + 176.0)
+
+
+func _place_goals() -> void:
+	var wide := minf(size.x - 60.0, 640.0)
+	_goals_box.custom_minimum_size.x = wide
+	_goals_box.position = Vector2((size.x - wide) * 0.5, size.y - _goals_box.size.y - 44.0)
+	_hint.position.y = minf(size.y * 0.78, _goals_box.position.y - 116.0)
+	_next.position.y = minf(size.y * 0.66, _hint.position.y - 200.0)
+
+
+# --- Shells and goals ------------------------------------------------------------------------------------------
+
+func _build_goals() -> void:
+	_shells = Wardrobe.make_pill()
+	_shells.resized.connect(_place_corner)
+	add_child(_shells)
+	_shop_btn = Slip3Ui.button("WARDROBE", Color("7b4fd6"), 28, 210)
+	_shop_btn.pressed.connect(func() -> void: shop_pressed.emit())
+	add_child(_shop_btn)
+	_goals_box = PanelContainer.new()
+	var st := Slip3Ui.box(Color(0.05, 0.2, 0.3, 0.78), 34, false)
+	st.set_content_margin_all(22)
+	_goals_box.add_theme_stylebox_override("panel", st)
+	_goals_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goals_list = GoalList.new(true)
+	_goals_box.add_child(_goals_list)
+	_goals_box.resized.connect(_place_goals)
+	add_child(_goals_box)
+	_toast = PanelContainer.new()
+	_toast.add_theme_stylebox_override("panel", Slip3Ui.box(Color("2fc97e"), 30, true))
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.resized.connect(_place_corner)
+	var h := Slip3Ui.hbox(10)
+	_toast.add_child(h)
+	_toast_words = Slip3Ui.label("", 28, Color.WHITE)
+	_toast_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	h.add_child(_toast_words)
+	_toast_pay = Slip3Ui.label("", 30, Color("fff3b0"))
+	h.add_child(_toast_pay)
+	h.add_child(ShellIcon.new(32.0))
+	_toast.modulate.a = 0.0
+	add_child(_toast)
+
+
+func show_goals(goals: Array[Dictionary]) -> void:
+	_goals_list.show_goals(goals)
+	_goals_box.reset_size()
+
+
+## A goal was just finished: a green banner under the stamina bar, one at a time.
+func goal_done(g: Dictionary) -> void:
+	_toasts.append(g)
+
+
+func _step_goals(dt: float) -> void:
+	_goals_box.visible = sim.mode == RunSim.Mode.REST and not _over.visible and not _pause.visible
+	_shop_btn.visible = show_title and not _pause.visible
+	for box: Control in [_goals_box, _over.get_child(1)]:  # wrapped text starts out tall: settle to what it needs
+		if box.is_visible_in_tree() and box.size.y > box.get_combined_minimum_size().y + 1.0:
+			box.reset_size()
+	_shells.visible = not _over.visible
+	var n := Shop.wallet() if show_title else sim.shells
+	if n != _shells_n:
+		if n > _shells_n and _shells_n >= 0 and not show_title:
+			_shells_pop = 1.0
+		_shells_n = n
+		(_shells.get_meta("label") as Label).text = Slip3Ui.fmt_int(n)
+		_shells.reset_size()
+	_place_corner()
+	_shells_pop = maxf(0.0, _shells_pop - dt * 5.0)
+	_shells.scale = Vector2.ONE * (1.0 + 0.18 * _shells_pop)
+	_toast_t = maxf(0.0, _toast_t - dt)
+	if _toast_t <= 0.0 and not _toasts.is_empty() and not _over.visible:
+		var g: Dictionary = _toasts.pop_front()
+		_toast_words.text = Goals.text(g)
+		_toast_pay.text = "+%d" % int(g.pay)
+		_toast.reset_size()
+		_toast_t = 2.4
+		Sound.play(&"best", -6.0, 1.15)
+		Haptics.notify("success")
+	_toast.modulate.a = clampf(minf(_toast_t / 0.3, (2.4 - _toast_t) / 0.15), 0.0, 1.0)
 
 
 # --- Screens ---------------------------------------------------------------------------------------------------
@@ -174,7 +284,25 @@ func _build_over() -> void:
 	var retry := Slip3Ui.button("SWIM AGAIN", Color("ff6b4a"), 48, 500)
 	retry.custom_minimum_size.y = 120
 	retry.pressed.connect(func() -> void: retry_pressed.emit())
-	for c in [_over_head, _over_by, _over_dist, _over_best, _over_stats, Slip3Ui.spacer(10), retry]:
+	var earned := Slip3Ui.hbox(10)
+	earned.alignment = BoxContainer.ALIGNMENT_CENTER
+	earned.add_child(ShellIcon.new(48.0))
+	_over_shells = Slip3Ui.label("+0", 46, INK)
+	earned.add_child(_over_shells)
+	_over_goals = GoalList.new(false)
+	_over_want = Slip3Ui.label("", 26, Color("7b4fd6"))
+	_over_bar = ProgressBar.new()
+	_over_bar.show_percentage = false
+	_over_bar.custom_minimum_size.y = 16
+	_over_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for st: Array in [["background", Color("e6dccb")], ["fill", Color("7b4fd6")]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = st[1]
+		b.set_corner_radius_all(8)
+		_over_bar.add_theme_stylebox_override(st[0], b)
+	var shop := Slip3Ui.button("WARDROBE", Color("7b4fd6"), 32, 500)
+	shop.pressed.connect(func() -> void: shop_pressed.emit())
+	for c in [_over_head, _over_by, _over_dist, _over_best, _over_stats, earned, _over_goals, Slip3Ui.spacer(2), _over_want, _over_bar, Slip3Ui.spacer(4), retry, shop]:
 		v.add_child(c)
 	card.resized.connect(func() -> void: card.position = (size - card.size) * 0.5)
 
@@ -275,7 +403,21 @@ func set_paused(on: bool, from_title := false) -> void:
 	_pause.visible = on
 
 
-func show_over(by: StringName, new_best: bool, best: float) -> void:
+## `earned`: shells from this run, goals included. `goals`: how the three stood at the end.
+func show_over(by: StringName, new_best: bool, best: float, earned: int, goals: Array[Dictionary]) -> void:
+	_toasts.clear()
+	_toast_t = 0.0
+	_over_shells.text = "+%s" % Slip3Ui.fmt_int(earned)
+	_over_goals.show_goals(goals)
+	var want := Shop.saving_for()
+	_over_want.visible = want != &""
+	_over_bar.visible = want != &""
+	if want != &"":
+		var left := Shop.price(want) - Shop.wallet()
+		var item := tr(Cosmetics.ITEMS[want].name)
+		_over_want.text = tr("%s: %s more shells") % [item, Slip3Ui.fmt_int(left)] if left > 0 else tr("%s: you can get it now!") % item
+		_over_bar.max_value = Shop.price(want)
+		_over_bar.value = Shop.wallet()
 	_over.visible = true
 	_over_head.text = ["GULP!", "CHOMP!", "NOM!", "SNACK TIME!"][randi() % 4]
 	var nm: String = Tune.SHARKS.get(by, {}).get("name", "A shark")
@@ -285,6 +427,7 @@ func show_over(by: StringName, new_best: bool, best: float) -> void:
 	_over_stats.text = "%d island%s · %d perfect dodge%s" % [sim.islands_reached, "" if sim.islands_reached == 1 else "s",
 		sim.perfects, "" if sim.perfects == 1 else "s"]
 	var card: Control = _over.get_child(1)
+	card.reset_size()
 	card.scale = Vector2(0.6, 0.6)
 	card.pivot_offset = card.size * 0.5
 	var tw := create_tween()
@@ -302,6 +445,9 @@ func reset(s: RunSim, v: OceanView, title: bool) -> void:
 	_banner_t = 0.0
 	_center_t = 0.0
 	_pops.clear()
+	_toasts.clear()
+	_toast_t = 0.0
+	_shells_n = -1
 	_over.visible = false
 	_pause.visible = false
 	_title.visible = title
@@ -362,11 +508,14 @@ func on_event(e: Dictionary) -> void:
 			center("NEW BEST!", 1.6)
 		&"pickup":
 			var words := {&"coconut": "+STAMINA", &"tube": "INNER TUBE!", &"ink": "INK CLOUD!", &"surfboard": "SURF'S UP!"}
+			if e.item in [&"nut", &"shell"]:
+				return
 			pop(words.get(e.item, ""), Vector2(e.x, e.y), Color("ffe066"))
 		&"close_call":
 			center(["CLOSE CALL!", "PHEW!", "TOO CLOSE!", "WHOA!"][randi() % 4], 0.9, Color("ffd23f"))
 		&"perfect":
 			center("PERFECT!", 0.9, Color("ffd23f"))
+			pop(tr("+%d shells") % Tune.PERFECT_SHELLS, Vector2(e.x, e.y), Color("ffb3c1"))
 			_bar_t = 0.6
 			_first_tip(&"perfect", "Near miss! That gives you stamina back.")
 		&"too_tired":
@@ -427,7 +576,14 @@ func _process(dt: float) -> void:
 	_dist.text = "%s m" % Slip3Ui.fmt_int(int(sim.dist))
 	_dist.modulate.a = 1.0 - 0.45 * clampf((sim.dist - sim.pos.y - 1.0) / 3.0, 0.0, 1.0)  # turned back: it isn't counting
 	_dist.visible = not show_title
-	_best.text = "BEST %s m" % Slip3Ui.fmt_int(int(sim.best)) if sim.best > 0.0 and not sim.passed_best else ""
+	var to_best := sim.best - sim.dist
+	if sim.best <= 0.0 or sim.passed_best:
+		_best.text = ""
+	elif to_best < BEST_NEAR and sim.dist > 0.0:  # it's coming: count down to the gold line
+		_best.text = tr("BEST IN %s m") % Slip3Ui.fmt_int(ceili(to_best))
+	else:
+		_best.text = tr("BEST %s m") % Slip3Ui.fmt_int(int(sim.best))
+	_step_goals(dt)
 	_best.visible = not show_title
 	_pause_btn.visible = not _over.visible
 	_banner_t = maxf(0.0, _banner_t - dt)
@@ -608,7 +764,7 @@ func _draw_bang_c(at: Vector2, k: float, c: Color) -> void:
 
 ## A soft ripple where the thumb could go.
 func _draw_touch_hint() -> void:
-	var at := Vector2(size.x * 0.5, size.y * 0.7)
+	var at := Vector2(size.x * 0.5, minf(size.y * 0.7, _hint.position.y - 70.0))
 	for i in 2:
 		var t := fmod(Time.get_ticks_msec() / 1400.0 + i * 0.5, 1.0)
 		draw_arc(at, 26.0 + 60.0 * t, 0.0, TAU, 40, Color(1, 1, 1, 0.8 * (1.0 - t)), 8.0, true)

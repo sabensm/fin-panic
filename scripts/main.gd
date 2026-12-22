@@ -6,7 +6,7 @@ extends Node3D
 ## plays in slow motion for a moment.
 ## Desktop: arrow keys swim that way, space swims hard, up leaves an island. Debug: -- --autoplay lets the bot swim.
 
-enum State { TITLE, PLAY, PAUSE, OVER }
+enum State { TITLE, PLAY, PAUSE, OVER, SHOP }
 
 const STEP := 1.0 / 60.0
 const LAND_WAIT := 0.35  ## s on an island before a touch can push off again (a panicky tap mustn't)
@@ -36,6 +36,11 @@ var _log_hitches := Slip3.flag("--perf")
 var _built := 0
 var _recent: Array = []
 var _caught_by: StringName = &""
+var goals: Goals
+var shop: Wardrobe
+var _banked := 0  ## shells of this run already in the wallet
+var _bonus := 0  ## shells this run's goals paid (already in the wallet)
+var _counts := true  ## false in debug runs that start far out: they earn nothing
 
 
 func _ready() -> void:
@@ -53,8 +58,18 @@ func _ready() -> void:
 	hud.retry_pressed.connect(_on_retry)
 	hud.pause_pressed.connect(func() -> void: _set_paused(true))
 	hud.resume_pressed.connect(func() -> void: _set_paused(false))
-	hud.quit_pressed.connect(func() -> void: _new_run(true))
+	hud.quit_pressed.connect(func() -> void:
+		_record_run()
+		_new_run(true))
 	hud.feel_changed.connect(_apply_settings)
+	hud.shop_pressed.connect(_open_shop)
+	shop = Wardrobe.new()
+	layer.add_child(shop)
+	shop.closed.connect(_close_shop)
+	shop.try_on.connect(func(outfit: Dictionary, slot: StringName) -> void:
+		view.wear(outfit)
+		view.show_slot(slot, outfit))
+	goals = Goals.new(Save.get_value("goals", {}), float(Save.get_value("best", 0)))
 	_new_run(true)
 
 
@@ -89,11 +104,17 @@ func _new_run(title: bool) -> void:
 			sim.events.clear()
 			guard += 1
 		sim.no_sharks = keep
+		sim.shells = 0
 		title = false
+	_banked = 0
+	_bonus = 0
+	_counts = Slip3.arg("--far") == ""
+	goals.start_run()
 	_apply_settings()
 	view.title_mode = title
 	view.set_sim(sim)
 	hud.reset(sim, view, title)
+	hud.show_goals(goals.active)
 	state = State.TITLE if title else State.PLAY
 	_over_t = -1.0
 	_finger = -1
@@ -110,6 +131,28 @@ func _on_retry() -> void:
 	hud.hide_over()
 	Save.add("runs", 1)
 	_new_run(false)
+
+
+func _open_shop() -> void:
+	if state == State.OVER:
+		hud.hide_over()
+		_new_run(true)
+	if state != State.TITLE:
+		return
+	state = State.SHOP
+	_finger = -1
+	_thumb.lift()
+	hud.visible = false
+	view.shop_mode = true
+	shop.open()
+
+
+func _close_shop() -> void:
+	view.shop_mode = false
+	view.wear(Cosmetics.outfit())
+	view.show_slot(&"", {})
+	hud.visible = true
+	state = State.TITLE
 
 
 func _set_paused(on: bool) -> void:
@@ -129,12 +172,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if state == State.PLAY and sim.mode == RunSim.Mode.SWIM:
 			_set_paused(true)
+		if sim and state in [State.PLAY, State.PAUSE]:
+			_bank()  # iOS may end the app while it's away
 
 
 # --- Input -----------------------------------------------------------------------------------------------------
 
 func _unhandled_input(e: InputEvent) -> void:
-	if state == State.PAUSE or state == State.OVER:
+	if state in [State.PAUSE, State.OVER, State.SHOP]:
 		return
 	if e is InputEventScreenTouch:
 		var t := e as InputEventScreenTouch
@@ -208,6 +253,8 @@ func _process(scaled_dt: float) -> void:
 		for ev in sim.events:
 			_on_event(ev)
 		sim.events.clear()
+		if state == State.PLAY and _counts:
+			_pay(goals.on_run(sim))
 	if state == State.PLAY and sim.mode == RunSim.Mode.CAUGHT:
 		_over_t = maxf(_over_t, 0.0) + dt
 		if _over_t > 1.6:
@@ -237,23 +284,52 @@ func _on_event(e: Dictionary) -> void:
 	view.on_event(e)
 	hud.on_event(e)
 	Feel.on_event(e)
+	if _counts:
+		_pay(goals.on_event(e))
 	match e.kind:
 		&"perfect":
 			_slow_t = 0.0
 		&"caught":
 			_caught_by = e.type
+		&"island":
+			hud.show_goals(goals.active)
 		&"shark_appear":
 			Save.add_item("sharks_met", String(e.type))
+
+
+## Finished goals pay at once.
+func _pay(done: Array[Dictionary]) -> void:
+	for g in done:
+		_bonus += int(g.pay)
+		Save.add("shells", int(g.pay))
+		hud.goal_done(g)
+
+
+## Puts what this run has earned so far in the wallet and saves, so nothing is lost if the app goes away.
+func _bank() -> void:
+	if _counts and sim.shells > _banked:
+		Save.add("shells", sim.shells - _banked)
+		_banked = sim.shells
+	Save.set_value("goals", goals.to_dict())
+	Save.flush()
+
+
+## The run is over, by a shark or by going back to the beach: records, shells, and new goals for the finished ones.
+## Returns how the goals stood.
+func _record_run() -> Array[Dictionary]:
+	if sim.dist > float(Save.get_value("best", 0)):
+		Save.set_value("best", int(sim.dist))
+	if sim.islands_reached > int(Save.get_value("islands_best", 0)):
+		Save.set_value("islands_best", sim.islands_reached)
+	var stood := goals.end_run(float(Save.get_value("best", 0)))
+	_bank()
+	return stood
 
 
 func _finish_run() -> void:
 	state = State.OVER
 	var new_best := sim.dist > _was_best and sim.dist > 0.0
-	if new_best:
-		Save.set_value("best", int(sim.dist))
-	if sim.islands_reached > int(Save.get_value("islands_best", 0)):
-		Save.set_value("islands_best", sim.islands_reached)
-	Save.flush()
+	var stood := _record_run()
 	hud.first_run = int(Save.get_value("runs", 0)) < 2
-	hud.show_over(_caught_by, new_best and _was_best > 0.0, maxf(_was_best, sim.dist))
+	hud.show_over(_caught_by, new_best and _was_best > 0.0, maxf(_was_best, sim.dist), sim.shells + _bonus, stood)
 	_over_t = 0.01 if autoplay else -1.0

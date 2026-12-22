@@ -17,7 +17,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   distance shrinks while stamina is 0).
 - Sharks: Great White (fin sinks + bulge, then a straight lunge), Hammerhead (zigzag sweeps; head pauses and wiggles
   at each edge, pointing where it goes next), Tiger (stripes flash, swings wide, gets ahead, turns, charges back),
-  Bull (a barrel/log wobbles in front of it, then flies at you: a hit stuns), Megalodon (rare from 2,000 m: the sea
+  Bull (a barrel/log wobbles in front of it, then flies at you: a hit stuns), Megalodon (first one for certain at 1,200-1,300 m, then rare: the sea
   dips and a shadow crosses, then a wave rolls up from behind: sprint as it reaches you to ride it, else swamped).
 - Pickups: coconut (+25% stamina), inner tube (blocks one bite or bonk), squid ink (shark loses you 3 s),
   surfboard (5 s fast, no drain). Hazards: jellyfish (sting: slowed, -10%), seaweed (slows you or the shark),
@@ -49,12 +49,19 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
   saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
   `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,
-  feet, tube, board. There is no shop, price or currency yet; item names are marked `# i18n` but not extracted yet.
+  feet, tube, board. Prices live in `scripts/shop.gd`; item names are marked `# i18n` but not extracted yet.
   Try on in the game: `-- --wear=hat_duck,suit_palm,no_face`.
   Line-ups: `VIEW=row godot --path . res://tools/shots/characters.tscn --resolution 2600x700` (sharks), with `OUTFITS=1
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
-- `scripts/ui/hud.gd` — distance, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
+- `scripts/ui/hud.gd` — distance (counts down to the record line for the last 60 m), shells, goals while resting, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
   title, pause (tuning sliders, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
+- **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are only ever earned by swimming (no real
+  money for now). `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
+  island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
+  `scripts/goals.gd` (pure): three goals at a time, `POOL` = kinds, steps, pay; at least one always adds up across runs; a run goal
+  not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
+  `scripts/ui/wardrobe.gd`: try on for free, buy, wear. main.gd pays goals at once and banks shells at the end, on quit and when the
+  app goes away (`_bank`). Bots that chase shells earn about 16-26 a run. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn.
 - **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
   he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
   thumb down swims, it points any way round (even back), further = faster for more stamina (he likes this), lifted =
@@ -73,6 +80,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 ## Checks (game)
 - `tools/run_headless.sh 300 --path . --script res://tools/tests/sim_test.gd` -> FAILS: 0 (idle swimmer caught early,
   dodging bot ~380 m median, shark types met). `controls_test.gd` the same way: thumb, swimming, dodges per shark, watching beats blind.
+  `shells_test.gd`: shells, goals, shop, and what a run earns.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
   res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
   On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|meg` and `WHEN=caught|rest` pick a moment.
@@ -87,6 +95,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   strike lane on the water (`LANE_SHADER`, `_sync_warning`); the HUD puts a red "!" over it and flashes the edge marker.
 - `icon.png` and `art/export/placeholder_cube.glb` are plain git, not LFS (`.gitattributes` exceptions): the cloud
   session that first pushed this repo couldn't reach GitHub's LFS host. Other art still goes through LFS.
+- Shark unlocks (2026-12-21): Hammerhead 250 m, Tiger 500, Bull 800, Megalodon 1,200 (brief: 300 / 700 / 1,200 / 2,000).
 - Tuning changed from the brief: stamina bar 40 s (brief 30), jelly sting 10%, swim 6 m/s (brief 4; Mike: too slow), island gaps 80 -> 200 m, attacks every 0.5-1.1 s with a creeping gap (Mike: more pressure).
 
 # Template notes (from godot-ios-template)

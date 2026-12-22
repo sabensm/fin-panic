@@ -14,6 +14,7 @@ static func register_all() -> void:
 	Sound.register(&"tell", _notes([[1568.0, 0.05], [0.0, 0.04], [1568.0, 0.05]], 0.22, &"square"))
 	Sound.register(&"gulp", _gulp())
 	Sound.register(&"pickup", _notes([[988.0, 0.06], [1319.0, 0.06], [1976.0, 0.12]], 0.35, &"sine"))
+	Sound.register(&"shell", _notes([[1047.0, 0.04], [1568.0, 0.09]], 0.32, &"sine"))
 	Sound.register(&"perfect", _notes([[1175.0, 0.05], [1568.0, 0.05], [2349.0, 0.22]], 0.4, &"sine"))
 	Sound.register(&"puff", _noise(0.14, 700.0, 0.4, 22.0))
 	Sound.register(&"pop", _noise(0.18, 5000.0, 0.6, 25.0))
@@ -26,6 +27,10 @@ static func register_all() -> void:
 	Sound.register(&"tick", _notes([[1047.0, 0.03]], 0.2, &"sine"))
 	Sound.register(&"horn", _notes([[392.0, 0.16], [0.0, 0.05], [392.0, 0.28]], 0.35, &"square"))
 	Sound.register(&"motor", _sweep_noise(0.9, 180.0, 700.0, 0.35))
+
+
+static var _chain := 0  ## shells picked up in a row: each one rings a step higher
+static var _chain_ms := 0
 
 
 static func on_event(e: Dictionary) -> void:
@@ -51,6 +56,12 @@ static func on_event(e: Dictionary) -> void:
 		&"caught":
 			Sound.play(&"gulp", 0.0)
 			Haptics.buzz(90)
+		&"pickup" when e.item == &"shell":
+			var now := Time.get_ticks_msec()
+			_chain = mini(_chain + 1, 9) if now - _chain_ms < 900 else 0
+			_chain_ms = now
+			Sound.play(&"shell", -7.0, pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][_chain] / 12.0))
+			Haptics.tap("light", 0.5)
 		&"pickup":
 			Sound.play(&"pickup", -4.0, randf_range(0.97, 1.05))
 			Haptics.tap("medium", 0.6)
