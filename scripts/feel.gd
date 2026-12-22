@@ -35,6 +35,13 @@ static var _chain_ms := 0
 
 static func on_event(e: Dictionary) -> void:
 	match e.kind:
+		&"wake":
+			Sound.play(&"tell", -6.0, 0.8)
+			Haptics.tap("light")
+		&"hop":
+			Sound.play(&"puff", -4.0, 1.3)
+		&"leap":
+			Sound.play(&"whoosh", -8.0, 1.2)
 		&"push_off":
 			Sound.play(&"splash", -2.0)
 			Haptics.tap("light")

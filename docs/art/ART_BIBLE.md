@@ -1,123 +1,167 @@
-<!-- STATUS: KICKOFF (unfilled template) -->
+<!-- STATUS: v1 (locked by Mike 2026-12-21) -->
 # Art Bible: Fin Panic
 
-> This bible defines the look, not the game design; named game objects are examples.
-> Filled by `/art-direction-kickoff`. Every rule has an ID (`PL-1`, `CV-3`…) so briefs, reviews and commits can cite it.
+> This bible defines the look, not the game design. Every rule has an ID so briefs, reviews and commits can cite it.
 > `docs/art/ART_DECISIONS.md` entries newer than this file win until they are folded in here.
-> Version history: KICKOFF → DRAFT v0.1 (sections filled) → v1 (style frames locked).
+> Values marked (sv) are starting values: confirm them on the first finished test piece or on a phone.
 
 ## 0. Game & scope
-_Hint: one line on the game, platform floor and what the art must do for play (readability, appeal, speed)._
-- Game: `<fill>`
-- Device floor: `<fill>` (e.g. iPhone 12, 60 fps)
-- Art style family (from style-library): `<fill>` · finish recipe: `<fill>`
-- Asset count estimate: `<fill>`
+- Game: one-thumb endless swim. Goofy sharks hunt you one at a time; islands let you rest. The art's first job is to be read at a glance on a phone.
+- Device floor: 60 fps on iPhone 17 Pro (measured with today's characters, not yet with this world); iPhone 12 as the target for older phones (sv, untested).
+- Style family: 01 low-poly shapes, but rounded and smooth-shaded with no visible triangles (Mike, 2026-12-21). Finish: flat clean colour, soft painted crease shadow, light rim, small wet glint. No textures on models.
+- Base look: **Lagoon**. Bath Toys and Postcard are kept as themes (§16).
+- Asset count for Lagoon (sv): 5 islands (beach, sandbar, palm, lighthouse, raft), 6 pickups, 9 hazards and set pieces, 4 sea-floor pieces.
 
 ## 1. Pillars (PL-)
-_Hint: 3 words/phrases that every asset must serve. Each a testable sentence._
-- PL-1 `<fill>`
-- PL-2 `<fill>`
-- PL-3 `<fill>`
+- PL-1 **Read it in a blink.** Shrunk to 200 px wide, a mid-swim frame still shows where the shark, the danger and the reward are.
+- PL-2 **A holiday that went wrong.** Everything belongs to a sunny beach day; the panic comes from the characters. Nothing is scary, gory or grim.
+- PL-3 **Soft and squeezable.** Every object looks as if it would squash if you pressed it. No hard corner, no visible triangle.
+- PL-4 **The sea is the stage, not the show.** If the eye goes to the water first, the water is wrong.
 
-## 2. Reference board, borrow / ignore (RF-)
-_Hint: per reference, what exactly we borrow and what we deliberately ignore. Ideas only, never assets. Images in `art/source/refs/`._
+## 2. Reference board (RF-)
 | ID | Reference | Borrow | Ignore |
 |---|---|---|---|
-| RF-1 | `<fill>` | `<fill>` | `<fill>` |
-| RF-2 | `<fill>` | `<fill>` | `<fill>` |
-| RF-3 | `<fill>` | `<fill>` | `<fill>` |
+| RF-1 | Sneaky Sasquatch (Mike's reference) | Simple chunky shapes, friendly humour, flat colour | Visible facets, muted forest palette |
+| RF-2 | Our own swimmer and sharks | The standard to match: shader, roundness, painted creases, ping-pong eyes | Nothing |
+| RF-3 | Real shallow lagoons from the air | Pale sand to azure steps, soft sun net, shadows on the sea floor | Realistic waves, reflections, murk |
 
 ## 3. Shape language (SH-)
-_Hint: base shapes, big-medium-small ratio, bevel width (m), proportions, silhouette rules._
-- SH-1 Primary shapes: `<fill>`
-- SH-2 Proportions / exaggeration: `<fill>`
-- SH-3 Bevels: `<fill>` m, `<fill>` segments
-- SH-4 Silhouette: `<fill>`
+- SH-1 Primary shapes: pebbles, pillows and fat tubes, laid out as a coarse cage and rounded by subdivision (`lib_character.py`).
+- SH-2 Exaggeration: props are 1.25-1.5x life size next to the swimmer; thin things (poles, ropes, stems) at least 0.12 m thick.
+- SH-3 Roundness: edge radius at least 0.05 m, or 15% of the object's smallest side if that is larger. No boxes, plain cylinders or cones.
+- SH-4 Silhouette from above: each prop is recognisable as a flat black shape seen from the game camera. If the top view is only a circle, change the pose or cut it open (the coconut is halved to show white).
+- SH-5 Big, medium, small: one big form, one or two medium, few small. Details under 0.15 m are left out.
+- SH-6 Faces: living things get ping-pong eyes on top. Objects never get faces.
 
-## 4. Palette & value (CV-)
-_Hint: exact hex only. Value structure (where darkest/lightest live). Reserve accents for gameplay meaning._
+## 4. Palette & value (CV-), Lagoon
+**On the water, each of these colours has one job.** UI buttons and the swimmer's outfit are exempt.
+
 | ID | Role | Hex | Notes |
 |---|---|---|---|
-| CV-1 | Background / world base | `#<fill>` | |
-| CV-2 | Mid / props | `#<fill>` | |
-| CV-3 | Hero / player | `#<fill>` | |
-| CV-4 | Accent: reserved for `<fill>` | `#<fill>` | used nowhere else |
-| CV-5 | Danger / negative | `#<fill>` | |
-| CV-6 | Value rule | | `<fill>` (e.g. play area mid-value, hero brightest) |
+| CV-1 | Water | `#42C4F5` base, `#7AE3F2` pale patches, `#2EB3F0` deep patches | Azure, never teal: the Hammerhead is teal |
+| CV-2 | Shallows | `#75E0D1` to `#EDEDBD` | Only around islands |
+| CV-3 | Swimmer (default) | cap `#F2412E`, suit `#FFC21F` and `#FFF6E0` | Warm on cool; foam trail always white |
+| CV-4 | **Gold: take it** | shell `#FFB81F` / `#FFDF7A`, pickup ring `#FFC52E`, best line `#FFD23F` | Every full pickup sits in a gold ring; nothing else does |
+| CV-5 | **Strike red: about to hit you** | `#FF2A1F`, starting at `#FF7514`, rails `#FFF2D9` | Shark ring, strike lane, boat lane. No red props on the water |
+| CV-6 | **Purple: it stings** | `#C65BE0` / `#F0B8FA` | Jellyfish only |
+| CV-7 | **Buoy green: the way through** | `#1FB86A` + white | Gap buoys and flags only |
+| CV-8 | Rope and net | cream `#FFF6E6`, navy `#1F3F66`, net `#8A5A35` | Barriers read as a solid line |
+| CV-9 | Sand | `#F7DCA0`, top `#FBE9C2`, wet `#E9BE7C`, shadow `#C4AEB4` | |
+| CV-10 | Plants | leaf `#3FA845` / `#5CC252`, rib `#9BE06A`, grass `#7CCB4E` | On land only, warmer than CV-7. Seaweed: dark teal `#1F7A6B` |
+| CV-11 | Wood and stone | `#B97B48`, `#9A6238`, rock `#A9B4C4` | |
+| CV-12 | Sea floor pieces | `#5DBFC6`, `#7CCDC2`, `#55AFC8`, `#90D6E0` | Within 16 ΔE of a water colour: never mistaken for a pickup |
+| CV-13 | Ink pickup | `#3B3F8F` | Moved off purple, which means sting |
+| CV-14 | Boats | white hull; stripes navy, `#FF8F3A` or `#2BA6A4` | No red boats |
+
+- CV-15 Contrast rule: every shark's back is at least 20 ΔE (CIE76) from the open water, in every theme. Lagoon with the final light, measured 2026-12-21: Great White 28, Hammerhead 29 (11 in the old water), Megalodon 45, Bull 80, Tiger 106.
+- CV-16 Value rule: water is light-to-middle (L 69-85). Rewards and foam are the lightest things, sharks the darkest.
 
 ## 5. Lighting, Godot Mobile recipe (LT-)
-_Hint: concrete numbers for `default_env.tres` and the sun. Mobile renderer limits: few shadowed lights, no SDFGI/SSR._
-- LT-1 Sun: colour `#<fill>`, energy `<fill>`, angle `<fill>`, shadows `<fill>`
-- LT-2 Ambient: source `<fill>`, colour `#<fill>`, energy `<fill>`
-- LT-3 Tonemap `<fill>` (default AgX), exposure `<fill>`, glow threshold `<fill>`
-- LT-4 Fog / sky: `<fill>`
-- LT-5 Baked: LightmapGI / ReflectionProbe `<fill>`
+Three lights, all worked out inside the model shader, so they cost no light passes and look the same on phone and Mac. Numbers are linear RGB; shader code: `assets/shaders/light.gdshaderinc`.
+
+| ID | Light | Value | Job |
+|---|---|---|---|
+| LT-1 | **Key**: warm sun, front left | direction `(-0.396, 0.788, 0.472)`, colour `(0.64, 0.55, 0.35)`, wrap `smoothstep(-0.40, 0.82)` | Gives every form a light side and a turned side |
+| LT-2 | **Fill**: cool sky above, sea bounce below | sky `(0.38, 0.47, 0.68)`, sea `(0.24, 0.40, 0.62)` | Shadows go blue, never black or grey |
+| LT-3 | **Rim**: pale light from behind | direction `(0.35, 0.30, -0.89)`, colour `(0.80, 0.95, 1.00)`, strength 1.0, power 1.6 | Lifts the far edge of a shape off the sea. Far edges only, never an all-round glow |
+
+- LT-4 No blow-outs: key plus sky stays at or under 1.03 per channel, and no large surface has a channel above `#FB` in its palette colour.
+- LT-5 **Shadow tint:** painted shadows are blue or violet. Sand shadow `#C4AEB4`, on-water contact `#08296B`, feet on sand `#33296B`. No black, grey or brown shadow anywhere.
+- LT-6 **Contact (AO):** crease shadow is baked into vertices at build time. Characters: strength 0.55, reach 0.45 m. Props: 0.55, 0.45 m, cooler tint. Islands: 0.66, 1.1 m, so rocks, trunks and grass sit in the sand.
+- LT-7 **Everything touches something.** Floating things: a tight soft dark blob at the waterline (42% strength) plus a shadow on the sea floor. Things on sand: a contact blob, plus a longer soft shadow away from the sun. Swimmers and sharks at the surface sit in their foam.
+- LT-8 **Air:** things pale toward `(0.60, 0.88, 0.98)` from 31 m to 47 m from the camera, 34% at most, on props, water and sea floor alike. Done in the shaders, not Godot fog. In play it only reaches the top third of the screen. Strike lanes, the HUD and its markers are never hazed.
+- LT-9 **Tonemap: Linear**, exposure 1.0. ACES and AgX were rendered on this frame (2026-12-21): ACES bleached the water and foam together, AgX greyed the colours. Both suit realistic light; ours is painted.
+- LT-10 **Glow: off.** It is a daytime world and glow costs full-screen passes. The one lamp we have, in the lighthouse, gets a soft painted halo instead.
+- LT-11 **Baked light:** the vertex shadow in LT-6 is our bake. No lightmaps: the course is generated as you swim.
+- LT-12 Real-time shadows go off once every prop has its painted one.
+- LT-13 A theme may change light colours and shadow tint, but keeps all three lights, contact and air.
 
 ## 6. Materials (MT-)
-_Hint: shading model, roughness/metal ranges, texture use, colour variation method._
-- MT-1 Shading: `<fill>` (StandardMaterial3D / toon shader / unshaded)
-- MT-2 Roughness `<fill>`–`<fill>`, metallic `<fill>`
-- MT-3 Textures: `<fill>` (palette atlas / vertex colour / none)
-- MT-4 Variation: `<fill>`
+- MT-1 Models: `character.gdshader`, unshaded with the three lights of §5 built in. No StandardMaterial3D in finished art.
+- MT-2 Finish: rim as LT-3, `gloss` 0.22 for everything; sand, rock and leaves `gloss` 0.05 (sv).
+- MT-3 No textures on models: vertex colour only. The water may use one tiling noise texture, 256 px (sv), to replace costly shader maths.
+- MT-4 Water is two layers: an opaque painted sea floor 2.6 m down, and a see-through surface (alpha 0.20) carrying foam and glints. Sunk sharks must stay visible through it (the Great White's tell).
+- MT-5 Sun net: wide, soft, broken up, 15% strength at most, and only over pale patches.
+- MT-6 Glints: a few short curved strokes. Never dots.
+- MT-7 Foam: one fat scalloped line at the sand and one thin broken line breathing out from it.
 
 ## 7. Line / outline (LN-)
-_Hint: none, inverted hull, screen-space? Width in px at the game camera, colour rule._
-- LN-1 `<fill>`
+- LN-1 No outlines on models. White foam is the outline: every swimmer and shark at the surface sits on it.
 
 ## 8. Motion & juice (MO-)
-_Hint: timing (fps / easing), squash & stretch amounts, hit-stop ms, particles budget._
-- MO-1 Timing / easing: `<fill>`
-- MO-2 Squash & stretch: `<fill>`
-- MO-3 Hit-stop / shake: `<fill>`
-- MO-4 Particles: `<fill>`
+- MO-1 All motion is code. Idle bob 0.10 m at about 0.5 Hz; pickups turn slowly. UI pops 0.25-0.35 s, back ease-out.
+- MO-2 Squash and stretch: 8% idle (jelly), 13% on a gulp, 20% at most.
+- MO-3 Perfect dodge: slow motion at 25% speed, held 0.16 s, eased out over 0.22 s. Camera shake only on hits, perfect dodges and the Megalodon.
+- MO-4 Particles: 12 fat drops per splash, 60 on screen at most (sv).
+- MO-5 The world moves slower than the danger: palms sway under 4 degrees over 3 s or more (sv). Only strike warnings may flash.
 
 ## 9. UI & type (UI-)
-_Hint: font(s) + licence, sizes at 390×844 points, button shape, safe areas, minimum tap 44 pt._
-- UI-1 Fonts: `<fill>`
-- UI-2 Sizes: `<fill>`
-- UI-3 Panels / buttons: `<fill>`
+- UI-1 Font: Fredoka Bold (SIL OFL 1.1), ink `#13324A`.
+- UI-2 Sizes on the 720-wide base: distance 76, headings 44-84, buttons 28-48, body 24-32, never under 22.
+- UI-3 Cards: cream `#FFF6E6`, corner radius 44. Buttons: rounded with a darker lower lip; coral `#FF6B4A` for swim, green `#2FC97E` for yes, purple `#7B4FD6` for the wardrobe. Taps at least 44 pt.
+- UI-4 **Out of scope for now** (Mike: "We can tackle the whole menu another time"). Ideas kept for then: round stamina bar to match the cards, gold shell icon (CV-4), and pictures of the real item in the wardrobe instead of coloured circles.
+- UI-5 Text over water always has the ink outline, and never fades to grey.
 
 ## 10. Camera & framing (CM-)
-_Hint: projection, fov/size, height/pitch, what must read at the smallest size on screen._
-- CM-1 Camera: `<fill>` (perspective fov `<fill>` / orthographic size `<fill>`), keep_aspect width
-- CM-2 Framing: `<fill>`
-- CM-3 Minimum readable size: `<fill>` px on a 390×844 screen
+- CM-1 Perspective, fov 40, keep width; 26 m up, 11 m behind, looking 3.5 m ahead. Rest: 9.5 m up, 6.5 m behind.
+- CM-2 About 20 m of sea across the screen: roughly 18 pt per metre on a 390 pt wide phone.
+- CM-3 Smallest thing that matters in play: 18 pt across. Shells are therefore about 1.2 m wide in the model.
+- CM-4 Nothing on an island may hide the swimmer: tall things stand behind or beside the landing side.
+- CM-5 Title: close on the lounger, 9.8 m up and 5.2 m behind. The opening pulls out to the swim camera at the dive, lasts 2 s at most, and never plays on a retry.
 
-## 11. Per-asset budgets (BU-)
-_Hint: triangles, materials, texture size (≤1024 unless stated), draw calls per screen._
+## 11. Per-asset budgets (BU-), all (sv) except BU-1
 | ID | Asset class | Tris | Materials | Texture | Notes |
 |---|---|---|---|---|---|
-| BU-1 | Hero | `<fill>` | `<fill>` | `<fill>` | |
-| BU-2 | Prop | `<fill>` | `<fill>` | `<fill>` | |
-| BU-3 | Environment chunk | `<fill>` | `<fill>` | `<fill>` | |
-| BU-4 | Whole screen | `<fill>` | draw calls `<fill>` | | |
+| BU-1 | Character | 10-19k | 1 shader | none | As built |
+| BU-2 | Pickup, shell, buoy | 300-1,500 | 1 | none | Repeated ones drawn as MultiMesh |
+| BU-3 | Jelly, junk, boat | 1-4k | 1 | none | |
+| BU-4 | Island | 12k at most | 1 | none | The style-frame island is 35k and must come down |
+| BU-5 | Sea floor piece | 1k at most | 1 | none | |
+| BU-6 | Whole screen | 150k at most | 120 draw calls at most | 1 x 256 px | Two full-screen water layers, no more |
 
 ## 12. Naming & export (NM-, EX-)
-_Hint: file names, object names, material names. Export rules are fixed below; add any per-game rules._
-- NM-1 Files: `snake_case`, `<class>_<name>[_vN]` (e.g. `prop_crate`), build script `build_<asset>.py`.
-- NM-2 Materials: `<fill>`
-- EX-1 GLB to `art/export/`, +Y up, metres, transforms applied, origin bottom-centre.
+- NM-1 Files: `snake_case`, `<class>_<name>` (`island_palm`, `pickup_coconut`, `hazard_jelly`, `floor_reef`), built by `build_<asset>.py`.
+- NM-2 Materials: `character` for every model; water shaders in `assets/shaders/`.
+- EX-1 GLB to `art/export/`, +Y up, metres, transforms applied. Origin bottom-centre on land, at the waterline for anything that floats.
 - EX-2 Built only by `art/source/scripts/build_<asset>.py`; never hand-edit a GLB.
-- EX-3 `<fill>`
+- EX-3 In the `.import`: `generate_lods` and `ensure_tangents` off.
+- EX-4 Theme colours live in one palette per theme, never inside a prop's own code.
 
 ## 13. Do / Don't
 | Do | Don't |
 |---|---|
-| `<fill>` | `<fill>` |
-| `<fill>` | `<fill>` |
+| Judge every prop from the game camera at phone size | Approve a prop from a close-up |
+| Let big calm areas of water stay empty | Fill gaps with sparkle, dots or fish |
+| Get humour from pose and proportion | Get humour from text or signs on props |
+| Use white foam to separate a shark from the sea | Add dark outlines or glows |
 
 ## 14. Self-grading checklist
-_Hint: numbered PASS/FAIL checks run on every render before Mike sees it. Cite the rule each one tests._
-1. Silhouette reads at the game camera at 390×844 (SH-4, CM-3) — PASS/FAIL
-2. Grayscale: value structure matches CV-6 — PASS/FAIL
-3. Only palette hex used (CV-) — PASS/FAIL
-4. Within budget (BU-) — PASS/FAIL
-5. Grounded: contact shadow/AO present (LT-) — PASS/FAIL
-6. Export rules (EX-1, EX-2) — PASS/FAIL
-7. `<fill>` — PASS/FAIL
+1. Silhouette reads from the game camera at 390 pt wide (SH-4, CM-3)
+2. No visible triangle, box or plain cylinder at rest-camera distance (PL-3, SH-3)
+3. At 200 px wide: shark, danger and reward found in a blink (PL-1)
+4. Gold, strike red, purple and buoy green appear only in their own jobs (CV-4 to CV-7)
+5. All five sharks at least 20 ΔE from the open water (CV-15)
+6. Greyscale: rewards and foam lightest, sharks darkest (CV-16)
+7. Only palette colours used (CV-, EX-4)
+8. Three lights visible: light side, cool shadow side, pale far edge; same as the swimmer next to it (LT-1 to LT-3)
+9. Grounded: soft contact shadow, tinted blue or violet, never black; no blown-out patches (LT-4 to LT-7)
+10. Far things paler than near things, and shells, hazards and gaps still stand out there (LT-8)
+11. Within budget; 60 fps with `--perf` on the phone (BU-)
+12. Swimmer not hidden while resting (CM-4)
+13. Export rules (EX-1 to EX-3)
 
 ## 15. Locked style frames
-_Hint: filled when Mike picks. Path in `art/source/style_frames/`, date, what each frame locks._
 | Frame | File | Locked on | Locks |
 |---|---|---|---|
-| `<fill>` | `<fill>` | `<fill>` | `<fill>` |
+| A. Lagoon | `art/source/style_frames/lagoon_lit_swim.png`, `lagoon_lit_rest.png` | 2026-12-21 | Base look: water, palette, prop shapes, lighting |
+| B. Bath Toys | `art/source/style_frames/kickoff_b_bath_toys.png` | theme, later | Mood and colours only |
+| C. Postcard | `art/source/style_frames/kickoff_c_postcard.png` | theme, later | Mood and colours only |
+
+## 16. Seas: themes (TH-)
+- TH-1 Lagoon is finished first. No theme work starts until it has shipped-quality art and passes on a phone.
+- TH-2 A theme swaps the palette, the water shader and the foam. Prop shapes stay the same, so a theme costs days of colour work, not a second set of models. (The frames show different palm shapes per look; those are dropped.)
+- TH-3 The job colours (CV-4 to CV-7) keep their meaning in every theme and may only shift in shade.
+- TH-4 Bath Toys: water `#165ED9` / `#2175ED`, shallows `#29B3F5`, glints `#6BB8FF`, thick bubbly foam. Postcard: water `#A7E0D1` / `#97D7CC`, wave marks `#6BC2BD`, foam `#FFF9E6`, long shadows; its foam and swimmer need more contrast before it can ship.
+- TH-5 Themes are sold as **Seas**: very expensive in shells, the big thing to save for, with shell packs for money as the other way (Mike, 2026-12-21). Prices, packs and the shop itself are a later job.
+- TH-6 **The world does not change with distance** (Mike, 2026-12-21). One sea looks the same from the first metre to the last; only the hazards and sharks the rules bring in differ.
+- TH-7 Seas are looks only: same course, same tells, same contrast (CV-15), so a paid one is never easier.

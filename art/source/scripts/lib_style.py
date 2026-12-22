@@ -1,16 +1,27 @@
 """Shared helpers for asset build scripts (run inside Blender).
 
 Style values (palette hex, bevel widths, roughness) belong to docs/art/ART_BIBLE.md.
-Until kickoff fills it, PALETTE only holds neutral placeholder greys.
-After kickoff, copy the bible's CV- hex values here and cite the rule IDs.
+PALETTE is a copy of the bible's CV- colours: change the bible first, then this.
 """
 import bpy
 
-# Placeholder neutrals until the bible's palette (CV-) is filled in.
+# The bible's palette (docs/art/ART_BIBLE.md §4, v1), Lagoon.
 PALETTE = {
-    "placeholder_light": "#BFBFBF",
-    "placeholder_mid": "#808080",
-    "placeholder_dark": "#404040",
+    "water": "#42C4F5", "water_pale": "#7AE3F2", "water_deep": "#2EB3F0",  # CV-1
+    "shallow": "#75E0D1", "shallow_sand": "#EDEDBD",  # CV-2
+    "shell": "#FFB81F", "shell_light": "#FFDF7A", "ring": "#FFC52E", "best": "#FFD23F",  # CV-4 gold: take it
+    "strike": "#FF2A1F", "strike_early": "#FF7514", "strike_rail": "#FFF2D9",  # CV-5 about to hit you
+    "sting": "#C65BE0", "sting_light": "#F0B8FA",  # CV-6
+    "way": "#1FB86A",  # CV-7 the way through
+    "cream": "#FFF6E6", "navy": "#1F3F66", "net": "#8A5A35",  # CV-8
+    "sand": "#F7DCA0", "sand_top": "#FBE9C2", "sand_wet": "#E9BE7C", "sand_shadow": "#C4AEB4",  # CV-9
+    "leaf": "#3FA845", "leaf_light": "#5CC252", "leaf_rib": "#9BE06A", "grass": "#7CCB4E", "seaweed": "#1F7A6B",  # CV-10
+    "wood": "#B97B48", "wood_dark": "#9A6238", "rock": "#A9B4C4",  # CV-11
+    "floor_1": "#5DBFC6", "floor_2": "#7CCDC2", "floor_3": "#55AFC8", "floor_4": "#90D6E0",  # CV-12
+    "ink": "#3B3F8F",  # CV-13
+    "coral": "#FF8F6B",  # as in the locked Lagoon frame: straw, umbrellas, lane floats
+    "boat_orange": "#FF8F3A", "boat_teal": "#2BA6A4",  # CV-14
+    "placeholder_light": "#BFBFBF", "placeholder_mid": "#808080", "placeholder_dark": "#404040",  # the template's test cube
 }
 
 

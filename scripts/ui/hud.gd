@@ -79,6 +79,7 @@ func _ready() -> void:
 	_center = _label("", 60, Color("ffd23f"), 14)
 	_hint = _label("", 32, Color.WHITE, 10)
 	_next = _label("", 26, Color.WHITE, 8)
+	_warm_type()
 	for l in [_banner, _tip, _hint, _next]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pause_btn = Button.new()
@@ -246,9 +247,9 @@ func _build_title() -> void:
 	add_child(_title)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = 150
+	box.offset_top = 126
 	box.offset_bottom = 520
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", -34)  # the swimmer's face is just below
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(box)
 	var t1 := _label("FIN", 150, Color.WHITE, 26)
@@ -260,6 +261,10 @@ func _build_title() -> void:
 	for l in [t1, t2, tag, _title_best]:
 		l.get_parent().remove_child(l)
 		box.add_child(l)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 64
+	box.add_child(gap)
+	box.move_child(gap, 2)
 
 
 func _build_over() -> void:
@@ -432,6 +437,20 @@ func show_over(by: StringName, new_best: bool, best: float, earned: int, goals: 
 	card.pivot_offset = card.size * 0.5
 	var tw := create_tween()
 	tw.tween_property(card, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Every letter of the big outlined sizes, drawn once almost invisibly at the start: cutting them the moment a shark's name
+## first comes up costs frames.
+func _warm_type() -> void:
+	var made: Array[Label] = []
+	for like: Label in [_dist, _banner, _tip, _center, _hint, _next]:
+		var l := _label("ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?.,:'·+-", like.label_settings.font_size, Color.WHITE, like.label_settings.outline_size)
+		l.modulate.a = 0.012
+		made.append(l)
+	for i in 3:
+		await get_tree().process_frame
+	for l in made:
+		l.queue_free()
 
 
 func hide_over() -> void:
@@ -656,7 +675,7 @@ func _draw_stamina(font: Font) -> void:
 		draw_arc(Vector2(x, cy), 18.0, 0, TAU, 24, Color("ff6b35"), 10.0)
 		draw_arc(Vector2(x, cy), 18.0, 0, TAU, 24, Color(INK, 0.6), 2.0)
 	if sim.ink_active():
-		draw_circle(Vector2(r.position.x - 30.0, cy), 16.0, Color("9d4edd"))
+		draw_circle(Vector2(r.position.x - 30.0, cy), 16.0, Color("3b3f8f"))
 
 
 func _draw_shark_marker() -> void:

@@ -34,8 +34,14 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `-- --autoplay --far=600` fast-forwards a shark-free bot that far first. Per-run event counts:
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
-- `scripts/view/ocean_view.gd` — see-through water shader over a sea floor, islands (palm, lighthouse, sandbar, raft),
-  items, wave, splashes: still primitive meshes made in code (placeholder art, brief). It places the characters.
+- `scripts/view/ocean_view.gd` — draws the world and places the characters. **Finished to the bible (Mike OK'd the test island 2026-12-21: "Felt really
+  good, keep building!"):** everything on the water, the five islands and the sea floor. Real-time shadows are off (LT-12): every shadow is painted.
+  `_warm_up()` draws whatever turns up later once at a speck's size in the first frames, so nothing uploads mid-chase: add new models there.
+  Flat water effects (current and rip, whirlpool, wake, net) are one quad each: `SHEETS`, `_overlay()`.
+  Things that repeat have no node: `_draw_item` places them each frame with `_put` (one MultiMesh per model, `BATCHES` = most at once). Finished models load through `OceanView.model()`.
+  `assets/shaders/light.gdshaderinc` is the one light (bible §5) for characters, props and islands. `water.gdshader` draws all shallows and
+  foam from the shore list `_sync_shores` sends; an island's outline (`PHASES`, `WOBBLE`) must match in `build_islands.py` and `OceanView.SHORES`.
+  Build scripts: `build_islands.py`, `build_pickups.py`, `build_hazards.py` (jelly, ropes), `build_props.py` (boats, junk, seaweed, best line, sea floor), `build_water_noise.py`; `build_world_frames.py` = kickoff sketches of the other props.
 - Characters are soft low-poly models (Mike, 2026-12-21: "similar to Sneaky Sasquatch", but "low poly shouldn't mean you
   see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
   (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
@@ -55,8 +61,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
 - `scripts/ui/hud.gd` — distance (counts down to the record line for the last 60 m), shells, goals while resting, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
   title, pause (tuning sliders, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
-- **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are only ever earned by swimming (no real
-  money for now). `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
+- **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are earned by swimming; Mike wants
+  Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
   `scripts/goals.gd` (pure): three goals at a time, `POOL` = kinds, steps, pay; at least one always adds up across runs; a run goal
   not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
@@ -74,6 +80,11 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
   (`tools/tests/controls_test.gd` checks both).
+- **The opening (Mike, 2026-12-21: "relaxing on a lounge chair, and then getting up and jumping into the water"):** on the title the
+  swimmer sunbathes, seen from close by; the first touch plays 1.8 s (startled, over the lounger, run, dive) and the swim starts at the
+  splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
+  match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
+  Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
 - `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
   sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
 
@@ -82,8 +93,9 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   dodging bot ~380 m median, shark types met). `controls_test.gd` the same way: thumb, swimming, dodges per shark, watching beats blind.
   `shells_test.gd`: shells, goals, shop, and what a run earns.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
-  res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
-  On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|meg` and `WHEN=caught|rest` pick a moment.
+  res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`. `ISLAND=palm|sandbar|lighthouse|raft` picks the first island (with `WHEN=rest`, or `POSE=behind` too).
+  `SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best` with `--autoplay --noshark --far=1000` puts the first one just ahead.
+  On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|behind|meg` and `WHEN=caught|rest` pick a moment.
 - Web build (for trying it in a browser): `godot --headless --path . --export-release "Web" build/web/index.html`,
   then `python3 tools/web/pack_web.py build/web` -> `build/web_packed/` (engine and data as gzip+base64 scripts, for
   hosts that serve only web file types under 32 MiB, like claude.ai artifacts).
@@ -153,4 +165,5 @@ Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3
 - `icon.png` (1024², no alpha) comes from `tools/make_icon.gd` until real art replaces it. First App Store submission needs the bundle id registered + an ASC app record.
 
 ## Art direction
-<!-- ART-IMPORTS: /art-direction-kickoff replaces this comment with @docs/art/ART_BIBLE.md and @docs/art/ART_DECISIONS.md -->
+@docs/art/ART_BIBLE.md
+@docs/art/ART_DECISIONS.md

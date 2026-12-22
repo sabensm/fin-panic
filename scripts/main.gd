@@ -1,15 +1,16 @@
 extends Node3D
-## Fin Panic: flow and input. Title (resting on the beach) -> swim -> caught -> results -> swim again.
+## Fin Panic: flow and input. Title (sunbathing on the beach) -> the opening (up and into the sea) -> swim -> caught -> results -> swim again.
 ## The rules are in RunSim (scripts/sim), the drawing in OceanView, the overlay in Hud.
 ##
 ## Controls: one thumb, held down to swim the way it points (Thumb). Touch the water to leave an island. A perfect dodge
 ## plays in slow motion for a moment.
 ## Desktop: arrow keys swim that way, space swims hard, up leaves an island. Debug: -- --autoplay lets the bot swim.
 
-enum State { TITLE, PLAY, PAUSE, OVER, SHOP }
+enum State { TITLE, OPENING, PLAY, PAUSE, OVER, SHOP }
 
 const STEP := 1.0 / 60.0
 const LAND_WAIT := 0.35  ## s on an island before a touch can push off again (a panicky tap mustn't)
+const HURRY_FROM := 0.25  ## s into the opening before another touch hurries it (a double tap mustn't)
 const SLOW := 0.25  ## speed of the game at a perfect dodge
 const SLOW_HOLD := 0.16  ## s (real time) it stays there
 const SLOW_EASE := 0.22  ## s to come back up to speed
@@ -113,6 +114,7 @@ func _new_run(title: bool) -> void:
 	_apply_settings()
 	view.title_mode = title
 	view.set_sim(sim)
+	hud.modulate.a = 1.0
 	hud.reset(sim, view, title)
 	hud.show_goals(goals.active)
 	state = State.TITLE if title else State.PLAY
@@ -186,6 +188,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if t.pressed and _finger == -1:
 			_finger = t.index
 			_thumb.press(t.position)
+			if state == State.OPENING and view.opening_t > HURRY_FROM:
+				view.hurry = true
 			if sim.mode == RunSim.Mode.REST and _rest_t > LAND_WAIT:
 				_want_leave = true
 		elif not t.pressed and t.index == _finger:
@@ -233,11 +237,18 @@ func _process(scaled_dt: float) -> void:
 	_rest_t = _rest_t + dt if sim.mode == RunSim.Mode.REST else 0.0
 	hud.show_thumb(_thumb, state == State.PLAY and sim.mode == RunSim.Mode.SWIM)
 	if state == State.TITLE and _want_leave:
-		state = State.PLAY
+		state = State.OPENING
 		view.title_mode = false
-		hud.show_title = false
-		hud.reset(sim, view, false)
-		Save.add("runs", 1)
+		view.play_opening()
+	if state == State.OPENING:
+		hud.modulate.a = move_toward(hud.modulate.a, 0.0, dt / 0.2)
+		if view.opening_done():
+			state = State.PLAY
+			_want_leave = true
+			hud.reset(sim, view, false)
+			Save.add("runs", 1)
+	elif hud.modulate.a < 1.0:
+		hud.modulate.a = move_toward(hud.modulate.a, 1.0, dt / 0.25)
 	# A frame that's within a hair of 1/60 s is one step, not sometimes none and sometimes two (that shows as judder).
 	_acc = minf(_acc + (STEP if absf(dt - STEP) < 0.003 else dt), STEP * 6.0)
 	_slow_t += dt
@@ -247,6 +258,7 @@ func _process(scaled_dt: float) -> void:
 		var input := _swim_input()
 		if bot and state == State.PLAY:
 			input = bot.input(sim, STEP * _pace)
+			input.leave = input.leave or _want_leave
 		if state == State.PLAY:
 			_want_leave = false
 		sim.step(STEP * _pace, input)

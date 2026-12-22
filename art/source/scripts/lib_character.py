@@ -280,20 +280,21 @@ class Sculpt:
         self.paint(skin, rows, color, weight, lift)
 
     # -- output
-    def finish(self, name, ao=0.55, around=None):
-        """ao: how deep the painted-in soft shadow goes. around: other Sculpts that cast it too."""
+    def finish(self, name, ao=0.55, around=None, reach=0.45, cool=1.0):
+        """ao: how deep the painted-in soft shadow goes. around: other Sculpts that cast it too.
+        reach: how far (m) a neighbour still darkens. cool: how blue the shadow goes (1 = as on the characters)."""
         me = bpy.data.meshes.new(name)
         me.from_pydata([tuple(p) for p in self.v], [], self.f)
         me.validate()
         me.shade_smooth()
-        shade = self._occlusion(me, around or []) if ao > 0 else [1.0] * len(me.vertices)
+        shade = self._occlusion(me, around or [], reach) if ao > 0 else [1.0] * len(me.vertices)
         attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
         uv = me.uv_layers.new(name="Rest")  # rest position (across, up): the shader draws swimsuit patterns with it
         for poly, col in zip(me.polygons, self.c):
             base, zone = rgb(col), col in ZONES
             for li, vi in zip(poly.loop_indices, poly.vertices):
                 k = 1.0 - ao * (1.0 - shade[vi])
-                tint = (k, k, k) if zone else (k ** 1.12, k ** 1.05, k ** 0.85)  # creases go a little cool
+                tint = (k, k, k) if zone else (k ** (1 + .12 * cool), k ** (1 + .05 * cool), k ** (1 - .15 * cool))  # creases go a little cool
                 attr.data[li].color = (base[0] * tint[0], base[1] * tint[1], base[2] * tint[2], 1.0)
                 co = me.vertices[vi].co
                 uv.data[li].uv = (co.x, 1.0 - co.z)
@@ -309,7 +310,7 @@ class Sculpt:
         print(f"TRIS {name} {sum(len(p.vertices) - 2 for p in me.polygons)}")
         return obj
 
-    def _occlusion(self, me, around):
+    def _occlusion(self, me, around, reach):
         """Soft shadow per vertex: how much of the sky above its surface is blocked close by."""
         verts, faces = [tuple(p) for p in self.v], [list(f) for f in self.f]
         for o in around:
@@ -328,8 +329,8 @@ class Sculpt:
             lit = total = 0.0
             for d in dirs:
                 total += d.z
-                _h, _n, _i, dist = tree.ray_cast(v.co + v.normal * 0.02, q @ d, 0.45)
-                lit += d.z * (1.0 if dist is None else dist / 0.45 * 0.8)
+                _h, _n, _i, dist = tree.ray_cast(v.co + v.normal * 0.02, q @ d, reach)
+                lit += d.z * (1.0 if dist is None else dist / reach * 0.8)
             out.append(lit / total)
         # Blur over neighbours so it reads as a gradient, never as facets.
         near = [[] for _ in out]

@@ -1,0 +1,322 @@
+[gd_scene format=4]
+
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_8h77x"]
+[ext_resource type="Texture2D" path="res://assets/textures/water_noise.png" id="2_ynjsc"]
+[ext_resource type="Shader" path="res://assets/shaders/sea_floor.gdshader" id="3_lgpnk"]
+[ext_resource type="Shader" path="res://assets/shaders/shade.gdshader" id="4_0sn45"]
+[ext_resource type="Shader" path="res://assets/shaders/character.gdshader" id="5_jti1k"]
+[ext_resource type="Shader" path="res://assets/shaders/island.gdshader" id="6_5uh7v"]
+[ext_resource type="Shader" path="res://assets/shaders/flow.gdshader" id="7_b5bia"]
+[ext_resource type="Shader" path="res://assets/shaders/whirl.gdshader" id="8_74xir"]
+[ext_resource type="Shader" path="res://assets/shaders/wake.gdshader" id="9_d2sb0"]
+[ext_resource type="Shader" path="res://assets/shaders/net.gdshader" id="10_jdfer"]
+[ext_resource type="Shader" path="res://assets/shaders/halo.gdshader" id="11_r2ka1"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_38dja"]
+resource_name = "water"
+render_priority = 1
+shader = ExtResource("1_8h77x")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/noise = ExtResource("2_ynjsc")
+shader_parameter/tint = Color(0.259, 0.769, 0.961, 1)
+shader_parameter/aqua = Color(0.459, 0.878, 0.82, 1)
+shader_parameter/sandy = Color(0.929, 0.929, 0.741, 1)
+shader_parameter/dip = 0.0
+shader_parameter/shore_count = 4
+shader_parameter/shores = PackedVector4Array(0, 8, 12, 7, -6.1834955, -64.162636, 3.2699032, 3.2699032, 7.898119, -144.15976, 3.1624174, 3.1624174, -8.307442, -225.25342, 3.125232, 3.125232, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/wobble = PackedVector4Array(0, 1.5708, 1.5708, 0.04, 1.4824, 0.6479, 2.4872, 0.055, 2.6, 1.1, 0.3, 0.055, 0.4, 2.1, 1, 0.07, 0, 0, 0, 0, 0, 0, 0, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_5xd8o"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fmswj"]
+resource_name = "sea_floor"
+render_priority = 0
+shader = ExtResource("3_lgpnk")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/noise = ExtResource("2_ynjsc")
+shader_parameter/base = Color(0.259, 0.769, 0.961, 1)
+shader_parameter/pale = Color(0.478, 0.89, 0.949, 1)
+shader_parameter/deep = Color(0.18, 0.702, 0.941, 1)
+shader_parameter/net_col = Color(0.86, 1, 0.98, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_kl821"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yl052"]
+render_priority = 2
+shader = ExtResource("4_0sn45")
+shader_parameter/tint = Color(0.031, 0.161, 0.42, 1)
+shader_parameter/strength = 0.42
+
+[sub_resource type="QuadMesh" id="QuadMesh_b1h6q"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i2asx"]
+resource_name = "character"
+render_priority = 0
+shader = ExtResource("5_jti1k")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/recolor = false
+shader_parameter/col_a = Color(1, 1, 1, 1)
+shader_parameter/col_b = Color(1, 1, 1, 1)
+shader_parameter/col_c = Color(1, 1, 1, 1)
+shader_parameter/pattern = 0
+shader_parameter/pattern_size = 0.2
+
+[sub_resource type="QuadMesh" id="QuadMesh_wil0r"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yascd"]
+resource_name = "character"
+roughness = 0.8
+
+[sub_resource type="QuadMesh" id="QuadMesh_eqec7"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qevqw"]
+resource_name = "island"
+render_priority = 0
+shader = ExtResource("6_5uh7v")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/stand = Vector3(0, 0, 1000000)
+
+[sub_resource type="QuadMesh" id="QuadMesh_67k12"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d7ghc"]
+render_priority = 2
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.72)
+
+[sub_resource type="QuadMesh" id="QuadMesh_mc7gg"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rfla4"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_nd6dd"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lxsx4"]
+render_priority = 4
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.23137255, 0.1882353, 0.8)
+
+[sub_resource type="QuadMesh" id="QuadMesh_s8qf2"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_w7ggm"]
+render_priority = 2
+shader = ExtResource("7_b5bia")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/noise = ExtResource("2_ynjsc")
+shader_parameter/size = Vector2(1, 1)
+shader_parameter/speed = 3.0
+shader_parameter/every = 2.6
+shader_parameter/band = Color(0.478, 0.89, 0.949, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_hmblb"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tmmwy"]
+render_priority = 2
+shader = ExtResource("8_74xir")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/spin = 1.0
+shader_parameter/lip = Color(0.259, 0.769, 0.961, 1)
+shader_parameter/deep = Color(0.05, 0.27, 0.56, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_7oyi8"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_clvjc"]
+render_priority = 2
+shader = ExtResource("9_d2sb0")
+shader_parameter/noise = ExtResource("2_ynjsc")
+
+[sub_resource type="QuadMesh" id="QuadMesh_mrume"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kdurq"]
+render_priority = 2
+shader = ExtResource("10_jdfer")
+shader_parameter/sun_dir = Vector3(-0.396, 0.788, 0.472)
+shader_parameter/sun_col = Vector3(0.64, 0.55, 0.35)
+shader_parameter/sky_col = Vector3(0.38, 0.47, 0.68)
+shader_parameter/sea_col = Vector3(0.24, 0.4, 0.62)
+shader_parameter/rim_dir = Vector3(0.35, 0.3, -0.89)
+shader_parameter/rim_col = Vector3(0.8, 0.95, 1)
+shader_parameter/rim = 1.0
+shader_parameter/gloss = 0.22
+shader_parameter/torn = 0.0
+shader_parameter/size = Vector2(1, 1)
+shader_parameter/cord = Color(0.541, 0.353, 0.208, 1)
+shader_parameter/rope = Color(1, 0.965, 0.902, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_3c11a"]
+
+[sub_resource type="Shader" id="Shader_tr1ae"]
+code = "
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float warn = 0.0;
+uniform vec3 early : source_color = vec3(1.0, 0.459, 0.078);
+uniform vec3 strike : source_color = vec3(1.0, 0.165, 0.122);
+uniform vec3 rail_col : source_color = vec3(1.0, 0.949, 0.851);
+void fragment() {
+	float x = abs(UV.x - 0.5) * 2.0;
+	float along = UV.y;
+	float chev = fract(along * 5.0 + x * 0.55 + TIME * 3.0);
+	float stripe = smoothstep(0.0, 0.03, chev) * (1.0 - smoothstep(0.46, 0.49, chev));
+	float rail = smoothstep(0.80, 0.84, x);
+	float edge = 1.0 - smoothstep(0.94, 1.0, x);
+	float fade = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.86, 1.0, along));
+	ALBEDO = mix(mix(early, strike, warn), rail_col, rail);
+	ALPHA = edge * fade * max(max(stripe * 0.95, rail * 0.9), 0.38) * (0.7 + 0.3 * warn);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jijw1"]
+render_priority = 3
+shader = SubResource("Shader_tr1ae")
+shader_parameter/warn = 0.0
+shader_parameter/early = Color(1, 0.459, 0.078, 1)
+shader_parameter/strike = Color(1, 0.165, 0.122, 1)
+shader_parameter/rail_col = Color(1, 0.949, 0.851, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_7v7la"]
+
+[sub_resource type="Shader" id="Shader_1x7q8"]
+code = "
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float r_in = 0.7;
+void fragment() {
+	vec2 d = UV * 2.0 - 1.0;
+	float r = length(d);
+	float a = atan(d.y, d.x);
+	float wob = sin(a * 9.0 + TIME * 1.3) * 0.02 + sin(a * 17.0 - TIME * 2.1) * 0.012;
+	float edge = r_in + wob;
+	float pulse = 0.5 + 0.5 * sin(TIME * 1.6);
+	float band = smoothstep(edge - 0.02, edge + 0.01, r) * (1.0 - smoothstep(edge + 0.04 + pulse * 0.05, edge + 0.1 + pulse * 0.08, r));
+	float outer = smoothstep(edge + 0.13, edge + 0.16, r) * (1.0 - smoothstep(edge + 0.18, edge + 0.24, r)) * (1.0 - pulse) * 0.6;
+	ALBEDO = vec3(1.0);
+	ALPHA = clamp(band * 0.85 + outer, 0.0, 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ekljx"]
+render_priority = 2
+shader = SubResource("Shader_1x7q8")
+shader_parameter/r_in = 0.5769230769230769
+
+[sub_resource type="QuadMesh" id="QuadMesh_55xv0"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iymlm"]
+render_priority = 3
+shader = ExtResource("11_r2ka1")
+shader_parameter/tint = Color(1, 0.965, 0.784, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_c52hq"]
+
+[node name="ShaderBake" type="Node3D" unique_id=1187027378]
+
+[node name="M00" type="MeshInstance3D" parent="." unique_id=558020242]
+material_override = SubResource("ShaderMaterial_38dja")
+mesh = SubResource("QuadMesh_5xd8o")
+
+[node name="M01" type="MeshInstance3D" parent="." unique_id=148221681]
+material_override = SubResource("ShaderMaterial_fmswj")
+mesh = SubResource("QuadMesh_kl821")
+
+[node name="M02" type="MeshInstance3D" parent="." unique_id=998197426]
+material_override = SubResource("ShaderMaterial_yl052")
+mesh = SubResource("QuadMesh_b1h6q")
+
+[node name="M03" type="MeshInstance3D" parent="." unique_id=149624329]
+material_override = SubResource("ShaderMaterial_i2asx")
+mesh = SubResource("QuadMesh_wil0r")
+
+[node name="M04" type="MeshInstance3D" parent="." unique_id=125208358]
+material_override = SubResource("StandardMaterial3D_yascd")
+mesh = SubResource("QuadMesh_eqec7")
+
+[node name="M05" type="MeshInstance3D" parent="." unique_id=497991823]
+material_override = SubResource("ShaderMaterial_qevqw")
+mesh = SubResource("QuadMesh_67k12")
+
+[node name="M06" type="MeshInstance3D" parent="." unique_id=1413657268]
+material_override = SubResource("StandardMaterial3D_d7ghc")
+mesh = SubResource("QuadMesh_mc7gg")
+
+[node name="M07" type="MeshInstance3D" parent="." unique_id=459665732]
+material_override = SubResource("StandardMaterial3D_rfla4")
+mesh = SubResource("QuadMesh_nd6dd")
+
+[node name="M08" type="MeshInstance3D" parent="." unique_id=231450563]
+material_override = SubResource("StandardMaterial3D_lxsx4")
+mesh = SubResource("QuadMesh_s8qf2")
+
+[node name="M09" type="MeshInstance3D" parent="." unique_id=2042739250]
+material_override = SubResource("ShaderMaterial_w7ggm")
+mesh = SubResource("QuadMesh_hmblb")
+
+[node name="M10" type="MeshInstance3D" parent="." unique_id=1721600140]
+material_override = SubResource("ShaderMaterial_tmmwy")
+mesh = SubResource("QuadMesh_7oyi8")
+
+[node name="M11" type="MeshInstance3D" parent="." unique_id=609309535]
+material_override = SubResource("ShaderMaterial_clvjc")
+mesh = SubResource("QuadMesh_mrume")
+
+[node name="M12" type="MeshInstance3D" parent="." unique_id=1967401691]
+material_override = SubResource("ShaderMaterial_kdurq")
+mesh = SubResource("QuadMesh_3c11a")
+
+[node name="M13" type="MeshInstance3D" parent="." unique_id=388197470]
+material_override = SubResource("ShaderMaterial_jijw1")
+mesh = SubResource("QuadMesh_7v7la")
+
+[node name="M14" type="MeshInstance3D" parent="." unique_id=1628394943]
+material_override = SubResource("ShaderMaterial_ekljx")
+mesh = SubResource("QuadMesh_55xv0")
+
+[node name="M15" type="MeshInstance3D" parent="." unique_id=390050532]
+material_override = SubResource("ShaderMaterial_iymlm")
+mesh = SubResource("QuadMesh_c52hq")
