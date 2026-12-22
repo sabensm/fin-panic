@@ -40,7 +40,7 @@ def jelly(k, high=.56, lobes=8, spots=True, arms=4):
         r = np.sin(b * np.pi * .46) * .655 + np.sin(flare * np.pi * .74) * (.09 + .075 * wave)
         z = high * (np.cos(b * np.pi * .46) * .86 + .14) - (1 - np.cos(flare * np.pi * .74)) * .145
         return np.stack([np.cos(a) * r, np.sin(a) * r, z + .02 * wave * flare], 1)
-    k.sheet(bell, lobes * 3, 10, lambda u, v: pale if v > .70 else body, None, wet=.92, loop=True, flip=True,
+    k.sheet(bell, lobes * 4, 10, lambda u, v: pale if v > .70 else body, None, wet=.92, loop=True, flip=True,
             tint=(pale, lambda v: .52 * (1 - smooth(0, .55, v))))  # paler at the crown, as if light came through
     if spots:
         for i, deg in enumerate((198, 232, 270, 308, 342)):

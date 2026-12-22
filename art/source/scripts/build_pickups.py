@@ -29,7 +29,7 @@ def fan(k, ribs, wide=.98, long=1.22, short=.34, high=.27, deep=.055, stripes=Tr
         roll = np.clip((v - .84) / .16, 0, 1) * np.pi * .62
         rho = .10 + (R - .10) * s + np.sin(roll) * .055
         top = (.10 + high * np.sin(np.pi * np.clip(s * .80 + .17, 0, 1)) + deep * wave * C.smooth(0, .5, s)) * (1 - .42 * t * t)
-        z = top - (1 - np.cos(roll)) * .13
+        z = top - (1 - np.cos(roll)) * .13 * (1 - .85 * np.abs(t) ** 6)
         a = t * wide * (1 + 0 * v)
         return np.stack([np.sin(a) * rho, -.66 + np.cos(a) * rho, z], 1)
     n = ribs * 6

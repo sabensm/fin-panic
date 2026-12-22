@@ -18,6 +18,7 @@ Three things make it look finished on few triangles:
 Axes while modelling: +Y forward (sharks, props) or -Y forward (the swimmer), +Z up. Everything takes numpy arrays of points.
 """
 import math
+import os
 
 import bpy
 import numpy as np
@@ -877,7 +878,10 @@ class Clay:
     def lit(self, shade=.55, cool=1.0, around=(), pose=None, samples=96, reach=0.0, bounce=1.0):
         """The colours with the baked light in them, one per triangle corner."""
         t, c = np.vstack(self.t), np.vstack(self.c)
-        light = bake_light(self, around, pose, samples, reach)
+        way = os.environ.get("LIGHT", "C")  # the lighting test: A the old short-range estimate, B a bake without colour, C this
+        light = estimate(self, around) if way == "A" else bake_light(self, around, pose, samples, reach)
+        if way == "B":
+            light = np.repeat((light @ np.array([.3, .5, .2]))[:, None], 3, 1)
         lum = light @ np.array([.3, .5, .2])
         tint = np.clip(light / np.maximum(lum, 1e-3)[:, None], .6, 1.6)
         k = 1 - shade * (1 - np.clip(lum, 0, 1))
@@ -902,6 +906,25 @@ def _zoned(c):
 
 
 # -- light ----------------------------------------------------------------------------------------------------------------
+
+def estimate(clay, around=(), reach=.45):
+    """The first kit's shadow: 24 short rays per vertex. Kept only for the lighting test (docs/art/ART_DECISIONS.md)."""
+    v, n = np.vstack(clay.v), np.vstack(clay.n)
+    tv, tt, base = [], [], 0
+    for o in [clay, *around]:
+        tv += np.vstack(o.v).tolist()
+        tt += (np.vstack(o.t)[~np.concatenate(o.ghosts)] + base).tolist()
+        base += o.count
+    tree = BVHTree.FromPolygons(tv, tt)
+    i = np.arange(24) + .5
+    z, a = np.sqrt(1 - i / 24 * .94), i * 2.39996
+    fan = np.stack([np.cos(a) * np.sqrt(1 - z * z), np.sin(a) * np.sqrt(1 - z * z), z], 1)
+    out = np.ones(len(v))
+    for q in range(len(v)):
+        rays = fan @ np.array(look_at(n[q])).T
+        out[q] = 1 - sum(tree.ray_cast(Vector(v[q] + n[q] * .012), Vector(r), reach)[0] is not None for r in rays) / 24
+    return np.repeat(out[:, None], 3, 1)
+
 
 def bake_light(clay, around=(), pose=None, samples=96, reach=0.0):
     """What a white sky sends to each vertex, blocked by the shape itself and coloured by what it bounces off: 1 = open.
