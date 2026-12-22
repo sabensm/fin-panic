@@ -161,7 +161,8 @@ var _floor_m: ShaderMaterial
 
 func _ready() -> void:
 	if lit:
-		Cosmetics.SHADER.code = load("res://tools/shots/style_light.gdshader").code
+		var shared: Shader = load("res://assets/shaders/character.gdshader")  # in memory only: every character and prop follows
+		shared.code = (load("res://tools/shots/style_light.gdshader") as Shader).code
 	super()
 	_lane_shader = Shader.new()
 	_lane_shader.code = LANE

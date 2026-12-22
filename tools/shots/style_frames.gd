@@ -29,8 +29,8 @@ func _ready() -> void:
 	hud.reset(sim, view, false)
 	if resting:
 		if view.lit:  # feet on the sand: a tight contact, then the body's soft shadow away from the sun
-			view._blob(view.w(sim.pos, 0.60), Vector2(0.62, 0.45), 0.0, Color(0.20, 0.16, 0.42, 0.55), 0.8)
-			view._blob(view.w(sim.pos + Vector2(0.55, 0.65), 0.62), Vector2(0.55, 1.15), -0.70, Color(0.24, 0.20, 0.46, 0.34), 0.45)
+			view._blob(view.w(sim.pos, 0.70), Vector2(0.80, 0.50), 0.0, Color(0.20, 0.16, 0.42, 0.60), 0.8)
+			view._blob(view.w(sim.pos + Vector2(0.60, 0.55), 0.76), Vector2(0.62, 1.25), -0.80, Color(0.24, 0.20, 0.46, 0.36), 0.5)
 	else:
 		view.shade(sim.pos, Vector2(0.75, 1.9), -sim.heading)
 	for s in sim.sharks:

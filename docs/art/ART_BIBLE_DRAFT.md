@@ -4,7 +4,6 @@
 > This bible defines the look, not the game design. Every rule has an ID so briefs, reviews and commits can cite it.
 > `docs/art/ART_DECISIONS.md` entries newer than this file win until they are folded in here.
 > Values marked (sv) are starting values: confirm them on the first finished test piece or on a phone.
-> Marked **[OPEN]**: Mike hasn't ruled on it yet; the text is the recommendation.
 
 ## 0. Game & scope
 - Game: one-thumb endless swim. Goofy sharks hunt you one at a time; islands let you rest. The art's first job is to be read at a glance on a phone.
@@ -47,27 +46,39 @@
 | CV-6 | **Purple: it stings** | `#C65BE0` / `#F0B8FA` | Jellyfish only |
 | CV-7 | **Buoy green: the way through** | `#1FB86A` + white | Gap buoys and flags only |
 | CV-8 | Rope and net | cream `#FFF6E6`, navy `#1F3F66`, net `#8A5A35` | Barriers read as a solid line |
-| CV-9 | Sand | `#FFE0A0`, top `#FFECC2`, wet `#E9BE7C`, shadow `#E2B878` | |
+| CV-9 | Sand | `#F7DCA0`, top `#FBE9C2`, wet `#E9BE7C`, shadow `#C4AEB4` | |
 | CV-10 | Plants | leaf `#3FA845` / `#5CC252`, rib `#9BE06A`, grass `#7CCB4E` | On land only, warmer than CV-7. Seaweed: dark teal `#1F7A6B` |
 | CV-11 | Wood and stone | `#B97B48`, `#9A6238`, rock `#A9B4C4` | |
 | CV-12 | Sea floor pieces | `#5DBFC6`, `#7CCDC2`, `#55AFC8`, `#90D6E0` | Within 16 ΔE of a water colour: never mistaken for a pickup |
 | CV-13 | Ink pickup | `#3B3F8F` | Moved off purple, which means sting |
 | CV-14 | Boats | white hull; stripes navy, `#FF8F3A` or `#2BA6A4` | No red boats |
 
-- CV-15 Contrast rule: every shark's back is at least 20 ΔE (CIE76) from the open water, in every theme. Lagoon measured 2026-12-21: Great White 24, Hammerhead 27 (11 in the old water), Megalodon 42, Bull 80, Tiger 111.
+- CV-15 Contrast rule: every shark's back is at least 20 ΔE (CIE76) from the open water, in every theme. Lagoon with the final light, measured 2026-12-21: Great White 28, Hammerhead 29 (11 in the old water), Megalodon 45, Bull 80, Tiger 106.
 - CV-16 Value rule: water is light-to-middle (L 69-85). Rewards and foam are the lightest things, sharks the darkest.
 
 ## 5. Lighting, Godot Mobile recipe (LT-)
-- LT-1 One soft sun, worked out in `character.gdshader`: direction (-0.396, 0.788, 0.472), sun `(0.92, 0.84, 0.72)`, sky `(0.50, 0.62, 0.74)`, sea bounce `(0.30, 0.52, 0.58)`. Characters and props use this same shader.
-- LT-2 Scene light for anything not yet on that shader: `DirectionalLight3D` rotation (-52, -40, 0), `#FFF1D6`, energy 0.85; ambient `#CFEFFF`, energy 0.42. Remove both once the world is converted.
-- LT-3 Tonemap Linear, exposure 1.0, glow off, so palette colours reach the screen as written.
-- LT-4 No fog and no sky; background `#7FD6EA`.
-- LT-5 No lightmaps or probes. Crease shadow is painted into vertices at build time (`ao` 0.50-0.55).
-- LT-6 Shadows are drawn, not rendered: floating things drop a soft blob on the **sea floor**, offset away from the sun; palms and huts lay a flat `CV-9 shadow` shape on their own sand. Real-time shadows go off once every prop has one.
+Three lights, all worked out inside the model shader, so they cost no light passes and look the same on phone and Mac. Numbers are linear RGB; reference shader: `tools/shots/style_light.gdshader`.
+
+| ID | Light | Value | Job |
+|---|---|---|---|
+| LT-1 | **Key**: warm sun, front left | direction `(-0.396, 0.788, 0.472)`, colour `(0.64, 0.55, 0.35)`, wrap `smoothstep(-0.40, 0.82)` | Gives every form a light side and a turned side |
+| LT-2 | **Fill**: cool sky above, sea bounce below | sky `(0.38, 0.47, 0.68)`, sea `(0.24, 0.40, 0.62)` | Shadows go blue, never black or grey |
+| LT-3 | **Rim**: pale light from behind | direction `(0.35, 0.30, -0.89)`, colour `(0.80, 0.95, 1.00)`, strength 1.0, power 1.6 | Lifts the far edge of a shape off the sea. Far edges only, never an all-round glow |
+
+- LT-4 No blow-outs: key plus sky stays at or under 1.03 per channel, and no large surface has a channel above `#FB` in its palette colour.
+- LT-5 **Shadow tint:** painted shadows are blue or violet. Sand shadow `#C4AEB4`, on-water contact `#08296B`, feet on sand `#33296B`. No black, grey or brown shadow anywhere.
+- LT-6 **Contact (AO):** crease shadow is baked into vertices at build time. Characters: strength 0.55, reach 0.45 m. Props: 0.55, 0.45 m, cooler tint. Islands: 0.66, 1.1 m, so rocks, trunks and grass sit in the sand.
+- LT-7 **Everything touches something.** Floating things: a tight soft dark blob at the waterline (42% strength) plus a shadow on the sea floor. Things on sand: a contact blob, plus a longer soft shadow away from the sun. Swimmers and sharks at the surface sit in their foam.
+- LT-8 **Air:** things pale toward `(0.60, 0.88, 0.98)` from 31 m to 47 m from the camera, 34% at most, on props, water and sea floor alike. Done in the shaders, not Godot fog. In play it only reaches the top third of the screen. Strike lanes, the HUD and its markers are never hazed.
+- LT-9 **Tonemap: Linear**, exposure 1.0. ACES and AgX were rendered on this frame (2026-12-21): ACES bleached the water and foam together, AgX greyed the colours. Both suit realistic light; ours is painted.
+- LT-10 **Glow: off.** It is a daytime world and glow costs full-screen passes. The one lamp we have, in the lighthouse, gets a soft painted halo instead.
+- LT-11 **Baked light:** the vertex shadow in LT-6 is our bake. No lightmaps: the course is generated as you swim.
+- LT-12 Real-time shadows go off once every prop has its painted one.
+- LT-13 A theme may change light colours and shadow tint, but keeps all three lights, contact and air.
 
 ## 6. Materials (MT-)
-- MT-1 Models: `character.gdshader`, unshaded with built-in light. No StandardMaterial3D in finished art.
-- MT-2 Finish: `rim` 0.24, `gloss` 0.22 for everything; sand, rock and leaves `gloss` 0.05 (sv).
+- MT-1 Models: `character.gdshader`, unshaded with the three lights of §5 built in. No StandardMaterial3D in finished art.
+- MT-2 Finish: rim as LT-3, `gloss` 0.22 for everything; sand, rock and leaves `gloss` 0.05 (sv).
 - MT-3 No textures on models: vertex colour only. The water may use one tiling noise texture, 256 px (sv), to replace costly shader maths.
 - MT-4 Water is two layers: an opaque painted sea floor 2.6 m down, and a see-through surface (alpha 0.20) carrying foam and glints. Sunk sharks must stay visible through it (the Great White's tell).
 - MT-5 Sun net: wide, soft, broken up, 15% strength at most, and only over pale patches.
@@ -88,7 +99,7 @@
 - UI-1 Font: Fredoka Bold (SIL OFL 1.1), ink `#13324A`.
 - UI-2 Sizes on the 720-wide base: distance 76, headings 44-84, buttons 28-48, body 24-32, never under 22.
 - UI-3 Cards: cream `#FFF6E6`, corner radius 44. Buttons: rounded with a darker lower lip; coral `#FF6B4A` for swim, green `#2FC97E` for yes, purple `#7B4FD6` for the wardrobe. Taps at least 44 pt.
-- UI-4 **[OPEN]** Light tidy-up only: round stamina bar to match the cards, gold shell icon (CV-4), and pictures of the real item in the wardrobe instead of coloured circles.
+- UI-4 **Out of scope for now** (Mike: "We can tackle the whole menu another time"). Ideas kept for then: round stamina bar to match the cards, gold shell icon (CV-4), and pictures of the real item in the wardrobe instead of coloured circles.
 - UI-5 Text over water always has the ink outline, and never fades to grey.
 
 ## 10. Camera & framing (CM-)
@@ -131,23 +142,25 @@
 5. All five sharks at least 20 ΔE from the open water (CV-15)
 6. Greyscale: rewards and foam lightest, sharks darkest (CV-16)
 7. Only palette colours used (CV-, EX-4)
-8. Same light and finish as the swimmer standing next to it (LT-1, MT-1)
-9. Grounded: painted crease shadow, plus a sand or sea-floor shadow (LT-5, LT-6)
-10. Within budget; 60 fps with `--perf` on the phone (BU-)
-11. Swimmer not hidden while resting (CM-4)
-12. Export rules (EX-1 to EX-3)
+8. Three lights visible: light side, cool shadow side, pale far edge; same as the swimmer next to it (LT-1 to LT-3)
+9. Grounded: soft contact shadow, tinted blue or violet, never black; no blown-out patches (LT-4 to LT-7)
+10. Far things paler than near things, and shells, hazards and gaps still stand out there (LT-8)
+11. Within budget; 60 fps with `--perf` on the phone (BU-)
+12. Swimmer not hidden while resting (CM-4)
+13. Export rules (EX-1 to EX-3)
 
 ## 15. Locked style frames
 | Frame | File | Locked on | Locks |
 |---|---|---|---|
-| A. Lagoon | `art/source/style_frames/kickoff_a_lagoon.png` | 2026-12-21 (picked; locks when this draft is agreed) | Base look: water, palette, prop shapes |
+| A. Lagoon | `art/source/style_frames/lagoon_lit_swim.png`, `lagoon_lit_rest.png` | 2026-12-21 (picked; locks when this draft is agreed) | Base look: water, palette, prop shapes, lighting |
 | B. Bath Toys | `art/source/style_frames/kickoff_b_bath_toys.png` | theme, later | Mood and colours only |
 | C. Postcard | `art/source/style_frames/kickoff_c_postcard.png` | theme, later | Mood and colours only |
 
-## 16. Themes and distance (TH-)
+## 16. Seas: themes (TH-)
 - TH-1 Lagoon is finished first. No theme work starts until it has shipped-quality art and passes on a phone.
 - TH-2 A theme swaps the palette, the water shader and the foam. Prop shapes stay the same, so a theme costs days of colour work, not a second set of models. (The frames show different palm shapes per look; those are dropped.)
 - TH-3 The job colours (CV-4 to CV-7) keep their meaning in every theme and may only shift in shade.
 - TH-4 Bath Toys: water `#165ED9` / `#2175ED`, shallows `#29B3F5`, glints `#6BB8FF`, thick bubbly foam. Postcard: water `#A7E0D1` / `#97D7CC`, wave marks `#6BC2BD`, foam `#FFF9E6`, long shadows; its foam and swimmer need more contrast before it can ship.
-- TH-5 **[OPEN]** How players get themes: a "Seas" tab in the wardrobe, bought with shells.
-- TH-6 **[OPEN]** Distance changes the furniture, not the colours: reef and sandbars near the beach, a sunken boat and buoys further out, big dim shapes below from about 1,000 m. Replaces the earlier noon-to-dusk idea, because every time of day would have to be tuned and tested again in every theme.
+- TH-5 Themes are sold as **Seas**: very expensive in shells, the big thing to save for, with shell packs for money as the other way (Mike, 2026-12-21). Prices, packs and the shop itself are a later job.
+- TH-6 **The world does not change with distance** (Mike, 2026-12-21). One sea looks the same from the first metre to the last; only the hazards and sharks the rules bring in differ.
+- TH-7 Seas are looks only: same course, same tells, same contrast (CV-15), so a paid one is never easier.

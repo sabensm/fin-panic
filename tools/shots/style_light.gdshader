@@ -5,12 +5,12 @@ shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
 uniform vec3 sun_dir = vec3(-0.396, 0.788, 0.472);
-uniform vec3 sun_col = vec3(0.70, 0.57, 0.36);
+uniform vec3 sun_col = vec3(0.64, 0.55, 0.35);
 uniform vec3 sky_col = vec3(0.38, 0.47, 0.68);
 uniform vec3 sea_col = vec3(0.24, 0.40, 0.62);
 uniform vec3 rim_dir = vec3(0.35, 0.30, -0.89);
 uniform vec3 rim_col = vec3(0.80, 0.95, 1.00);
-uniform float rim = 0.55;
+uniform float rim = 1.0;
 uniform float gloss = 0.22;
 uniform vec3 air_col = vec3(0.60, 0.88, 0.98);
 uniform float air = 0.34;
@@ -58,11 +58,11 @@ void fragment() {
 	vec3 l = normalize((VIEW_MATRIX * vec4(sun_dir, 0.0)).xyz);
 	vec3 r = normalize((VIEW_MATRIX * vec4(rim_dir, 0.0)).xyz);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	float sun = smoothstep(-0.30, 0.85, dot(n, l));
+	float sun = smoothstep(-0.40, 0.82, dot(n, l));
 	float high = dot(n, up) * 0.5 + 0.5;
 	vec3 light = mix(sea_col, sky_col, high) + sun_col * sun;
 	float facing = clamp(dot(n, VIEW), 0.0, 1.0);
-	float back = pow(1.0 - facing, 1.8) * smoothstep(-0.05, 0.65, dot(n, r)) * rim;
+	float back = pow(1.0 - facing, 1.6) * smoothstep(-0.05, 0.65, dot(n, r)) * rim;
 	float glint = smoothstep(0.90, 0.97, dot(n, normalize(l + VIEW))) * gloss;
 	vec3 col = c * light + (c * 0.6 + 0.4) * rim_col * back + (c * 0.85 + 0.15) * glint * sun;
 	ALBEDO = mix(col, air_col, smoothstep(31.0, 47.0, -VERTEX.z) * air);
