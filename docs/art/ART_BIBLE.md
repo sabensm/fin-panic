@@ -107,6 +107,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 - CM-2 About 20 m of sea across the screen: roughly 18 pt per metre on a 390 pt wide phone.
 - CM-3 Smallest thing that matters in play: 18 pt across. Shells are therefore about 1.2 m wide in the model.
 - CM-4 Nothing on an island may hide the swimmer: tall things stand behind or beside the landing side.
+- CM-5 Title: close on the lounger, 9.8 m up and 5.2 m behind. The opening pulls out to the swim camera at the dive, lasts 2 s at most, and never plays on a retry.
 
 ## 11. Per-asset budgets (BU-), all (sv) except BU-1
 | ID | Asset class | Tris | Materials | Texture | Notes |
