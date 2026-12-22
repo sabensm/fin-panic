@@ -3,7 +3,7 @@ extends Node
 ## saves the screen every EVERY seconds to tools/out/shot_NN.png.
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility \
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
-## POSE=surf|tube|tired|ride|stun|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
+## POSE=surf|tube|tired|ride|stun|behind|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
 ## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
@@ -48,6 +48,9 @@ func _process(dt: float) -> void:
 			"tired": held.stamina = 0.0
 			"ride": held.ride_t = 1.0
 			"stun": held.stun_t = 0.5
+			"behind":  # come ashore from the far side of the first island (is the swimmer hidden by the palms?)
+				if held.islands.size() > 1 and not held.islands[1].visited:
+					held.pos = Vector2(held.islands[1].x + 0.4, held.islands[1].y + held.islands[1].r + 0.2)
 			"meg":  # the Megalodon's shadow, then its wave, right away
 				if held.meg.is_empty() and held.pos.y > 4.0 and held.pos.y < 40.0:
 					held.meg = {"state": &"tell", "st": 0.0, "wave_y": 0.0, "hit": false, "x": 0.0}

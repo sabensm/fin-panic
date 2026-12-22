@@ -1,6 +1,6 @@
 shader_type spatial;
-// Islands: the character light on vertex colours, plus two things only land needs. Palms sway (how much is in the
-// vertices' alpha, painted by build_islands.py) and whoever stands here gets a soft shadow that lies on the sand's own
+// Islands: the character light on vertex colours, plus two things only land needs. Palms sway (how much is in
+// UV.x, set by build_islands.py) and whoever stands here gets a soft shadow that lies on the sand's own
 // curve (bible LT-5, LT-7, MO-5).
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://assets/shaders/light.gdshaderinc"
@@ -10,7 +10,7 @@ uniform vec3 stand = vec3(0.0, 0.0, 1000000.0);  // the swimmer's feet, world sp
 varying vec3 wp;
 
 void vertex() {
-	float loose = 1.0 - COLOR.a;
+	float loose = UV.x;
 	vec3 at = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float t = TIME * 1.7 + at.z;
 	VERTEX.x += loose * (sin(t) * 0.09 + sin(t * 2.3 + VERTEX.z * 1.5) * 0.025);

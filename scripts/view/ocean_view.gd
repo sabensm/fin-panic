@@ -1,91 +1,46 @@
 class_name OceanView
 extends Node3D
-## Draws a RunSim: the ocean, islands, swimmer, sharks, pickups and hazards, all built from primitive meshes (no art
-## files yet, brief: placeholder art). Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
+## Draws a RunSim: the ocean, islands, swimmer, sharks, pickups and hazards. Finished to the art bible: the water, the palm
+## island, shells and coconuts (models from art/export). The rest is still placeholder, primitive meshes made here. Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
 
-const WATER := Color("2ec4d6")
 const SAND := Color("d9a352")
-const SAND_WET := Color("d9b86a")
-const FLOOR := Color("1d8aa0")
 
-const CAUSTIC := """
-float caustic(vec2 p, float t) {
-	vec2 q = mod(p, 6.2831853) - 250.0;
-	vec2 i = q;
-	float c = 1.0;
-	float inten = 0.005;
-	for (int n = 0; n < 4; n++) {
-		float tt = t * (1.0 - (3.5 / float(n + 1)));
-		i = q + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
-		c += 1.0 / length(vec2(q.x / (sin(i.x + tt) / inten), q.y / (cos(i.y + tt) / inten)));
-	}
-	c /= 4.0;
-	c = 1.17 - pow(c, 1.4);
-	return clamp(pow(abs(c), 8.0), 0.0, 1.0);
+const WATER := preload("res://assets/materials/water.tres")
+const SEA_FLOOR := preload("res://assets/materials/sea_floor.tres")
+const ISLAND := preload("res://assets/materials/island.tres")
+const MODELS := {
+	&"island_palm": preload("res://art/export/island_palm.glb"),
+	&"shell": preload("res://art/export/pickup_shell.glb"),
+	&"nut": preload("res://art/export/pickup_nut.glb"),
+	&"coconut": preload("res://art/export/pickup_coconut.glb"),
 }
-"""
+const ISLAND_BUILT_AT := 3.3  ## m, the radius the island models are made at (RADIUS in build_islands.py)
+const SHORE_WOBBLE := Vector4(1.4824, 0.6479, 2.4872, 0.055)  ## their outline: PHASES and WOBBLE in build_islands.py
+const MAX_SHORES := 6  ## as in water.gdshader
+const FLOOR_Y := -2.6
+## Half size (m) of the soft shadow under each floating thing (bible LT-7).
+const SHADES := {&"shell": 0.75, &"nut": 0.45, &"coconut": 0.95}
+const MAX_SHADES := 64
 
-const WATER_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
-uniform float dip = 0.0;
-varying vec3 wp;
-""" + CAUSTIC + """
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	vec2 p = wp.xz;
-	// Toward the top of the screen (far away) the sea turns lighter and bluer, like looking across it.
-	float far = clamp((CAMERA_POSITION_WORLD.z - wp.z - 8.0) / 40.0, 0.0, 1.0);
-	vec3 near_col = vec3(0.05, 0.62, 0.74);
-	vec3 far_col = vec3(0.30, 0.78, 0.90);
-	vec3 col = mix(near_col, far_col, far);
-	// Surface ripples: soft bright web lines drifting with the swell.
-	float c1 = caustic(p * 0.42 + vec2(TIME * 0.05, TIME * 0.03), TIME * 0.5 + 23.0);
-	float c2 = caustic(p * 0.23 - vec2(TIME * 0.02, 0.0), TIME * 0.35 + 7.0);
-	col += vec3(0.55, 0.95, 1.0) * (c1 * 0.22 + c2 * 0.12);
-	// Sun sparkle: tiny glints that flick on and off.
-	float g = sin(p.x * 3.1 + TIME * 2.3) * sin(p.y * 2.7 - TIME * 1.9) * sin((p.x + p.y) * 1.7 + TIME * 1.3);
-	float glint = smoothstep(0.82, 0.98, g) * (0.4 + 0.6 * far);
-	col += glint * 0.55;
-	col = mix(col, col * vec3(0.45, 0.5, 0.7), dip);
-	ALBEDO = col;
-	ALPHA = clamp(0.62 + far * 0.25 + c1 * 0.1 + glint * 0.3, 0.0, 1.0);
-}
-"""
-
-const FLOOR_SHADER := """
-shader_type spatial;
-render_mode unshaded;
-uniform vec4 base : source_color;
-varying vec3 wp;
-""" + CAUSTIC + """
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	float c = caustic(wp.xz * 0.55 + vec2(TIME * 0.04), TIME * 0.6);
-	float c2 = caustic(wp.xz * 0.31 - vec2(TIME * 0.03), TIME * 0.45 + 11.0);
-	// Deeper parts darker (sand cones slope down to the floor).
-	float depth = clamp(-wp.y / 2.6, 0.0, 1.0);
-	vec3 col = base.rgb * mix(1.15, 0.8, depth);
-	col += vec3(1.0, 1.0, 0.92) * (c * 0.35 + c2 * 0.2) * mix(1.0, 0.6, depth);
-	ALBEDO = col;
-}
-"""
-
-## The strike lane a shark is about to use: red-orange chevrons racing along it, getting stronger to the strike.
+## The strike lane a shark is about to use: solid red chevrons racing along it between two pale rails (bible CV-5), so it
+## reads on pale water too. Starts orange, turns red as the strike comes.
 const LANE_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float warn = 0.0;
+uniform vec3 early : source_color = vec3(1.0, 0.459, 0.078);
+uniform vec3 strike : source_color = vec3(1.0, 0.165, 0.122);
+uniform vec3 rail_col : source_color = vec3(1.0, 0.949, 0.851);
 void fragment() {
 	float x = abs(UV.x - 0.5) * 2.0;
 	float along = UV.y;
-	float chev = fract(along * 5.0 + x * 0.6 + TIME * 3.0);
-	float stripe = smoothstep(0.0, 0.08, chev) * (1.0 - smoothstep(0.35, 0.45, chev));
-	float edge = 1.0 - smoothstep(0.75, 1.0, x);
-	float fade = smoothstep(0.0, 0.15, along) * (1.0 - smoothstep(0.8, 1.0, along));
-	vec3 col = mix(vec3(1.0, 0.62, 0.12), vec3(1.0, 0.2, 0.2), warn);
-	ALBEDO = col;
-	ALPHA = edge * fade * (0.25 + stripe * 0.7) * (0.45 + 0.55 * warn);
+	float chev = fract(along * 5.0 + x * 0.55 + TIME * 3.0);
+	float stripe = smoothstep(0.0, 0.03, chev) * (1.0 - smoothstep(0.46, 0.49, chev));
+	float rail = smoothstep(0.80, 0.84, x);
+	float edge = 1.0 - smoothstep(0.94, 1.0, x);
+	float fade = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.86, 1.0, along));
+	ALBEDO = mix(mix(early, strike, warn), rail_col, rail);
+	ALPHA = edge * fade * max(max(stripe * 0.95, rail * 0.9), 0.38) * (0.7 + 0.3 * warn);
 }
 """
 
@@ -174,8 +129,6 @@ var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
 var _floor: MeshInstance3D
-var _water_mat: ShaderMaterial
-var _floor_shader: Shader
 var _foam_shader: Shader
 var _nodes := {}  ## id -> Node3D (islands, items)
 var _sharks := {}  ## id -> Node3D
@@ -193,6 +146,9 @@ var _fx: Array[Dictionary] = []  ## short-lived rings and splashes
 var _mats := {}
 var _shaders := {}
 var _gulp_t := -1.0
+var _shade_top: MultiMesh  ## soft dark edges where things meet the water
+var _shade_floor: MultiMesh  ## their shadows on the sea floor
+static var _meshes := {}
 
 
 func _ready() -> void:
@@ -203,6 +159,7 @@ func _ready() -> void:
 	cam.far = 220.0
 	add_child(cam)
 	_build_water()
+	_build_shades()
 	_build_buoys()
 	_best_line = _make_best_line()
 	add_child(_best_line)
@@ -304,6 +261,7 @@ func _process(dt: float) -> void:
 		return
 	_sync_islands()
 	_sync_items(dt)
+	_sync_shades()
 	_sync_sharks(dt)
 	_sync_swimmer(dt)
 	_sync_meg(dt)
@@ -311,7 +269,7 @@ func _process(dt: float) -> void:
 	_update_camera(dt)
 	var c := Vector3(cam_x, 0.0, -cam_y - 15.0)
 	_water.position = Vector3(c.x, 0.0, c.z)
-	_floor.position = Vector3(c.x, -2.6, c.z)
+	_floor.position = Vector3(c.x, FLOOR_Y, c.z)
 	_buoys.position = Vector3(0.0, 0.0, -floorf(cam_y / 3.0) * 3.0)
 
 
@@ -440,39 +398,74 @@ func torus(inner: float, outer: float) -> TorusMesh:
 # --- Water, buoys, best line -----------------------------------------------------------------------------------
 
 func _build_water() -> void:
-	var sh := Shader.new()
-	sh.code = WATER_SHADER
-	_water_mat = ShaderMaterial.new()
-	_water_mat.shader = sh
-	_water_mat.render_priority = 1
+	_water = _sheet(WATER)
+	_floor = _sheet(SEA_FLOOR)
+
+
+func _sheet(m: Material) -> MeshInstance3D:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(120.0, 140.0)
-	_water = MeshInstance3D.new()
-	_water.mesh = pm
-	_water.material_override = _water_mat
-	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_water)
-	var fm := PlaneMesh.new()
-	fm.size = Vector2(120.0, 140.0)
-	_floor = MeshInstance3D.new()
-	_floor.mesh = fm
-	_floor.material_override = floor_mat(FLOOR)
-	add_child(_floor)
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 
-## The sea floor and the sand under the shallows: lit by moving caustics, so the water reads as clear and sunny.
-func floor_mat(c: Color) -> ShaderMaterial:
-	var key := "floor" + c.to_html()
-	if _mats.has(key):
-		return _mats[key]
-	if _floor_shader == null:
-		_floor_shader = Shader.new()
-		_floor_shader.code = FLOOR_SHADER
-	var m := ShaderMaterial.new()
-	m.shader = _floor_shader
-	m.set_shader_parameter("base", c)
-	_mats[key] = m
-	return m
+## A finished model from art/export: one mesh, one shared material.
+static func model(key: StringName, m: Material = Character.PAINT) -> MeshInstance3D:
+	if not _meshes.has(key):
+		var scene: Node = (MODELS[key] as PackedScene).instantiate()
+		_meshes[key] = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		scene.free()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _meshes[key]
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # shadows are painted in
+	return mi
+
+
+## All soft shadows of floating things in two draws: one sheet on the water, one on the sea floor.
+func _build_shades() -> void:
+	var both: Array[MultiMesh] = []
+	for top in [true, false]:
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE * 2.0
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pm
+		mm.instance_count = MAX_SHADES
+		mm.visible_instance_count = 0
+		mm.custom_aabb = AABB(Vector3(-60, -5, -100000), Vector3(120, 10, 200000))
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://assets/shaders/shade.gdshader")
+		m.set_shader_parameter("strength", 0.42 if top else 0.36)
+		m.render_priority = 2 if top else 0  # the sea floor's are seen through the water
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		both.append(mm)
+	_shade_top = both[0]
+	_shade_floor = both[1]
+
+
+func _sync_shades() -> void:
+	var i := 0
+	for it in sim.items:
+		if i >= MAX_SHADES:
+			break
+		if not SHADES.has(it.kind) or absf(float(it.y) - cam_y) > 50.0:
+			continue
+		var r := float(SHADES[it.kind])
+		var p := w(Vector2(it.x, it.y))
+		_shade_top.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r * 1.25, 1.0, r * 1.25)), p + Vector3(0.05, 0.015, -0.05)))
+		_shade_floor.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), p + Vector3(1.1, FLOOR_Y + 0.05, -1.1)))
+		i += 1
+	_shade_top.visible_instance_count = i
+	_shade_floor.visible_instance_count = i
 
 
 ## Foam around an island's waterline: a ragged white band that breathes in and out.
@@ -546,9 +539,11 @@ func _make_best_line() -> Node3D:
 
 func _sync_islands() -> void:
 	var live := {}
+	var changed := false
 	for isl in sim.islands:
 		live[isl.id] = true
 		if not _nodes.has(isl.id):
+			changed = true
 			var n := _make_island(isl)
 			add_child(n)
 			_nodes[isl.id] = n
@@ -556,6 +551,30 @@ func _sync_islands() -> void:
 		if not live.has(id) and _nodes[id].has_meta("island"):
 			_nodes[id].queue_free()
 			_nodes.erase(id)
+			changed = true
+	if changed:
+		_sync_shores()
+	ISLAND.set_shader_parameter("stand", w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6))
+
+
+## Tells the water where land is: it draws the shallows and the foam (water.gdshader).
+func _sync_shores() -> void:
+	var at := PackedVector4Array()
+	var wobble := PackedVector4Array()
+	for isl in sim.islands:
+		if isl.kind == &"raft" or float(isl.y) < cam_y - 40.0 or at.size() >= MAX_SHORES:
+			continue
+		var r := float(isl.r)
+		if isl.kind == &"beach":  # a long placeholder mound, its middle a little behind
+			at.append(Vector4(isl.x, 2.0 - float(isl.y), 12.0, 7.0))
+		else:
+			at.append(Vector4(isl.x, -float(isl.y), r, r))
+		wobble.append(SHORE_WOBBLE if isl.kind == &"palm" else Vector4.ZERO)
+	WATER.set_shader_parameter("shore_count", at.size())
+	at.resize(MAX_SHORES)
+	wobble.resize(MAX_SHORES)
+	WATER.set_shader_parameter("shores", at)
+	WATER.set_shader_parameter("wobble", wobble)
 
 
 func _make_island(isl: Dictionary) -> Node3D:
@@ -565,14 +584,11 @@ func _make_island(isl: Dictionary) -> Node3D:
 	n.position = w(Vector2(isl.x, isl.y))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(isl.id) * 7919
-	# Shallows: a sand slope under the water (caustics play on it) and foam at the waterline.
-	var shelf := MeshInstance3D.new()
-	shelf.mesh = cyl(r + 1.0, r + 4.8, 2.5, 32)
-	shelf.material_override = floor_mat(SAND_WET)
-	shelf.position.y = -1.3
-	n.add_child(shelf)
-	if isl.kind != &"raft":
-		n.add_child(foam_ring(r + 0.15))
+	if isl.kind == &"palm":
+		var land := model(&"island_palm", ISLAND)
+		land.scale = Vector3.ONE * (r / ISLAND_BUILT_AT)
+		n.add_child(land)
+		return n
 	match isl.kind:
 		&"beach":
 			_dome(n, Vector3(0, -0.1, 2.0), Vector3(12.0, 0.8, 7.0), SAND)
@@ -602,15 +618,6 @@ func _make_island(isl: Dictionary) -> Node3D:
 			_dome(n, Vector3(0, -0.15, 0), Vector3(r + 0.2, 0.85, r + 0.2), SAND)
 			_dome(n, Vector3(rng.randf_range(-0.4, 0.4), 0.2, rng.randf_range(-0.4, 0.4)), Vector3(r * 0.7, 0.55, r * 0.7), SAND.lightened(0.08))
 	match isl.kind:
-		&"palm":
-			_dome(n, Vector3(-0.3, 0.42, -0.2), Vector3(r * 0.5, 0.35, r * 0.45), Color("7cc95a"))
-			_palm(n, Vector3(-0.3, 0.6, -0.2), rng, 1.0)
-			if r > 3.0:
-				_palm(n, Vector3(r * 0.45, 0.45, r * 0.3), rng, 0.8)
-			for i in 3:
-				var a := rng.randf() * TAU
-				_bush(n, Vector3(cos(a) * r * 0.45, 0.5, sin(a) * r * 0.45), rng)
-			_rock(n, Vector3(r * 0.65, 0.15, -r * 0.5), 0.45, rng)
 		&"lighthouse":
 			_rock(n, Vector3(-1.3, 0.25, 0.7), 1.0, rng)
 			_rock(n, Vector3(1.5, 0.2, -0.8), 0.85, rng)
@@ -644,13 +651,6 @@ func _dome(n: Node3D, at: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
 func _rock(n: Node3D, at: Vector3, s: float, rng: RandomNumberGenerator) -> void:
 	part(sphere(s, 7), Color("8d99ae").darkened(rng.randf_range(0.0, 0.2)), at, Vector3(rng.randf() * 40, rng.randf() * 360, 0),
 		Vector3(1.0, rng.randf_range(0.55, 0.8), rng.randf_range(0.8, 1.2)), n)
-
-
-func _bush(n: Node3D, at: Vector3, rng: RandomNumberGenerator) -> void:
-	var c := Color("2d9a4b").lightened(rng.randf_range(0.0, 0.15))
-	for i in 3:
-		part(sphere(rng.randf_range(0.28, 0.4), 10), c, at + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.0, 0.15), rng.randf_range(-0.3, 0.3)),
-			Vector3.ZERO, Vector3(1.0, 0.8, 1.0), n)
 
 
 ## A cartoon palm: a curving, ringed trunk and drooping fronds in two greens, coconuts under the crown.
@@ -770,24 +770,12 @@ func _sync_items(dt: float) -> void:
 func _make_item(it: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.position = w(Vector2(it.x, it.y))
-	if it.kind in [&"coconut", &"tube", &"ink", &"surfboard", &"jelly", &"junk"]:
+	if it.kind in [&"tube", &"ink", &"surfboard", &"jelly", &"junk"]:
 		n.scale = Vector3.ONE * 1.4
 	match it.kind:
-		&"shell":  # placeholder: a fan of ribs
+		&"shell", &"nut", &"coconut":
+			n.add_child(model(it.kind))
 			n.rotation.y = float(it.id) * 0.7
-			for i in 5:
-				var a := deg_to_rad(-60.0 + i * 30.0)
-				part(capsule(0.17, 0.8), Color("ff8fa3") if i % 2 == 0 else Color("ffe3d3"), Vector3(sin(a) * 0.26, 0.1, -cos(a) * 0.26),
-					Vector3(90, -rad_to_deg(a), 0), Vector3.ONE, n)
-			part(sphere(0.17, 10), Color("fff1e0"), Vector3(0, 0.12, 0.16), Vector3.ZERO, Vector3.ONE, n)
-		&"nut":
-			part(sphere(0.3, 10), Color("8a5a2b"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
-			part(sphere(0.06), Color("2b1a0e"), Vector3(0, 0.27, 0.06), Vector3.ZERO, Vector3.ONE, n)
-		&"coconut":
-			part(sphere(0.38), Color("7a4a24"), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, n)
-			for i in 3:
-				part(sphere(0.07), Color("2b1a0e"), Vector3(-0.12 + i * 0.12, 0.33, 0.12 - abs(i - 1) * 0.08), Vector3.ZERO, Vector3.ONE, n)
-			_ring(n, Color("ffe066"))
 		&"tube":
 			n.add_child(SwimmerView.loose("Tube", Cosmetics.outfit()[&"tube"]))
 			_ring(n, Color("ffe066"))
@@ -1137,7 +1125,7 @@ func _sync_warning(s: Dictionary, n: Node3D) -> void:
 		var beat := 0.5 + 0.5 * sin(sim.t * lerpf(14.0, 30.0, k))
 		var sc := lerpf(1.25, 0.85, k) + beat * 0.12
 		alarm.scale = Vector3(sc, 1.0, sc)
-		(alarm.material_override as StandardMaterial3D).albedo_color = Color(1.0, lerpf(0.6, 0.18, k), 0.15, 0.45 + 0.45 * beat)
+		(alarm.material_override as StandardMaterial3D).albedo_color = Color("ff7514").lerp(Color("ff2a1f"), k) * Color(1, 1, 1, 0.80 + 0.16 * beat)
 	var dir: Vector2 = s.get("warn_dir", Vector2.ZERO)
 	var lane: MeshInstance3D = _lanes.get(s.id)
 	if k <= 0.0 or dir.length() < 0.5:
@@ -1207,7 +1195,7 @@ func _sync_meg(dt: float) -> void:
 			var up := smoothstep(1.5, 7.0, sim.pos.y - float(m.wave_y))
 			meg.position.y = 0.35 - 6.0 * (1.0 - up)
 			meg.visible = up > 0.01
-	_water_mat.set_shader_parameter("dip", dip)
+	WATER.set_shader_parameter("dip", dip)
 
 
 ## The Megalodon's wave with the old shark behind it.
