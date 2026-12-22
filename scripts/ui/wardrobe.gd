@@ -309,10 +309,12 @@ func _tile(id: StringName, worn: bool) -> Button:
 func _do() -> void:
 	if _pick == &"":
 		Cosmetics.take_off(_slot)
+		Feel.play(&"wear")
 	elif Cosmetics.owned(_pick):
 		Cosmetics.equip(_pick)
+		Feel.play(&"wear")
 	elif Shop.buy(_pick):
-		Sound.play(&"best", -5.0)
+		Feel.play(&"buy")
 		Haptics.notify("success")
 	Save.flush()
 	_try(_pick)

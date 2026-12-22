@@ -28,6 +28,7 @@ var _tube: MeshInstance3D
 var _board: MeshInstance3D
 var _foam: Node3D
 var _kick: MultiMeshInstance3D
+var stroked := false  ## an arm went in this frame (ocean_view.gd plays it)
 var _stroke := 0.0
 var _worn := {}  ## slot -> MeshInstance3D
 var _outfit := {}
@@ -119,7 +120,9 @@ func sync(sim: RunSim, dt: float) -> void:
 	var stunned := (sim.stun_t > 0.0 or sim.net_t > 0.0 or sim.spin_t > 0.0) and not resting
 	var drifting := not (sim.swimming or resting or caught)
 	var ease := 1.0 - exp(-dt * 22.0) if dt > 0.0 else 1.0
+	var arm := int(_stroke / PI)
 	_stroke += dt * (2.0 + sim.vel.length() * 1.05) * (1.0 + 0.5 * sim.effort)
+	stroked = arm != int(_stroke / PI) and sim.mode == RunSim.Mode.SWIM and not (surfing or riding or stunned or drifting)
 	_tube.visible = sim.has_tube or show_tube
 	_board.visible = surfing
 	_foam.visible = not resting and not caught

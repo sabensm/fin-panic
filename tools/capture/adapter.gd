@@ -6,6 +6,7 @@ const MODES := ["classic"]
 const SCREENS := ["title"]
 const LoggedMain := preload("res://tools/music/logged_main.gd")
 const MusicBot := preload("res://tools/music/music_bot.gd")
+const SfxBot := preload("res://tools/sfx/sfx_bot.gd")  # scene "bot": "sfx"
 
 var runner: Node
 var main: Node
@@ -23,6 +24,8 @@ func build(r: Node, v: SubViewport) -> void:
 	v.add_child(main)
 	for i in 10:
 		await r.get_tree().process_frame
+	if OS.get_environment("NOSFX") != "":  # only the music, so other effects can be laid over it (tools/sfx)
+		AudioServer.set_bus_mute(AudioServer.get_bus_index("Sfx"), true)
 
 func begin(s: Dictionary, _skin: String) -> void:
 	seed(int(s.get("run_seed", 1)))
@@ -31,7 +34,8 @@ func begin(s: Dictionary, _skin: String) -> void:
 func input(ev: Dictionary) -> void:
 	match str(ev.do):
 		"start":
-			main.bot = MusicBot.new(int(runner.scene.get("run_seed", 1)))
+			var who: GDScript = SfxBot if runner.scene.get("bot", "") == "sfx" else MusicBot
+			main.bot = who.new(int(runner.scene.get("run_seed", 1)))
 			main._want_leave = true
 			main.note("start")
 		"retry":
@@ -50,7 +54,8 @@ func tick(t: int) -> void:
 		_was = main.state
 	var sim: RunSim = main.sim
 	_states.append([t, main.state, sim.mode, snappedf(sim.stamina, 0.001), snappedf(float(sim.shark.get("stalk", 9.0)), 0.01),
-		String(sim.shark.get("type", "")), String(sim.shark.get("state", "")), snappedf(sim.dist, 0.1), snappedf(main._pace, 0.01), sim.surf_t > 0.0 or sim.ride_t > 0.0])
+		String(sim.shark.get("type", "")), String(sim.shark.get("state", "")), snappedf(sim.dist, 0.1), snappedf(main._pace, 0.01), sim.surf_t > 0.0 or sim.ride_t > 0.0,
+		snappedf(main.view._swimmer._stroke, 0.001), snappedf(sim.effort, 0.01), sim.winded, sim.stun_t > 0.0, sim.swimming, snappedf(float(sim.shark.get("warn", 0.0)), 0.01)])
 
 func set_hud(on: bool) -> void:
 	main.hud.visible = on

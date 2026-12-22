@@ -73,7 +73,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   edge markers stay clear of the slot; shark how-tos live on the island's "Next up" card; low stamina also shows as an arc by the swimmer.
   A new size of big text goes in `_warm_type()`. Results: a fresh touch skips the wait after a bite (`SKIP_FROM`, `CAUGHT_WAIT` in main.gd), the buttons
   ignore the first `TAP_GUARD` s, `ocean_view.gd` slides the bite up above the sheet (`_over_k`). Shared buttons, colours and fitting: `ui_bits.gd` (`fit` shrinks
-  long languages, never under 22). The tuning sliders are in pause > More settings (debug builds). `scripts/feel.gd` — sounds made in code + haptics.
+  long languages, never under 22). The tuning sliders are in pause > More settings (debug builds). Sounds and haptics: see **Sound effects** below.
 - Item pictures: `assets/ui/items/<id>.png` through `UiPics.pic(id)`, rendered from the real models by `tools/shots/items.tscn` (command in `items.gd`).
   After adding or recolouring an item: run it, import, set `mipmaps/generate=true` in new `.import` files, import again.
 - Words: all UI text goes through `tr()` / `# i18n` and is translated in `locale/*.po` (de es fr ja ko pt_BR; no native speaker has checked them).
@@ -105,15 +105,20 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
 - **Music (Mike, 2026-12-22: all three songs, "letting people pick, or set to random"):** `scripts/songs.gd` (list, picker order, random), `scripts/tunes.gd` (plays
   them: layers `isle`, `swim`, `chase` of one tune, faded by the run). Rule to keep: the music never stops or dips for a wind-up, strike or dodge; the
-  warning is an effect on top (`windup`). Brief and rulings: `docs/audio/`. Songs are written in code: `tools/music/song_*.py`, `render.py`, then `export_game.sh`;
+  warning is an effect on top. Brief and rulings: `docs/audio/`. Songs are written in code: `tools/music/song_*.py`, `render.py`, then `export_game.sh`;
   `SONG=surf tools/music/record_take.sh` records the real game, `heard.py` / `warn.py` measure it. Debug: `-- --song=band|surf|shark|off`.
+- **Sound effects (Mike, 2026-12-22: "Beachcomber is the best"):** coconuts, planks, bottles, shells and water. `scripts/sounds.gd` = data (takes, which event plays what, haptics),
+  `scripts/feel.gd` = plays them and follows the shark's state (`Feel.play(&"goal")` from anywhere). Rules to keep: creaking wood is only ever a shark winding up; a wind-up's file lasts
+  exactly as long as that shark's (`Tune`: change one, change the other in `final.py`; tested) and climbs until the line locks; other effects step back for it, the music never does.
+  Made in code by `tools/sfx/final.py` (needs numpy, clang and the CC0 samples in `tools/out/music/samples`), then import. New sound = one line there and in `Sounds.TAKES`; levels are baked in, play at 0 dB.
+  Brief: `docs/audio/SOUND_BRIEF.md`. Prove it: `tools/sfx/record_game.sh`, then `check_game.py`; `feel_probe.tscn` fires every sound headless. Don't symlink samples: Godot's import writes into the target.
 - `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
   sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
 
 ## Checks (game)
 - `tools/run_headless.sh 300 --path . --script res://tools/tests/sim_test.gd` -> FAILS: 0 (idle swimmer caught early,
   dodging bot ~380 m median, shark types met). `controls_test.gd` the same way: thumb, swimming, dodges per shark, watching beats blind.
-  `shells_test.gd`: shells, goals, shop, and what a run earns.
+  `shells_test.gd`: shells, goals, shop, and what a run earns. `sounds_test.gd`: files, wind-up lengths, events, size.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
   res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`. `ISLAND=palm|sandbar|lighthouse|raft` picks the first island (with `WHEN=rest`, or `POSE=behind` too).
   `SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best` with `--autoplay --noshark --far=1000` puts the first one just ahead.
