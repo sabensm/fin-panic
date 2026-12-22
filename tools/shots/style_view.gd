@@ -43,10 +43,10 @@ const FLOORS := {
 void fragment() {
 	vec2 p = wp.xz;
 	float s = shore(p);
-	vec3 col = vec3(0.180, 0.690, 0.930);
+	vec3 col = vec3(0.260, 0.770, 0.960);
 	float patch = fbm(p * 0.085 + 3.0);
-	col = mix(col, vec3(0.400, 0.850, 0.940), smoothstep(0.50, 0.66, patch));
-	col = mix(col, vec3(0.110, 0.600, 0.890), smoothstep(0.43, 0.30, patch));
+	col = mix(col, vec3(0.480, 0.890, 0.950), smoothstep(0.50, 0.66, patch));
+	col = mix(col, vec3(0.180, 0.700, 0.940), smoothstep(0.43, 0.30, patch));
 	// Sun net: wide, soft and broken up, only where the bottom is pale. It must never out-shout a shell.
 	vec2 bend = vec2(vn(p * 0.35 + TIME * 0.05), vn(p * 0.35 + 17.0)) * 1.6;
 	float e = web(p * 0.27 + bend, TIME * 0.6);
@@ -63,7 +63,7 @@ const WATERS := {
 void fragment() {
 	vec2 p = wp.xz;
 	float s = shore(p);
-	vec3 col = vec3(0.18, 0.69, 0.93); float a = 0.20;
+	vec3 col = vec3(0.26, 0.77, 0.96); float a = 0.20;
 	// The shallows: sand showing through, fading out to sea.
 	float shallow = smoothstep(4.2, 0.2, s + (fbm(p * 0.35 + 5.0) - 0.5) * 2.2);
 	col = mix(col, mix(vec3(0.46, 0.88, 0.82), vec3(0.93, 0.93, 0.74), smoothstep(0.55, 1.0, shallow)), smoothstep(0.0, 0.3, shallow));
