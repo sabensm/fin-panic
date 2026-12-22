@@ -184,7 +184,12 @@ def legs_of(k, z, thick, color, hem=None, flare=0.0, tris=300, wet=CLOTH, hem_r=
     """The legs of a suit, down to z."""
     for s, sd in ((1, "L"), (-1, "R")):
         loose = grow(side(limb(LEG), s), lambda p: flare * smooth(-.52, -z, -p[:, 2]))
+        first = len(k.t)
         garment(k, loose, z_below(z), thick, color, leg_w(sd), tris, .02, hem, hem_r, wet)
+        v = np.vstack(k.v)
+        for i in range(first, len(k.t)):  # the tops of the legs are inside the seat: leave them out
+            keep = v[k.t[i]][:, :, 2].min(1) < .60
+            k.t[i], k.c[i], k.a[i], k.ghosts[i] = k.t[i][keep], k.c[i][keep], k.a[i][keep], k.ghosts[i][keep]
 
 
 def suit_onepiece(k):
@@ -473,9 +478,12 @@ ITEMS = {f.__name__: f for f in (suit_onepiece, suit_trunks, suit_wet, suit_mank
 # -- the loose props -----------------------------------------------------------------------------------------------------------
 def tube():
     k = C.Clay()
-    bands = lambda p: np.abs((np.degrees(np.arctan2(p[:, 1], p[:, 0])) + 45) % 90 - 45) / 45 * .33 - .165  # four wide bands
-    f = ring((0, 0, 0), .47, .185)
-    k.add(f, .044, "A", 700, [Paint("B", bands, 0.0)], None, wet=WET, box_=((-1, -1, -.4), (1, 1, .4)))
+
+    def ring_(u, v):
+        a, b = u * 2 * np.pi, v * 2 * np.pi
+        q = .47 + .185 * np.cos(b)
+        return np.stack([np.cos(a) * q, np.sin(a) * q, .185 * np.sin(b)], 1)
+    k.sheet(ring_, 32, 13, lambda u, v: "B" if abs((u * 360 + 45) % 90 - 45) < 22.5 else "A", None, wet=WET, loop=True)  # four wide bands
     for i in range(4):  # the grab line, held at each band
         a0 = math.radians(45 + 90 * i)
         pts = []
@@ -483,7 +491,7 @@ def tube():
             a = a0 + math.radians(90) * j / 6
             r = .66 + .045 * math.sin(math.pi * j / 6)
             pts.append(((math.cos(a) * r, math.sin(a) * r, .02), .017))
-        k.pipe(pts, "C", None, sides=6, n=12, wet=.2)
+        k.pipe(pts, "C", None, sides=5, n=9, wet=.2)
     return k
 
 

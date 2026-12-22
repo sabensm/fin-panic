@@ -22,8 +22,8 @@ def eyes(k, spots, r, look, pupil=.50, lid=None):
     look = np.array(look, float) / np.linalg.norm(look)
     for at in spots:
         at = np.array(at, float)
-        k.dot(at, r, WHITE, None, seg=14, rings=8, wet=C.GLASS)
-        k.dot(at + look * r * .84, (r * pupil, r * pupil, r * .22), INK, None, seg=11, rings=5, rot=C.look_at(look), wet=.3)
+        k.dot(at, r, WHITE, None, seg=12, rings=7, wet=C.GLASS)
+        k.dot(at + look * r * .84, (r * pupil, r * pupil, r * .22), INK, None, seg=10, rings=5, rot=C.look_at(look), wet=.3)
         g = look + [-.24, .14, .10]
         g /= np.linalg.norm(g)
         k.dot(at + g * r * 1.03, (r * .17, r * .17, r * .07), WHITE, None, seg=6, rings=3, rot=C.look_at(g), wet=0)
@@ -40,7 +40,7 @@ def jelly(k, high=.56, lobes=8, spots=True, arms=4):
         r = np.sin(b * np.pi * .46) * .655 + np.sin(flare * np.pi * .74) * (.09 + .075 * wave)
         z = high * (np.cos(b * np.pi * .46) * .86 + .14) - (1 - np.cos(flare * np.pi * .74)) * .145
         return np.stack([np.cos(a) * r, np.sin(a) * r, z + .02 * wave * flare], 1)
-    k.sheet(bell, lobes * 4, 10, lambda u, v: pale if v > .70 else body, None, wet=.92, loop=True, flip=True,
+    k.sheet(bell, lobes * 3, 10, lambda u, v: pale if v > .70 else body, None, wet=.92, loop=True, flip=True,
             tint=(pale, lambda v: .52 * (1 - smooth(0, .55, v))))  # paler at the crown, as if light came through
     if spots:
         for i, deg in enumerate((198, 232, 270, 308, 342)):
@@ -48,11 +48,11 @@ def jelly(k, high=.56, lobes=8, spots=True, arms=4):
             q = bell(np.array([u, u + 1e-3, u]), np.array([v, v, v + 1e-3]))
             n = np.cross(q[1] - q[0], q[2] - q[0])
             r = .085 if i % 2 else .062
-            k.dot(q[0], (r, r, .022), pale, None, seg=9, rings=4, rot=C.look_at(n if n[2] > 0 else -n), wet=.9)
+            k.dot(q[0], (r, r, .022), pale, None, seg=7, rings=3, rot=C.look_at(n if n[2] > 0 else -n), wet=.9)
     for i in range(arms):  # ruffled arms, behind
         x = (i - (arms - 1) / 2) * .30
         sway = .10 if i % 2 else -.10
-        n = 15
+        n = 11
         t = np.linspace(0, 1, n)
         pts = np.stack([x * (1 + .5 * t) + sway * np.sin(t * 5.2), -.50 - .86 * t * (1 if abs(x) < .3 else .82), -.05 - .03 * t], 1)
         wide = (.105 - .062 * t) * (1 + .20 * np.cos(t * 26)) * np.sqrt(np.clip((1.04 - t) * 9, 0, 1))
@@ -115,19 +115,19 @@ def gap(k):
     """The way through: a fat green buoy with a flag you can see from across the bay."""
     g, s = P["way"], 1.25
     prof = [(.001, -.36), (.42, -.32), (.62, -.16), (.70, .06), (.69, .24), (.62, .40), (.48, .56), (.36, .74), (.27, .92), (.17, 1.05), (.001, 1.10)]
-    c = C.curve(prof, 24)
-    k.turned(c, [WHITE if .10 < (p[1] + q[1]) / 2 < .36 or .80 < (p[1] + q[1]) / 2 < .93 else g for p, q in zip(c, c[1:])], None, seg=16, wet=.85)
+    c = C.curve(prof, 18)
+    k.turned(c, [WHITE if .10 < (p[1] + q[1]) / 2 < .36 or .80 < (p[1] + q[1]) / 2 < .93 else g for p, q in zip(c, c[1:])], None, seg=14, wet=.85)
     k.pipe([((0, 0, 1.0), .080), ((0, 0, 2.62), .070)], WHITE, None, sides=7, n=6, wet=.5)
     k.dot((0, 0, 2.68), .13, g, None, seg=10, rings=6, wet=.85)
     def flag(u, v):  # a swallowtail, rippling
         x = u * 1.16 - (np.clip(u - .72, 0, 1) / .28) * .26 * (1 - np.abs(v * 2 - 1))
         y = (v - .5) * (.80 - .18 * u) + .05 * np.sin(u * 6)
         return np.stack([x + .04, y, 2.40 + .08 * np.sin(u * 7) * np.clip(u * 2, 0, 1) - .10 * u], 1)
-    k.sheet(flag, 12, 4, lambda u, v: WHITE if .25 < u < .42 else g, None, wet=.2, back=True)
+    k.sheet(flag, 10, 4, lambda u, v: WHITE if .25 < u < .42 else g, None, wet=.2, back=True)
 
 
 def lane(col):
-    return lambda k: k.dot((0, 0, .04), (.26, .34, .22), P[col], None, seg=10, rings=6, wet=.8)
+    return lambda k: k.dot((0, 0, .04), (.26, .34, .22), P[col], None, seg=8, rings=5, wet=.8)
 
 
 BUILD = {"hazard_jelly": jelly, "rope_float": rope_float, "rope_cord": rope_cord, "rope_gap": gap, "lane_coral": lane("coral"), "lane_cream": lane("cream"), "critter_crab": crab}

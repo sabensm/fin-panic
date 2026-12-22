@@ -198,10 +198,10 @@ def kelp(k):
     for i in range(7):
         a = i * 2.4
         p = np.array([math.cos(a), math.sin(a), 0]) * (.25 + .13 * i)
-        path = C.curve([p, p + [.30, .25, .5], p + [.10, .75, .9], p + [.45, 1.25, 1.1]], 9)
+        path = C.curve([p, p + [.16, .35, .30], p + [.02, .90, .50], p + [.22, 1.50, .55]], 9)
         m = len(path)
         t = np.linspace(0, 1, m)
-        k.band(path, np.tile([.2, -.5, 1.0], (m, 1)), P["floor_1"] if i % 2 else P["floor_3"], None, list((.06 + .17 * np.sin(np.pi * np.clip(t * .9 + .08, 0, 1)))), .05, sides=6, wet=.1)
+        k.band(path, np.tile([0, -.3, 1.0], (m, 1)), P["floor_1"] if i % 2 else P["floor_3"], None, list((.06 + .17 * np.sin(np.pi * np.clip(t * .9 + .08, 0, 1)))), .05, sides=6, wet=.1)
 
 
 def anchor(k):
