@@ -184,6 +184,35 @@ def towel(k, x, y, z, yaw, a, b):
     k.cage(vs, fs, cols + [b, b], STILL, levels=1)
 
 
+def lounger(k, x, y, z, yaw):
+    """A fat striped sun lounger, feet end toward the camera, with a coconut drink beside it. The swimmer lies here on the
+    title screen: seat height and hinge must match LOUNGE in scripts/view/swimmer_view.gd."""
+    t = Matrix.Rotation(yaw, 3, "Z")
+    put = lambda dx, dy, dz: Vector((x, y, z)) + t @ Vector((dx, dy, dz))
+    path = [(-1.30, .40), (-.98, .42), (-.66, .42), (-.33, .42), (0, .42), (.30, .60), (.60, .79), (.90, .98), (1.20, 1.17), (1.50, 1.35)]
+    vs, fs, cols = [], [], []
+    for dy, h in path:
+        for s, up in ((-1, 0), (-1, .16), (1, .16), (1, 0)):
+            vs.append(put(s * .66, dy, h + up))
+    for i in range(len(path) - 1):
+        for q in range(3):
+            fs.append([i * 4 + q, i * 4 + q + 1, i * 4 + q + 5, i * 4 + q + 4])
+            cols.append(P["cream"] if i % 2 else P["boat_teal"])
+        fs.append([i * 4 + 3, i * 4, i * 4 + 4, i * 4 + 7])
+        cols.append(P["cream"])
+    e = 4 * (len(path) - 1)
+    fs += [[0, 1, 2, 3], [e + q for q in range(4)]]
+    k.cage(vs, fs, cols + [P["cream"], P["cream"]], STILL, levels=1)
+    for s in (-1, 1):
+        k.tube([(put(s * .70, -1.36, .40), .085), (put(s * .70, 0, .42), .085), (put(s * .70, 1.56, 1.36), .085)], P["wood"], STILL, sides=6, levels=0)
+        for dy, h in ((-1.05, .42), (.15, .50)):
+            k.tube([(put(s * .70, dy, h), .085), (put(s * .74, dy, -.15), .10)], P["wood"], STILL, sides=6, levels=0)
+    c = put(-1.12, -.35, .24)
+    k.ball(c, .27, P["wood_dark"], STILL, seg=10, rings=6)
+    k.ball(c + Vector((0, 0, .13)), .215, P["cream"], STILL, seg=10, rings=6)
+    k.tube([(c + Vector((.05, .02, .2)), .04), (c + Vector((.16, .06, .62)), .04)], P["coral"], STILL, sides=5, levels=0)
+
+
 def castle(k, x, y, z):
     """A proud sandcastle: four round towers, walls and a keep, pale on top so the plan reads from above."""
     wet, pale, t = P["sand_wet"], P["sand_top"], Matrix.Rotation(.3, 3, "Z")
@@ -212,8 +241,8 @@ def beach_ball(k, x, y, z, s):
 
 
 def build_beach():
-    """Where every run starts. You stand at (0, 6.7) looking out to sea; the camera is behind you, so nothing tall goes in
-    the middle (CM-4). Two crabs have the place to themselves."""
+    """Where every run starts. You lie on the lounger, then run up the middle to (0, 6.7) and dive in; nothing else goes in
+    that lane, and nothing tall in front of the camera (CM-4). Two crabs have the place to themselves."""
     k, ground, pools, laid = L.Sculpt(5), L.Sculpt(5), {}, []
     lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.38, .92, P["sand"]), (.60, .78, P["sand"]), (.70, .45, P["sand"])]
     land = ground.plate([tuple(p) for p in outline(BEACH, 18, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
@@ -232,27 +261,26 @@ def build_beach():
         pools.update({base + i: 0.0 for i in range(1 + 3 * n)})
         laid.append((c, away, long, wide, dark))
 
+    lounger(k, *on(0, 2.2), .22)
+    pool(.05, 2.3, 1.25, 1.75, .35, .7)
+    pool(-1.1, 1.65, .36, .42, .2)
     umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
     pool(-3.95, 3.8, 1.55, 1.6, 2.1)
-    towel(k, *on(-2.35, 2.4), .30, P["boat_teal"], P["cream"])
-    pool(-2.3, 2.45, 1.0, 1.5, dark=.55)
+    towel(k, *on(-2.75, 1.7), .30, P["coral"], P["cream"])
+    pool(-2.7, 1.75, 1.0, 1.5, dark=.55)
     castle(k, *on(3.1, 3.5))
     pool(3.1, 3.5, 1.45, 1.75, .5)
     bucket(k, *on(4.75, 3.0))
     pool(4.75, 3.0, .50, .65, .25)
-    beach_ball(k, *on(1.5, 1.9), .50)
-    pool(1.5, 1.9, .58, .75, .4)
-    umbrella(k, *on(5.6, .3), P["boat_teal"], (.25, -.1))
-    pool(5.8, .2, 1.5, 1.55, 2.1)
-    towel(k, *on(4.2, -.6), -.35, P["coral"], P["cream"])
-    pool(4.25, -.55, 1.0, 1.5, dark=.55)
+    beach_ball(k, *on(1.95, 1.7), .50)
+    pool(1.95, 1.7, .58, .75, .4)
     palm(k, (-7.0, 1.6, .5), 1.2, -1.0, .3, 5)
     pool(-7.0, 1.6, .55)
     pool(-7.9, 1.0, 1.9, 2.0, 3.4, .6)
-    for x, y, s, seed in ((-6.2, 4.1, .55, 3), (6.6, 4.1, .48, 5)):
+    for x, y, s, seed in ((-6.2, 4.1, .55, 3),):
         rock(k, *on(x, y), s, seed)
         pool(x, y, s * 1.25, s * 1.45, s * .4)
-    for x, y, yaw in ((-1.9, 4.9, .5), (1.2, 4.7, -.4)):
+    for x, y, yaw in ((-1.9, 4.6, .5), (1.5, 4.5, -.4)):
         crab(k, on(x, y), yaw)
         pool(x, y, .52, .56, .1)
     # Where pools overlap, each takes the darkest one there, or the upper one's clear rim would cut into the lower.

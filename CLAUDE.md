@@ -79,6 +79,11 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
   (`tools/tests/controls_test.gd` checks both).
+- **The opening (Mike, 2026-12-21: "relaxing on a lounge chair, and then getting up and jumping into the water"):** on the title the
+  swimmer sunbathes, seen from close by; the first touch plays 1.8 s (startled, over the lounger, run, dive) and the swim starts at the
+  splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
+  match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
+  Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
 - `scripts/main.gd` — flow and input: touches go to `Thumb`; touching the water leaves an island. Keys: arrows steer, space
   sprints, up leaves an island. Debug: `--autoplay`, `--lazy`, `--shark=great_white|hammerhead|tiger|bull`, `--meg` (wave at 60 m).
 

@@ -10,6 +10,18 @@ const HAT_Y := 1.68  ## model height of a hat's brim
 ## Lying face down, head toward -Z (the model stands facing +Z).
 const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
+## The opening: asleep on the beach's lounger, then up, over the back of it, down the sand and in. Metres in the world.
+const LOUNGE := Vector3(0, 1.62, 5.8)  ## their hips on the lounger (lounger() in build_islands.py, at (0, 2.2))
+const LOUNGE_YAW := 0.22
+const SAND := 0.62  ## height of the sand they run down
+const DIVE_AT := Vector3(0, 0, 0.3)  ## where the swim starts (RunSim pushes off from here)
+const WAKE := 0.42  ## s: when each part of it is over
+const HOP := 0.90
+const RUN := 1.32
+const DIVE := 1.78  ## s, the whole thing
+const HIP := 0.56 - CHEST  ## the hips, from the middle of the body (model metres)
+const HIP_UP := -0.56 * SIZE  ## the hips to the soles, standing (m)
+
 var show_tube := false  ## trying one on in the wardrobe
 var _hold := Node3D.new()  ## turns the whole body: standing, lying, surfing
 var _tube: MeshInstance3D
@@ -163,6 +175,130 @@ func sync(sim: RunSim, dt: float) -> void:
 		_hold.position = _hold.position.lerp(at, k)
 
 
+## Move to `at` without the body jumping: it flows over from where it was.
+func place(at: Vector3) -> void:
+	_hold.position += (position - at) / SIZE
+	position = at
+
+
+## Where their hips are in the world.
+func hips() -> Vector3:
+	return position + (_hold.position + _hold.basis.y * HIP) * SIZE
+
+
+## The opening, t s after the player's first touch. Below 0: still sunbathing.
+func opening(sim: RunSim, dt: float, t: float) -> void:
+	var ease := 1.0 - exp(-dt * (24.0 if t >= 0.0 else 9.0)) if dt > 0.0 else 1.0
+	_tube.visible = false
+	_board.visible = false
+	_foam.visible = false
+	_kick.visible = false
+	var hip := LOUNGE
+	var want: Basis
+	if t < 0.0:
+		var breath := sin(sim.t * 1.7)
+		want = Basis(Vector3.UP, LOUNGE_YAW) * Basis(Vector3.RIGHT, -1.0)
+		hip.y += breath * 0.015
+		_sunbathe(sim, ease, breath)
+	elif t < WAKE:  # bolt upright
+		var k := smoothstep(0.0, 0.16, t)
+		want = Basis(Vector3.UP, LOUNGE_YAW) * Basis(Vector3.RIGHT, lerpf(-1.0, 0.1, k))
+		hip.y += sin(PI * clampf(t / 0.3, 0.0, 1.0)) * 0.35
+		_startled(sim, ease)
+	elif t < HOP:  # over the back of the lounger, turning to the sea in the air
+		var k := (t - WAKE) / (HOP - WAKE)
+		want = Basis(Vector3.UP, lerpf(LOUNGE_YAW, PI, smoothstep(0.0, 0.85, k))) * Basis(Vector3.RIGHT, 0.1 * (1.0 - k))
+		hip = LOUNGE.lerp(Vector3(0, SAND - HIP_UP, 4.0), k) + Vector3(0, sin(PI * k) * 1.15, 0)
+		_tuck(k, ease)
+	elif t < RUN:  # three big daft strides
+		var k := (t - HOP) / (RUN - HOP)
+		var step := k * PI * 3.0
+		want = Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, PI + sin(step) * 0.22)
+		hip = Vector3(0, SAND - HIP_UP + absf(sin(step)) * 0.22, lerpf(4.0, 2.1, k))
+		_sprint(step, ease)
+	else:  # and in, head first
+		var k := clampf((t - RUN) / (DIVE - RUN), 0.0, 1.0)
+		want = Basis(Vector3.RIGHT, lerpf(-0.5, -1.95, smoothstep(0.0, 1.0, k))) * Basis(Vector3.UP, PI)
+		hip = Vector3(0, SAND - HIP_UP, 2.1).lerp(DIVE_AT - Vector3(0, -0.1, HIP * SIZE), k) + Vector3(0, sin(PI * k) * 1.25, 0)
+		_superman(sim, ease)
+	_face(sim, dt, true, false, false, t >= 0.0)
+	if t < 0.0:  # half asleep, one slow blink now and then
+		_doze(sim)
+	var to := (hip - position) / SIZE - want.y * HIP
+	if dt <= 0.0 or t >= 0.0:
+		_hold.basis = want
+		_hold.position = to
+	else:  # may be coming back from the wardrobe
+		var k := 1.0 - exp(-dt * 12.0)
+		_hold.basis = Basis(_hold.basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), k))
+		_hold.position = _hold.position.lerp(to, k)
+
+
+## Hands behind the head, one knee up, a foot keeping time.
+func _sunbathe(sim: RunSim, ease: float, breath: float) -> void:
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		turn("arm" + side, Vector3(0, 0, s * 112.0), ease)
+		turn("fore" + side, Vector3(0, 0, s * 118.0), ease)
+	turn("thighL", Vector3(-34, 0, 7), ease)
+	turn("shinL", Vector3(4, 0, 0), ease)
+	turn("footL", Vector3(sin(sim.t * 5.0) * 16.0, 0, 0), ease)
+	turn("thighR", Vector3(-82, 0, -6), ease)
+	turn("shinR", Vector3(88, 0, 0), ease)
+	turn("footR", Vector3(0, 0, 0), ease)
+	turn("hips", Vector3.ZERO, ease)
+	turn("chest", Vector3(-2.0 - breath * 2.0, 0, 0), ease)
+	turn("head", Vector3(4, sin(sim.t * 0.5) * 7.0, sin(sim.t * 0.8) * 5.0), ease)
+
+
+func _doze(sim: RunSim) -> void:
+	var shut := 0.55 + 0.45 * smoothstep(0.55, 0.95, sin(sim.t * 0.9))
+	for side: String in ["L", "R"]:
+		stretch("lid" + side, Vector3(1, shut, 1))
+		shift("pupil" + side, Vector3(_eyes.x * 0.03 - (0.012 if side == "L" else -0.012), -0.055, -0.1 if shut > 0.93 else 0.0))
+	stretch("mouth", Vector3(1.05, 0.3 + 0.06 * sin(sim.t * 1.7), 1))
+
+
+func _startled(sim: RunSim, ease: float) -> void:
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		turn("arm" + side, Vector3(0, 0, s * (135.0 + sin(sim.t * 40.0) * 14.0)), ease)
+		turn("fore" + side, Vector3(0, 0, s * 12.0), ease)
+		turn("thigh" + side, Vector3(-88, 0, s * 14.0), ease)
+		turn("shin" + side, Vector3(12, 0, 0), ease)
+		turn("foot" + side, Vector3(-20, 0, 0), ease)
+	turn("hips", Vector3.ZERO, ease)
+	turn("chest", Vector3.ZERO, ease)
+	turn("head", Vector3(-14, 0, 0), ease)
+
+
+func _tuck(k: float, ease: float) -> void:
+	var up := sin(PI * k)
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		turn("arm" + side, Vector3(-20, 0, s * (70.0 + up * 60.0)), ease)
+		turn("fore" + side, Vector3(0, 0, s * 20.0), ease)
+		turn("thigh" + side, Vector3(-85.0 * up, 0, s * (10.0 + up * 25.0)), ease)
+		turn("shin" + side, Vector3(95.0 * up, 0, 0), ease)
+		turn("foot" + side, Vector3(20.0 * up, 0, 0), ease)
+	turn("chest", Vector3(8, 0, 0), ease)
+	turn("head", Vector3(-10, 0, 0), ease)
+
+
+func _sprint(step: float, ease: float) -> void:
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		var a := sin(step) * s
+		turn("arm" + side, Vector3(a * 50.0, 0, s * 100.0), ease)
+		turn("fore" + side, Vector3(0, 0, s * 35.0), ease)
+		turn("thigh" + side, Vector3(-18.0 - a * 58.0, 0, s * 6.0), ease)
+		turn("shin" + side, Vector3(50.0 - a * 40.0, 0, 0), ease)
+		turn("foot" + side, Vector3(10, 0, 0), ease)
+	turn("hips", Vector3(0, 0, sin(step) * 6.0), ease)
+	turn("chest", Vector3(6, 0, 0), ease)
+	turn("head", Vector3(-14, 0, sin(step) * 8.0), ease)
+
+
 ## Blinks, wandering eyes, and a mouth that goes from a smile to a yell.
 func _face(sim: RunSim, dt: float, resting: bool, tired: bool, stunned: bool, thrilled: bool) -> void:
 	var k := 1.0 if dt <= 0.0 else 1.0 - exp(-dt * 12.0)
@@ -193,8 +329,8 @@ func _face(sim: RunSim, dt: float, resting: bool, tired: bool, stunned: bool, th
 	_yell = lerpf(_yell, yell, k)
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
-		shift("pupil" + side, Vector3(_eyes.x * 0.045 - s * 0.012, _eyes.y * 0.05, 0))
 		var shut := 1.0 if _blink > 0.0 and not stunned else lid
+		shift("pupil" + side, Vector3(_eyes.x * 0.045 - s * 0.012, _eyes.y * 0.05, -0.1 if shut > 0.8 else 0.0))  # behind a closed lid
 		stretch("lid" + side, Vector3(1, shut, 1) if shut > 0.05 else Vector3.ONE * 0.02)  # open = tucked away inside the head
 		shift("brow" + side, Vector3(0, brow * 0.035 + (0.01 * sin(sim.t * 5.0) if resting else 0.0), 0))
 		turn("brow" + side, Vector3(0, 0, -s * brow * 18.0))

@@ -133,7 +133,11 @@ var cam_y := 0.0
 var _cam_back := 0.0  ## 0..1: turned back, so the camera shows more of the water below
 var shake := 0.0
 var rest_k := 1.0  ## 0 swimming view .. 1 close-up on the resting swimmer
-var title_mode := false  ## the title screen frames the beach wider
+var title_mode := false  ## the title screen: the swimmer sunbathes, seen from close by
+var opening_t := -1.0  ## s into the opening (up off the lounger and into the sea); below 0 it isn't playing
+var hurry := false  ## a second touch: get on with it
+var _close := 0.0  ## 1 on the lounger .. 0 the usual camera
+var _close_at := Vector3.ZERO  ## what the close camera follows
 
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
@@ -236,6 +240,10 @@ func set_sim(s: RunSim) -> void:
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
 	add_child(_swimmer)
+	opening_t = -1.0
+	hurry = false
+	_close = 1.0 if title_mode else 0.0
+	_close_at = SwimmerView.LOUNGE
 	_gulp_t = -1.0
 	cam_x = sim.pos.x * 0.5
 	cam_y = sim.pos.y
@@ -243,6 +251,17 @@ func set_sim(s: RunSim) -> void:
 	_best_line.position = Vector3(0.0, 0.03, -sim.best)
 	_update_camera(0.0, true)
 	_process(0.0)
+
+
+## The first touch on the title: up and into the sea. opening_done() says when the swim can start.
+func play_opening() -> void:
+	opening_t = 0.0
+	hurry = false
+	Feel.on_event({"kind": &"wake"})
+
+
+func opening_done() -> bool:
+	return opening_t >= SwimmerView.DIVE
 
 
 ## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
@@ -300,12 +319,24 @@ func _update_camera(dt: float, snap := false) -> void:
 	var sh := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * shake * 0.6
 	# Resting (Mike: "you can hardly see our swimmer on the island"): the camera comes down close to them.
 	var resting := sim.mode == RunSim.Mode.REST
-	var want := (0.45 if title_mode else 1.0) if resting else 0.0
+	var want := (0.45 if title_mode or opening_t >= 0.0 else 1.0) if resting else 0.0
 	rest_k = want if snap else move_toward(rest_k, want, dt * (1.1 if resting else 1.8))
 	var k := smoothstep(0.0, 1.0, rest_k)
 	var rx := lerpf(cam_x, sim.pos.x, k)
 	var look := Vector3(rx, 0.0, -cam_y - lerpf(3.5, -0.6, k))
 	cam.position = Vector3(rx + k * 1.5, lerpf(26.0, 9.5, k), -cam_y + lerpf(11.0, 6.5, k)) + sh
+	# The opening (Mike: "a bit more zoomed in on the player"): close on the lounger, along down the sand, out as they dive.
+	if sim.mode == RunSim.Mode.SWIM:
+		opening_t = -1.0
+	if not title_mode and (opening_t < 0.0 or opening_t > SwimmerView.RUN + 0.1):
+		_close = move_toward(_close, 0.0, dt / 1.3)
+	if _close > 0.0:
+		var c := smoothstep(0.0, 1.0, _close)
+		var at := _swimmer.hips() if opening_t >= 0.0 or sim.mode == RunSim.Mode.SWIM else SwimmerView.LOUNGE
+		_close_at = at if snap else _close_at.lerp(at, 1.0 - exp(-dt * 5.0))
+		var push := 0.6 * smoothstep(0.0, 0.3, opening_t)
+		cam.position = cam.position.lerp(Vector3(_close_at.x * 0.6 + 0.9, 9.8 - push, _close_at.z + 5.2 - push), c)
+		look = look.lerp(Vector3(_close_at.x * 0.6 + 0.1, 0.6, _close_at.z - 1.7), c)
 	shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
 	if shop_k > 0.0:
 		var s := smoothstep(0.0, 1.0, shop_k)
@@ -613,7 +644,10 @@ func _sync_islands() -> void:
 			changed = true
 	if changed:
 		_sync_shores()
-	ISLAND.set_shader_parameter("stand", w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6))
+	var stand := w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6)
+	if _in_opening():
+		stand = _swimmer.hips() if opening_t > SwimmerView.WAKE and opening_t < SwimmerView.DIVE - 0.25 else Vector3(0, 0, 1e6)
+	ISLAND.set_shader_parameter("stand", Vector3(stand.x, 0.0, stand.z))
 
 
 ## Tells the water where land is: it draws the shallows and the foam (water.gdshader).
@@ -1029,9 +1063,29 @@ func _ring(n: Node3D, c: Color) -> void:
 
 # --- Swimmer ---------------------------------------------------------------------------------------------------
 
+func _in_opening() -> bool:
+	return sim.mode == RunSim.Mode.REST and not shop_mode and (title_mode or opening_t >= 0.0)
+
+
 func _sync_swimmer(dt: float) -> void:
 	var s := _swimmer
 	var resting := sim.mode == RunSim.Mode.REST
+	if _in_opening():
+		if dt <= 0.0:
+			s.position = SwimmerView.DIVE_AT
+		s.place(SwimmerView.DIVE_AT)
+		if opening_t >= 0.0:
+			var was := opening_t
+			opening_t += dt * (2.5 if hurry else 1.0)
+			for cue: Array in [[SwimmerView.WAKE, &"hop"], [SwimmerView.RUN, &"leap"]]:
+				if was < float(cue[0]) and opening_t >= float(cue[0]):
+					Feel.on_event({"kind": cue[1]})
+		s.rotation.y = 0.0
+		s.visible = true
+		s.opening(sim, dt, opening_t)
+		return
+	if resting and dt > 0.0:
+		s.place(w(sim.pos, 0.0))  # off the lounger to the wardrobe's spot
 	s.position = w(sim.pos, 0.0)
 	s.sync(sim, dt)
 	if resting:

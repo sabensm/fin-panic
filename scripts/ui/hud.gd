@@ -246,9 +246,9 @@ func _build_title() -> void:
 	add_child(_title)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	box.offset_top = 150
+	box.offset_top = 126
 	box.offset_bottom = 520
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", -34)  # the swimmer's face is just below
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(box)
 	var t1 := _label("FIN", 150, Color.WHITE, 26)
@@ -260,6 +260,10 @@ func _build_title() -> void:
 	for l in [t1, t2, tag, _title_best]:
 		l.get_parent().remove_child(l)
 		box.add_child(l)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 64
+	box.add_child(gap)
+	box.move_child(gap, 2)
 
 
 func _build_over() -> void:

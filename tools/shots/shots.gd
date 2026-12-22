@@ -5,6 +5,7 @@ extends Node
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
 ## POSE=surf|tube|tired|ride|stun|behind|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
 ## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
+## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
 var _t := 0.0
@@ -15,6 +16,7 @@ var _next := 1.5
 var _when := ""  ## WHEN=caught: from the bite. WHEN=rest: wait until the swimmer rests on an island (not the beach), then start
 var _main: Node
 var _dir := "res://tools/out"
+var _touches: PackedFloat64Array = []
 
 
 func _ready() -> void:
@@ -29,6 +31,10 @@ func _ready() -> void:
 	if OS.get_environment("SHELLS") != "":
 		Save.add("shells", int(OS.get_environment("SHELLS")))
 	add_child(_main)
+	if OS.get_environment("TOUCH") != "":
+		_touches = OS.get_environment("TOUCH").split_floats(",")
+	if OS.get_environment("RETRY") != "":
+		_main.call("_on_retry")
 	if OS.get_environment("SHOP") != "":
 		_main.call("_open_shop")
 		_main.shop._open_slot(StringName(OS.get_environment("SHOP")))
@@ -38,6 +44,13 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if not _touches.is_empty() and _t >= _touches[0]:
+		_touches.remove_at(0)
+		for down: bool in [false, true]:
+			var e := InputEventScreenTouch.new()
+			e.pressed = down
+			e.position = Vector2(get_viewport().get_visible_rect().size) * Vector2(0.5, 0.75)
+			Input.parse_input_event(e)
 	var held: RunSim = _main.get("sim")
 	if _main.get("state") == _main.State.PAUSE:  # another window took the focus: the game pauses itself, the shots go on
 		_main.call("_set_paused", false)
