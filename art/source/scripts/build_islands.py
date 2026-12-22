@@ -214,7 +214,7 @@ def beach_ball(k, x, y, z, s):
 def build_beach():
     """Where every run starts. You stand at (0, 6.7) looking out to sea; the camera is behind you, so nothing tall goes in
     the middle (CM-4). Two crabs have the place to themselves."""
-    k, ground, pools = L.Sculpt(5), L.Sculpt(5), {}
+    k, ground, pools, laid = L.Sculpt(5), L.Sculpt(5), {}, []
     lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.38, .92, P["sand"]), (.60, .78, P["sand"]), (.70, .45, P["sand"])]
     land = ground.plate([tuple(p) for p in outline(BEACH, 18, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
     high = lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
@@ -229,8 +229,8 @@ def build_beach():
         ground.add([(p.x, p.y, high(p.x, p.y) + .022) for p in [c] + rings],
                    [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + q * n + i, 1 + (q + 1) * n + i, 1 + (q + 1) * n + (i + 1) % n, 1 + q * n + (i + 1) % n] for q in (0, 1) for i in range(n)],
                    P["sand"], STILL)
-        for i in range(1 + 3 * n):
-            pools[base + i] = dark * (1.0 if i < 1 + n else .5 if i < 1 + 2 * n else 0.0)
+        pools.update({base + i: 0.0 for i in range(1 + 3 * n)})
+        laid.append((c, away, long, wide, dark))
 
     umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
     pool(-3.95, 3.8, 1.55, 1.6, 2.1)
@@ -255,6 +255,12 @@ def build_beach():
     for x, y, yaw in ((-1.9, 4.9, .5), (1.2, 4.7, -.4)):
         crab(k, on(x, y), yaw)
         pool(x, y, .52, .56, .1)
+    # Where pools overlap, each takes the darkest one there, or the upper one's clear rim would cut into the lower.
+    for i in pools:
+        for c, away, long, wide, dark in laid:
+            d = ground.v[i].xy - c
+            q = math.hypot(d.dot(away) / long, d.dot(Vector((-away.y, away.x))) / wide)
+            pools[i] = max(pools[i], dark * (1 - L.smooth(.40, 1.0, q)))
     ob = joined("island_beach", ground, k, pools)
     # The pools are lit exactly like the sand under them, or their rims would show.
     me = ob.data
