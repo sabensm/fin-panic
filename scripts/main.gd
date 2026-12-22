@@ -42,6 +42,7 @@ var _caught_by: StringName = &""
 var goals: Goals
 var shop: Wardrobe
 var tunes: Tunes
+var feel: Feel
 var _banked := 0  ## shells of this run already in the wallet
 var _bonus := 0  ## shells this run's goals paid (already in the wallet)
 var _counts := true  ## false in debug runs that start far out: they earn nothing
@@ -49,7 +50,8 @@ var _counts := true  ## false in debug runs that start far out: they earn nothin
 
 func _ready() -> void:
 	Slip3Ui.fit_ui_scale(get_window())
-	Feel.register_all()
+	feel = Feel.new()
+	add_child(feel)
 	autoplay = Slip3.flag("--autoplay")
 	tunes = Tunes.new()
 	add_child(tunes)
@@ -118,6 +120,7 @@ func _new_run(title: bool) -> void:
 	_counts = Slip3.arg("--far") == ""
 	goals.start_run()
 	_apply_settings()
+	feel.reset()
 	view.title_mode = title
 	view.set_sim(sim)
 	hud.modulate.a = 1.0
@@ -178,10 +181,12 @@ func _set_paused(on: bool) -> void:
 		_thumb.lift()
 		hud.set_paused(true, _paused_from == State.TITLE)
 		tunes.set_paused(true)
+		feel.set_paused(true)
 	elif not on and state == State.PAUSE:
 		state = _paused_from
 		hud.set_paused(false)
 		tunes.set_paused(false)
+		feel.set_paused(false)
 
 
 func _notification(what: int) -> void:
@@ -285,6 +290,7 @@ func _process(scaled_dt: float) -> void:
 		sim.events.clear()
 		if state == State.PLAY and _counts:
 			_pay(goals.on_run(sim))
+	feel.step(dt, sim, state == State.PLAY)
 	if state == State.PLAY and sim.mode == RunSim.Mode.CAUGHT:
 		_over_t = maxf(_over_t, 0.0) + dt
 		if _over_t >= CAUGHT_WAIT:
@@ -363,4 +369,6 @@ func _finish_run() -> void:
 	var stood := _record_run()
 	hud.first_run = int(Save.get_value("runs", 0)) < 2
 	hud.show_over(_caught_by, new_best and _was_best > 0.0, maxf(_was_best, sim.dist), sim.shells + _bonus, stood)
+	if sim.shells + _bonus > 0:
+		Feel.play(&"bank")
 	_over_t = 0.01 if autoplay else -1.0

@@ -274,7 +274,7 @@ func _show_msg(m: Dictionary) -> void:
 	_msg.reset_size()
 	_place_msg()
 	if m.pay > 0:
-		Sound.play(&"best", -6.0, 1.15)
+		Feel.play(&"goal")
 		Haptics.notify("success")
 
 

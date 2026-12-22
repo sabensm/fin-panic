@@ -1009,6 +1009,8 @@ func _sync_swimmer(dt: float) -> void:
 		s.place(w(sim.pos, 0.0))  # off the lounger to the wardrobe's spot
 	s.position = w(sim.pos, 0.0)
 	s.sync(sim, dt)
+	if s.stroked:
+		Feel.on_event({"kind": &"stroke", "effort": sim.effort})
 	if resting:
 		s.rotation.y = 0.0
 	else:

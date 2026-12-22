@@ -1,5 +1,7 @@
 # Fin Panic: sound-effects brief
 
+**Built 2026-12-22 as Beachcomber** (Mike's pick): `scripts/sounds.gd`, `scripts/feel.gd`, `tools/sfx/final.py`. The "Before" column is the old game.
+
 **In one line:** you should be able to dodge with your eyes shut, and laugh when you don't.
 
 A good run has about 60 events a minute, plus an arm stroke 2-3 times a second. Up to 7 events can start within half a second.
@@ -10,7 +12,7 @@ A good run has about 60 events a minute, plus an arm stroke 2-3 times a second. 
 - **Fit all three songs and silence.** Pitched sounds stay in G major. The music never moves out of the way (Mike, 2026-12-22).
 - **Survive a phone speaker.** Nothing important below about 400 Hz; little steady energy at 2.5-5 kHz, where phones are shrill.
 - **Vary.** Anything heard more than twice a minute gets several takes. Shells in a row climb a scale: the climb is the reward.
-- **Be short.** Most under 0.8 s, none over 1.3 s.
+- **Be short.** Most under 0.8 s, none over 1.3 s (except the Megalodon's sea and wave, and the quiet waves ashore).
 
 ## Effects must never
 - Scare, gross out or scold. No screams, crunching bone or alarm beeps, and nothing like the famous two-note shark theme.
@@ -22,10 +24,10 @@ A good run has about 60 events a minute, plus an arm stroke 2-3 times a second. 
 
 While a wind-up is on, levels 3-5 drop 5 dB. **Only effects step back, never the music.** A new sound never cuts off a wind-up.
 
-## Every event, today and wanted
+## Every event
 Per minute = average over 60 bot runs at middling skill (`tools/sfx/find_take.gd`); bots, not people. ★ = in the core set.
 
-| Event | /min | Matters | The player must learn | Today |
+| Event | /min | Matters | The player must learn | Before |
 |---|---|---|---|---|
 | ★ Swim stroke | ~150 | low | I'm moving, and how hard | **silent** |
 | ★ Shell, trail coconut | 15 | medium | got it; a run is building | two beeps, climbs |
@@ -57,7 +59,7 @@ Per minute = average over 60 bot runs at middling skill (`tools/sfx/find_take.gd
 | Wardrobe: try on, buy, can't afford | - | medium | new hat! | jingle for buying, rest **silent** |
 
 ## Size
-Target 1.0 MB for every effect (music: 6.6 MB), ceiling 1.5 MB. About 90 short mono files at 44.1 kHz.
+Target 1.0 MB for every effect (music: 6.6 MB), ceiling 1.5 MB (`sounds_test.gd` checks it). Built: 104 short mono files at 44.1 kHz, 1.14 MB.
 
 ## Where the ideas come from (ideas only, read 2026-12-22)
 Read as search summaries, not in full:

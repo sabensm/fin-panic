@@ -1,0 +1,8 @@
+{
+  "id": "sfx_short", "skin": "default", "screen": "title", "seed": 1, "run_seed": 2045, "bot": "sfx",
+  "music": true, "hud": true, "record_from": 30, "stop_tick": 2100,
+  "inputs": [
+    {"t": 60, "do": "start"}
+  ],
+  "expect": {}
+}
