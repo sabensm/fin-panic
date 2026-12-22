@@ -11,6 +11,7 @@ signal resume_pressed
 signal quit_pressed
 signal pause_pressed
 signal feel_changed
+signal song_changed
 signal shop_pressed
 
 const INK := Color("13324a")
@@ -519,6 +520,7 @@ func _build_pause() -> void:
 	v.add_child(top)
 	top.add_child(_switch(tr("Sound"), "sfx", func(on: bool) -> void: Sound.set_sfx(on)))
 	top.add_child(_switch(tr("Haptics"), "haptics", func(on: bool) -> void: Save.set_setting("haptics", on)))
+	v.add_child(_song_row())
 	var mid := Slip3Ui.hbox(16)
 	v.add_child(mid)
 	_quit = _quiet(tr("Back to the beach"))
@@ -561,6 +563,36 @@ func _switch(text: String, key: String, setter: Callable) -> Button:
 	return b
 
 
+## The song: random, one of them, or no music. It plays while they choose.
+func _song_row() -> Control:
+	var row := Slip3Ui.hbox(12)
+	var show_l := Slip3Ui.vbox(0)
+	show_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	show_l.alignment = BoxContainer.ALIGNMENT_CENTER
+	show_l.add_child(Slip3Ui.label("Music", 24, Color(INK, 0.8)))
+	var name_l := Slip3Ui.label("", 32, INK)
+	name_l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	show_l.add_child(name_l)
+	var refresh := func() -> void:
+		var id := Tunes.choice()
+		UiBits.fit(name_l, tr("Random") if id == Songs.RANDOM else tr("Off") if id == Songs.OFF else str(Songs.get_song(id).name), 32, 380.0)
+	var arrow := func(sign: String, by: int) -> Button:
+		var b := _quiet(sign)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		b.custom_minimum_size = Vector2(96, 92)
+		b.add_theme_font_size_override("font_size", 52)
+		b.pressed.connect(func() -> void:
+			Tunes.set_choice(Songs.step(Tunes.choice(), by))
+			refresh.call()
+			song_changed.emit())
+		return b
+	row.add_child(arrow.call("‹", -1))
+	row.add_child(show_l)
+	row.add_child(arrow.call("›", 1))
+	_switches.append(refresh)
+	return row
+
+
 func _quiet(text: String) -> Button:
 	var b := Slip3Ui.button("", UiBits.SAND, 28)
 	UiBits.paint(b, UiBits.SAND, INK, 30, 6)
@@ -576,7 +608,9 @@ func _open_settings() -> void:
 	get_parent().add_child(s)
 	if OS.is_debug_build():
 		s.add_section("Feel (debug)", [_slider_row("Turning", "feel_turn"), _slider_row("Sensitivity", "feel_sens"), _slider_row("Glide", "feel_glide")])  # no-i18n
-	s.closed.connect(_refresh_pause)
+	s.closed.connect(func() -> void:
+		_refresh_pause()
+		song_changed.emit())  # its Music switch
 	s.open()
 
 

@@ -2,7 +2,7 @@
 import sys, json, importlib
 from look import *
 LEADS = {"a": {"isle": "isle_lead", "chase": "chase_lead"}, "b": {"isle": "isle_lead", "chase": "chase_gtr"}, "c": {"isle": "isle_lead", "chase": "chase_lead"}}
-SFX = {"shark_appear": (784, 1175), "tell": (1568,), "wake": (1254,), "boat_horn": (392, 1176), "perfect": (1175, 1568, 2349), "island": (659, 784, 988, 1319), "sting": (2000,), "caught": (300,)}
+SFX = {"shark_appear": (784, 1175), "tell": (1568, 2800), "wake": (1254,), "boat_horn": (392, 1176), "perfect": (1175, 1568, 2349), "island": (659, 784, 988, 1319), "sting": (2000,), "caught": (300,)}
 def third(x, f): return bq(bq(x.mean(0), "bp", f, 4.3), "bp", f, 4.3)
 def rms(x): return 10 * np.log10(np.mean(x ** 2) + 1e-12)
 def lead_over(d):
@@ -11,7 +11,7 @@ def lead_over(d):
         o = sum(load(f"{OUT}/{d}/parts/{p}") for p in others); a, f, _ = spec(l); b, _, _ = spec(o); k = (f > 350) & (f < 4000); on = a[:, k].sum(1) > a[:, k].sum(1).max() * .01
         r = 10 * np.log10(a[on][:, k].sum(1) / (b[on][:, k].sum(1) + 1e-9)); print(d, state, f"lead over backing 350-4000 Hz: median {np.median(r):.1f} dB, worst tenth {np.percentile(r, 10):.1f}, playing {on.mean():.0%} of the time")
 def warnings(d):
-    log = json.load(open(f"{OUT}/take/music_log.json")); m = load(f"{OUT}/show/music_{d}.wav"); s = load(f"{OUT}/take/sfx.wav"); out = {}
+    log = json.load(open(f"{OUT}/take/music_log.json")); m = load(f"{OUT}/show/music_{d}.wav"); s = load(f"{OUT}/show/sfx_windup.wav"); out = {}
     for e in log["events"]:
         if e["kind"] in SFX:
             a = int((e["t"] - log["record_from"]) / 60 * SR); n = int(.2 * SR)

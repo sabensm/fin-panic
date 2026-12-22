@@ -74,7 +74,8 @@ def build():
     return s
 MIX = {"isle_gtr": -26, "isle_bass": -24, "isle_perc": -28, "isle_org": -29, "isle_lead": -20, "swim_bass": -23, "swim_kit": -19.5, "chase_gtr": -17.5, "chase_org": -23.5, "chase_chop": -26, "chase_tom": -26, "tell_all": -20}  # each part's loudness, LUFS before the final trim
 
-MASTER = [("hp", 50, .7), ("ls", 120, .7, -3), ("hs", 4500, .7, 6)]
+MASTER = [("hp", 50, .7), ("ls", 120, .7, -3), ("hs", 4500, .7, 6), ("pk", 1568, 2.5, -5), ("pk", 2700, .8, -4.5)]  # the last two make room for the wind-up warning
+LEVEL = -17.5  # LUFS; at -16 it sat louder than the others
 
 def stings():
     sp, g, o = spring(), room(.55, 6500), {}
@@ -91,4 +92,4 @@ def stings():
     s.wet("x", sp, .4, 300); o["pickup"] = s.stems["x"]
     return o
 
-PLAN = {"tell": {"swim": .32, "chase": 0.0, "tell": .85}, "land": [0, 16, 8], "tag": 3.1}
+PLAN = {"land": [0, 16, 8], "tag": 3.1}

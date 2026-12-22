@@ -9,7 +9,7 @@ def conduct(d, music_db=-4.0):
     log = json.load(open(f"{TAKE}/music_log.json")); info = json.load(open(f"{OUT}/{d}/info.json")); song = importlib.import_module("song_" + d)
     st = {n: load(f"{OUT}/{d}/{n}.wav") for n in ("isle", "swim", "chase", "tell")}; sting = {n: load(f"{OUT}/{d}/sting_{n}.wav") for n in ("caught", "land", "perfect", "pickup")}
     N = int((log["ticks"][-1][0] - log["record_from"]) / 60 * SR); beat = 60 / info["bpm"]; L = st["isle"].shape[1]
-    plan = getattr(song, "PLAN", {}); keep = plan.get("tell", {"swim": 0.0, "chase": 0.0, "tell": 1.0}); isle_db = plan.get("isle_db", 0.0)
+    plan = getattr(song, "PLAN", {}); isle_db = plan.get("isle_db", 0.0)
     # What's wanted of each stem, as (time, stem, level, fade seconds), and where the song is, as (time, bar).
     cue, pos, one = [], [], []
     A = lambda t, f, **k: [cue.append((t, n, v, f)) for n, v in k.items()]
@@ -22,9 +22,8 @@ def conduct(d, music_db=-4.0):
         elif k in ("push_off",) and state in ("opening", "retry"): pos.append((t, section[0])); A(t, .004, swim=1, chase=1, isle=0, tell=0); state = "swim"; busy = True
         elif k == "push_off": b = next_beat(t); A(b, .05, swim=1); A(b, .25, isle=0); state = "swim"; busy = False
         elif k == "shark_appear" and state == "swim" and not busy: A(next_beat(t), .03, chase=1); busy = True
-        elif k == "tell" and state == "swim": A(t, .025, swim=keep["swim"], chase=keep["chase"], tell=keep["tell"]); state = "tell"; until = t + .9
-        elif k in ("lunge", "ram") and state == "tell": b = next_beat(t, .5); A(b, .012, swim=1, chase=1); A(b, .03, tell=0); state = "swim"
-        elif k == "perfect": one.append((t, "perfect", 1.0)); A(t, .02, swim=.45, chase=.45); A(t + .38, .10, swim=1, chase=1)
+        # Wind-ups and dodges never touch the music (Mike, 2026-12-22): their sounds go on top, see effects().
+        elif k == "perfect": one.append((t, "perfect", 1.0))
         elif k == "island": A(t, .10, swim=0, chase=0, tell=0); b = t + .35; pos.append((b, land[0])); land.append(land.pop(0)); A(b, .02, isle=1); one.append((t + .02, "land", .8)); state = "rest"
         elif k == "caught": A(t, .02, swim=0, chase=0, tell=0, isle=0); one.append((t + .5, "caught", 1.0)); state = "over"; b = t + .5 + plan.get("tag", 3.4); pos.append((b, plan.get("results_bar", 0))); A(b, .6, isle=.6)
         elif k == "retry": A(t, .03, isle=0); section[0] = (section[0] + 8) % 32; state = "retry"
@@ -44,21 +43,33 @@ def conduct(d, music_db=-4.0):
         out[:, a:a + m] += x[:, :m] * v
     return out * 10 ** (music_db / 20), cue
 
+def windup(sec=.65):
+    """The wind-up as an effect: a wooden ratchet that speeds up and climbs until the strike. Sits at 2-4 kHz, over the tune."""
+    o = np.zeros((2, secs(sec + .12))); t, i = 0.0, 0
+    while t < sec - .01:
+        u = t / sec; x = hit(CV, .55 + .45 * u, .8, .05, -3 + 9 * u); a = secs(t); m = min(x.shape[1], o.shape[1] - a); o[:, a:a + m] += x[:, :m] * (.55 + .45 * u); t += .105 - .068 * u; i += 1
+    return eqs(o, ("hp", 1500, .7), ("pk", 2800, .8, 4))
+def effects(sfx, gain=.8):
+    """The game's own effects plus the wind-up sound at every tell, cut off at the strike."""
+    log = json.load(open(f"{TAKE}/music_log.json")); s = sfx.copy(); hits = seconds(log, "lunge", "ram", "caught")
+    for t in seconds(log, "tell"):
+        e = min([h - t for h in hits if h > t] + [.65]); x = windup(e); a = int(t * SR); m = min(x.shape[1], s.shape[1] - a); s[:, a:a + m] += gain * x[:, :m]
+    return s
 def finish(music, sfx):
-    """The Music bus as the game would run it: gently ducked by the effects (Godot: a compressor with sidechain "Sfx")."""
+    """The Music bus as the game would run it: barely ducked by the effects (Mike: the music must not drop; Godot: a compressor with sidechain "Sfx")."""
     n = min(music.shape[1], sfx.shape[1]); m, s = music[:, :n].copy(), sfx[:, :n]
-    m = compress(m, -26, 2.0, .004, .16, key=np.max(np.abs(s), 0)); m = compress(m, -12, 2.5, .01, .15); return m, s
+    m = compress(m, -20, 1.15, .02, .25, key=np.max(np.abs(s), 0)); m = compress(m, -12, 2.5, .01, .15); return m, s
 def piece(d):
-    """The direction on its own, about 50 s: island, push off, chase, the bridge, a wind-up, caught."""
+    """The direction on its own, about 50 s: island, push off, chase, the bridge, caught."""
     i = json.load(open(f"{OUT}/{d}/info.json")); bar = 240 / i["bpm"]; st = {n: load(f"{OUT}/{d}/{n}.wav") for n in ("isle", "swim", "chase", "tell")}; full = st["swim"] + st["chase"]
-    order = {"a": [("isle", 0, 6), ("swim", 6, 2), ("full", 0, 8), ("full", 16, 6), ("tell", 22, .5)], "b": [("isle", 0, 8), ("swim", 8, 2), ("full", 0, 8), ("full", 16, 8), ("full", 24, 7), ("tell", 31, 1)], "c": [("isle", 0, 4), ("swim", 6, 2), ("full", 0, 4), ("full", 8, 4), ("full", 16, 8), ("tell", 24, .5)]}[d]; o = []
+    order = {"a": [("isle", 0, 6), ("swim", 6, 2), ("full", 0, 8), ("full", 16, 8)], "b": [("isle", 0, 8), ("swim", 8, 2), ("full", 0, 8), ("full", 16, 8), ("full", 24, 8)], "c": [("isle", 0, 4), ("swim", 6, 2), ("full", 0, 4), ("full", 8, 4), ("full", 16, 8)]}[d]; o = []
     for n, a, l in order:
         x = full if n == "full" else st[n]; p = int(a * bar * SR); q = (np.arange(int(l * bar * SR) + 441) + p) % x.shape[1]; y = x[:, q].copy(); y[:, :220] *= np.linspace(0, 1, 220); y[:, -441:] *= np.linspace(1, 0, 441)
         if o: m = o[-1]; m[:, -441:] += y[:, :441]; y = y[:, 441:]
         o.append(y)
     return limit(compress(np.concatenate(o + [load(f"{OUT}/{d}/sting_caught.wav")], 1), -12, 2.0, .015, .15) * 1.12)
 if __name__ == "__main__":
-    sfx = load(f"{TAKE}/sfx.wav")
+    sfx = effects(load(f"{TAKE}/sfx.wav")); save(f"{OUT}/show/sfx_windup.wav", sfx)
     for d in [a for a in sys.argv[1:] if not a.startswith("-")]:
         mu, _ = conduct(d); mu, s = finish(mu, sfx); mu *= 10 ** ((-21.5 - lufs(mu)['I']) / 20); save(f"{OUT}/show/music_{d}.wav", mu); full = limit(mu + s * 10 ** (SFX_DB / 20)); save(f"{OUT}/show/mix_{d}.wav", full); p = piece(d); p = limit(p * 10 ** ((-16 - lufs(p)["I"]) / 20)); save(f"{OUT}/show/piece_{d}.wav", p); print(d, "music", lufs(mu), "mix", lufs(full), "piece", lufs(p), round(p.shape[1] / SR, 1), "s")
         if "--audio-only" not in sys.argv: subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-i", f"{TAKE}/take.mp4", "-i", f"{OUT}/show/mix_{d}.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", f"{OUT}/show/{d}.mp4"])
