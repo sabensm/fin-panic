@@ -1,92 +1,145 @@
 """Things to pick up (bible CV-4, SH-4, BU-2). Run:
   blender -b --factory-startup -P art/source/scripts/build_pickups.py [-- shell coconut ...]
-Writes art/export/pickup_<name>.glb; z = 0 is the waterline. Each reads as itself from straight above."""
+Writes art/export/pickup_<name>.glb; z = 0 is the waterline. Each reads as itself from straight above.
+Shells come up to 64 at a time, so every triangle in one counts 64 times."""
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mathutils import Vector  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Matrix  # noqa: E402
 
-import lib_character as L  # noqa: E402
+import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 from export_glb import export_glb  # noqa: E402
+from lib_sculpt import Paint, ball, blend, both, carve, grow, limb, slab, smooth  # noqa: E402
 
-P, W, WHITE = S.PALETTE, "still", "#FFFFFF"
+P, WHITE, INK = S.PALETTE, "#FFFFFF", "#18202C"
 HUSK, HUSK_LIGHT, MILK = "#7A4A28", "#935C34", "#DDF6F2"
 
 
+def fan(k, ribs, wide=.98, long=1.22, short=.34, high=.27, deep=.055, stripes=True):
+    """A scallop: a domed fan of fat ribs spreading from a hinge, its edge rolled under."""
+    def f(u, v):
+        t = u * 2 - 1
+        wave = np.cos(2 * np.pi * (ribs * u - .5))
+        R = long * (1 - short * t * t) * (1 + .035 * wave)
+        s = np.clip(v / .84, 0, 1)  # the last part of v is the rolled edge
+        roll = np.clip((v - .84) / .16, 0, 1) * np.pi * .62
+        rho = .10 + (R - .10) * s + np.sin(roll) * .055
+        top = (.10 + high * np.sin(np.pi * np.clip(s * .80 + .17, 0, 1)) + deep * wave * C.smooth(0, .5, s)) * (1 - .42 * t * t)
+        z = top - (1 - np.cos(roll)) * .13
+        a = t * wide * (1 + 0 * v)
+        return np.stack([np.sin(a) * rho, -.66 + np.cos(a) * rho, z], 1)
+    n = ribs * 6
+    light = lambda u, v: P["shell_light"] if stripes and 1 <= int(u * n) % 6 <= 4 else P["shell"]
+    k.sheet(f, n, 9, light, None, wet=.85)
+    for s in (1, -1):  # the sides close down to the water, and the two little ears
+        k.dot((s * .20, -.555, .085), (.185, .095, .080), P["shell"], None, seg=9, rings=6, rot=Matrix.Rotation(s * .20, 3, "Z"), wet=.85)
+    k.dot((0, -.555, .14), (.155, .125, .115), P["shell_light"] if stripes else P["shell"], None, seg=12, rings=7, wet=.85)
+
+
 def shell(k):
-    gold, light, s = P["shell"], P["shell_light"], 1.3
-    lip = [(-.20, -.42), (-.24, -.30)]
-    for i in range(6):
-        a = math.radians(158 - i * 27)
-        lip.append((math.cos(a) * .61, -.30 + math.sin(a) * .92))
-    lip = [(x * s, y * s) for x, y in lip + [(.24, -.30), (.20, -.42)]]
-    k.plate(lip, [(-.15, .85, gold), (.0, 1.0, gold), (.13, .92, gold), (.20, .5, gold)], gold, W, levels=1)
-    for i in range(5):
-        a = math.radians(146 - i * 28)
-        d = Vector((math.cos(a) * .60, math.sin(a) * .88, 0)) * s
-        o = Vector((0, -.32 * s, 0))
-        k.tube([(o + Vector((0, 0, .16)) + d * .10, .065), (o + Vector((0, 0, .23)) + d * .55, .11), (o + Vector((0, 0, .11)) + d, .13)], light, W, sides=6, levels=1)
-    k.ball((0, -.36 * s, .13), (.26, .17, .15), light, W, seg=12, rings=7)
+    fan(k, 5)
 
 
-def half(k, s):
-    """Cut in half, so from above it is a white disc in a brown rim."""
-    prof = [(-.35, .25), (-.12, .50), (.16, .60), (.22, .56), (.18, .46), (.02, .36), (-.02, .12)]
-    col, seg = [HUSK, HUSK, HUSK_LIGHT, WHITE, WHITE, MILK], 14
-    verts = [Vector((math.cos(2 * math.pi * j / seg) * r * s, math.sin(2 * math.pi * j / seg) * r * s, z * s)) for z, r in prof for j in range(seg)]
-    faces, cols = [], []
-    for q in range(len(prof) - 1):
-        for j in range(seg):
-            n = (j + 1) % seg
-            faces.append([q * seg + j, q * seg + n, (q + 1) * seg + n, (q + 1) * seg + j])
-            cols.append(col[q])
-    faces += [list(range(seg))[::-1], [(len(prof) - 1) * seg + j for j in range(seg)]]
-    k.cage(verts, faces, cols + [HUSK, MILK], W, levels=1)
+def half(s):
+    """A coconut cut in half, so from above it is a white bowl in a hairy brown rim."""
+    out = C.lathe([(0, -.36 * s), (.30 * s, -.32 * s), (.52 * s, -.12 * s), (.60 * s, .12 * s), (.585 * s, .215 * s), (.50 * s, .225 * s), (.43 * s, .13 * s), (.28 * s, .02 * s), (0, -.02 * s)], n=44)
+    return out
+
+
+def nut(k, s=.72, tris=520):
+    f = half(s)
+    r = lambda p: np.hypot(p[:, 0], p[:, 1])
+    white = lambda p: np.maximum(r(p) - .555 * s, -p[:, 2] - .035 * s)
+    k.add(f, .042 * max(s, .8), HUSK, tris, [Paint(HUSK_LIGHT, lambda p: .06 * s - p[:, 2], .20 * s), Paint(WHITE, white, 0.0, wet=.6)], None, wet=.2)
+    k.turned([(.375 * s, .098 * s), (.20 * s, .100 * s), (.001, .102 * s)], MILK, None, seg=14, wet=.98)
 
 
 def coconut(k):
     """The full drink: straw, paper umbrella, and the gold ring that means "take it"."""
-    s, coral = 1.3, "#FF8F6B"
-    half(k, s)
-    k.tube([((.13, -.07, .0), .07), ((.36, .13, .72), .07), ((.70, .30, .90), .065)], coral, W, sides=6, levels=1)
-    at, n = Vector((-.34, .21, .68)), 8
-    k.tube([(at + Vector((0, 0, -.6)), .035), (at, .035)], P["cream"], W, sides=5, levels=0)
-    ring = [at + Vector((math.cos(2 * math.pi * j / n) * .50, math.sin(2 * math.pi * j / n) * .50, -.14)) for j in range(n)]
-    for up in (1, -1):  # a lid and its underside: one-sided faces
-        vs = ring + [at + Vector((0, 0, .14 if up > 0 else .06))]
-        k.add(vs, [[j, (j + 1) % n, n][::up] for j in range(n)], [coral if j % 2 else WHITE for j in range(n)], W)
+    s = 1.3
+    nut(k, s, 620)
+    k.pipe([((.13, -.07, .05), .062), ((.33, .10, .60), .062), ((.40, .16, .76), .062), ((.66, .28, .90), .060)], lambda t: P["coral"] if int(t * 9) % 2 == 0 else WHITE, None, sides=7, n=10, wet=.6)
+    at, n = np.array([-.32, .20, .74]), 8
+    k.pipe([(tuple(at + [.10, -.06, -.62]), .026), (tuple(at + [0, 0, .06]), .026)], P["wood"], None, sides=5, n=2, wet=.1)
+    v, t, c = [], [], []  # the parasol: eight panels sagging between their ribs
+    lean = np.array(C.look_at((-.16, .10, 1)))
+    for up in (1, -1):
+        base = len(v)
+        v.append(at + lean @ [0, 0, .10 if up > 0 else .06])
+        for r_, z_ in ((.27, .045), (.53, -.09)):
+            for j in range(n * 2):
+                a, dip = math.pi * j / n, (.93 if j % 2 else 1.0)
+                v.append(at + lean @ [math.cos(a) * r_ * dip, math.sin(a) * r_ * dip, z_ - (.0 if up > 0 else .03) - (.012 if j % 2 else 0)])
+        for j in range(n * 2):
+            q, col = (j + 1) % (n * 2), P["coral"] if ((j + 1) // 2) % 2 else WHITE
+            for tri in ((0, 1 + j, 1 + q), (1 + j, 1 + n * 2 + j, 1 + n * 2 + q), (1 + j, 1 + n * 2 + q, 1 + q)):
+                t.append([base + i for i in (tri if up > 0 else tri[::-1])])
+                c.append([C.rgb(col)] * 3)
+    v, t = np.array(v), np.array(t)
+    nn = np.zeros_like(v)
+    fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+    for i in range(3):
+        np.add.at(nn, t[:, i], fn)
+    k.push(v, nn / np.linalg.norm(nn, axis=1, keepdims=True), t, np.array(c), .15, None)
     ring(k)
 
 
 def ring(k):
     """Every full pickup sits in one, and nothing else does (CV-4)."""
-    k.ring((0, 0, .02), 1.26, (.15, .12), P["ring"], W, seg=32, tube=8)
+    a = np.radians(np.arange(0, 360, 360 / 30))
+    k.band(np.stack([np.cos(a) * 1.26, np.sin(a) * 1.26, 0 * a + .02], 1), np.stack([0 * a, 0 * a, 0 * a + 1], 1), P["ring"], None, .145, .115, sides=8, closed=True, wet=.9)
 
 
 def ink(k):
     """A small squid who has had enough of today. Navy: purple means sting (CV-13)."""
-    c, pale, INK = P["ink"], P["floor_4"], "#18202C"
-    k.tube([((0, 1.02, .16), .07), ((0, .72, .20), .30), ((0, .28, .22), .42), ((0, -.10, .20), .36)], c, W, sides=7, levels=1)
-    for s in (-1, 1):
-        k.ball((s * .40, .66, .18), (.30, .20, .07), c, W, seg=10, rings=6)
-        k.ball((s * .22, -.22, .46), .20, WHITE, W, seg=9, rings=6)
-        k.ball((s * .20, -.31, .58), (.10, .08, .09), INK, W, seg=7, rings=4)
-    for x, y, q in ((-.14, .55, .08), (.12, .38, .10), (-.08, .18, .07)):
-        k.ball((x, y, .60 if y < .5 else .52), (q, q, .04), pale, W, seg=7, rings=4)
+    c, pale = P["ink"], P["floor_4"]
+    body = limb([((0, .98, .16), .09), ((0, .74, .20), .27), ((0, .32, .22), .40), ((0, -.08, .20), .37), ((0, -.26, .16), .30)], n=16)
+    fins = C.mirror(slab([(.0, .98), (.30, .95), (.60, .72), (.56, .56), (.24, .48), (0, .50)], C.frame((0, 0, .16), (1, 0, 0), (0, 1, 0)), .07, .11))
+    f = blend(body, fins, k=.10)
+    arms = []
     for i in range(6):
         x = (i - 2.5) * .15
-        k.tube([((x, -.28, .10), .10), ((x * 1.7 + .05, -.58, .06), .09), ((x * 2.0 - .06, -.82, .05), .08), ((x * 2.5 + .05, -1.02, .06), .06)], c, W, sides=4, levels=1)
+        arms.append(limb([((x, -.24, .10), .10), ((x * 1.6 + .04, -.56, .07), .085), ((x * 1.9 - .05, -.80, .06), .075), ((x * 2.4 + .05, -1.00, .08), .070)], n=8))
+    f = blend(blend(f, *arms, k=.03), body, k=.05)
+    k.add(f, .040, c, 1000, [Paint(pale, lambda p: p[:, 1] + .92, .22, .8)], None, wet=.8, hide=lambda p: p[:, 2] + .10)
+    for x, y, r in ((-.15, .58, .075), (.13, .42, .10), (-.09, .20, .065)):
+        q = C.settle(f, np.array([[x, y, .9]]), 12, .2)[0]
+        k.decal(f, q, C.gradient(f, q[None])[0], [(math.cos(t) * r, math.sin(t) * r) for t in np.linspace(0, 2 * math.pi, 14, endpoint=False)], "#6A70C8", None, wet=.8, rings=1, lift=.010)
+    for s in (-1, 1):
+        k.dot((s * .205, -.16, .50), .195, WHITE, None, seg=14, rings=8, wet=C.GLASS)
+        k.dot((s * .195, -.225, .650), (.095, .085, .060), INK, None, seg=10, rings=5, wet=.3)
+        k.dot((s * .195 - .030, -.215, .705), (.030, .030, .014), WHITE, None, seg=6, rings=3, wet=0)
+        k.pipe([((s * .34, -.05, .690), .022), ((s * .20, -.03, .735), .036), ((s * .06, -.09, .705), .024)], "#23265E", None, sides=5, n=4, wet=.2)
     ring(k)
 
 
-BUILD = {"ring": ring, "ink": ink, "shell": shell, "nut": lambda k: half(k, .72), "coconut": coconut}
-for name in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
-    S.reset_scene()
-    k = L.Sculpt()
-    BUILD[name](k)
-    ob = k.finish("pickup_" + name, ao=.55, cool=3.0)
-    ob.vertex_groups.clear()
-    export_glb("pickup_" + name, [ob])
+# Directions tried on 2026-12-22 (docs/art/ART_DECISIONS.md); B and C are kept so they can be built again.
+def shell_b(k):
+    """B, cockle: rounder, many fine grooves, one colour."""
+    fan(k, 9, 1.15, 1.14, .24, .36, .028, False)
+
+
+def shell_c(k):
+    """C, turban: a spiral."""
+    pts = []
+    for i in range(30):
+        a, q = i * .46, i / 29
+        pts.append(((math.cos(a) * .40 * q ** .8, math.sin(a) * .40 * q ** .8, .44 - .36 * q), .07 + .17 * q))
+    f = limb(pts, n=60)
+    k.add(f, .034, P["shell_light"], 900, [Paint(P["shell"], lambda p: np.sin(np.arctan2(p[:, 1], p[:, 0]) * 5) * .05, 0.0)], None, wet=.85, hide=lambda p: p[:, 2] + .035)
+
+
+BUILD = {"ring": ring, "ink": ink, "shell": shell, "nut": nut, "coconut": coconut}
+TRIED = {"shell_b": shell_b, "shell_c": shell_c}
+if __name__ == "__main__":
+    for name in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
+        S.reset_scene()
+        k = C.Clay()
+        (BUILD | TRIED)[name](k)
+        ob = k.finish("pickup_" + name, shade=.5)
+        ob.vertex_groups.clear()
+        export_glb("pickup_" + name, [ob])

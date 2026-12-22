@@ -752,6 +752,36 @@ class Clay:
         keep = np.linalg.norm(fn, axis=1) > 1e-10
         self.push(v, nn, t[keep], np.repeat(cols[keep][:, None], 3, 1), wet, weight)
 
+    def sheet(self, fn, nu, nv, color, weight=None, wet=PLAIN, loop=False, back=False, flip=False, tint=None):
+        """An exact surface fn(u, v) -> points (u, v in 0..1), nu x nv cells; loop closes it in u. color: a colour, or
+        fn(u, v at cell middles) -> colours, one per cell, so stripes and bands have perfect edges. back: also its other side.
+        tint: (colour, fn(v) -> 0..1) washes softly over all of it."""
+        us, vs = np.linspace(0, 1, nu + 1)[:nu if loop else nu + 1], np.linspace(0, 1, nv + 1)
+        U, V = [q.ravel() for q in np.meshgrid(us, vs, indexing="ij")]
+        e = 1e-3
+        p = fn(U, V)
+        n = np.cross(fn(U + e, V) - fn(U - e, V), fn(U, V + e) - fn(U, V - e))
+        size = np.linalg.norm(n, axis=1, keepdims=True)
+        n = np.where(size > 1e-12, n / np.maximum(size, 1e-12) * (-1 if flip else 1), [0, 0, 1.0])
+        m, t, c = nv + 1, [], []
+        for i in range(nu):
+            j = (i + 1) % len(us)
+            for q in range(nv):
+                col = rgb(color((i + .5) / nu, (q + .5) / nv) if callable(color) else color)
+                a, b, d, g = i * m + q, j * m + q, j * m + q + 1, i * m + q + 1
+                for tri in ((a, b, d), (a, d, g)):
+                    t.append(tri[::-1] if flip else tri)
+                    c.append(col)
+        t, c = np.array(t), np.array(c)
+        ok = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1) > 1e-9
+        t, c = t[ok], np.repeat(c[ok][:, None], 3, 1)
+        if tint:
+            w = tint[1](V)[t][..., None]
+            c = c * (1 - w) + rgb(tint[0]) * w
+        self.push(p, n, t, c, wet, weight)
+        if back:
+            self.push(p - n * .004, -n, t[:, ::-1], c[:, ::-1], wet, weight)
+
     def decal(self, on, center, normal, outline, color, weight=None, lift=.006, wet=PLAIN, rings=2, up=(0, 1, 0), wrap=True):
         """A flat mark laid on a field's surface (nostrils, freckles, gills): outline in metres round `center`."""
         nrm = v3(normal) / np.linalg.norm(normal)
