@@ -39,7 +39,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	var held: RunSim = _main.get("sim")
-	if _main.get("paused"):  # another window took the focus: the game pauses itself, the shots go on
+	if _main.get("state") == _main.State.PAUSE:  # another window took the focus: the game pauses itself, the shots go on
 		_main.call("_set_paused", false)
 	if held and held.mode == RunSim.Mode.SWIM:
 		match OS.get_environment("POSE"):

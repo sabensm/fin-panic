@@ -90,7 +90,7 @@ def crab(k, at, yaw):
         k.tube([(put((s * .22, -.14, .15)), .06), (put((s * .38, -.28, .20)), .06)], dark, STILL, sides=6, levels=1)
         k.ball(put((s * .42, -.36, .22)), (.12, .15, .10), shell, STILL, seg=8, rings=6, rot=t)
         k.tube([(put((s * .10, -.10, .26)), .035), (put((s * .11, -.13, .40)), .035)], dark, STILL, sides=5, levels=1)
-        k.ball(put((s * .115, -.14, .44)), .095, "#FFFFFF", STILL, seg=10, rings=6)
+        k.ball(put((s * .115, -.14, .44)), .095, "#FFFFFF", STILL, seg=9, rings=6)
         k.ball(put((s * .10, -.215, .455)), (.045, .035, .05), "#18202C", STILL, seg=8, rings=6)
 
 
@@ -114,7 +114,7 @@ def build_palm():
     for x, y in ((-1.45, 1.55), (-.35, 1.95), (.95, 1.80)):
         for j in range(3):
             a = j * 2.1 + x
-            k.ball((x + math.cos(a) * .22, y + math.sin(a) * .18, .92 + .10 * (j == 2)), .32 + .05 * (j % 2), P["leaf"], STILL, seg=10, rings=6)
+            k.ball((x + math.cos(a) * .22, y + math.sin(a) * .18, .92 + .10 * (j == 2)), .32 + .05 * (j % 2), P["leaf"], STILL, seg=9, rings=6)
     for x, y in ((-1.55, .15), (.95, -.18), (-.60, -.62)):
         k.ball((x, y, high(x, y) + .22), (.11, .11, .06), "#FFFFFF", STILL, seg=6, rings=4)
         k.ball((x, y, high(x, y) + .27), .055, P["shell"], STILL, seg=6, rings=4)

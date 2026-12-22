@@ -1,18 +1,21 @@
 ; Engine configuration file.
-; Values tagged "UNTESTED default, profile on device" are starting points, not measured.
-; The Godot editor strips comments when it re-saves this file; docs/TOOLING.md keeps the list.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
 
 config_version=5
 
 [application]
 
 config/name="Fin Panic"
-run/main_scene="res://addons/slip3/boot/boot.tscn"
 config/version="1.0.0"
-; Godot's own splash is colour only (the loading screen draws the art): = GameServices.BOOT_BG and the storyboard colour
+run/main_scene="res://addons/slip3/boot/boot.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.1137, 0.5608, 0.6902, 1)
 boot_splash/show_image=false
-config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -26,13 +29,11 @@ Review="*res://addons/slip3/review.gd"
 
 [display]
 
-; UNTESTED default, profile on device (portrait, 720x1280 base, expand)
 window/size/viewport_width=720
 window/size/viewport_height=1280
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
-; Measured (Golf Gone Far docs/ios-perf.md): 60 Hz display link instead of ProMotion 120. Engine.max_fps does not change the link.
 window/ios/allow_high_refresh_rate=false
 
 [input_devices]
@@ -42,19 +43,10 @@ pointing/emulate_touch_from_mouse=true
 [internationalization]
 
 locale/translations=PackedStringArray("res://addons/slip3/locale/es.po", "res://locale/es.po", "res://addons/slip3/locale/pt_BR.po", "res://locale/pt_BR.po", "res://addons/slip3/locale/de.po", "res://locale/de.po", "res://addons/slip3/locale/fr.po", "res://locale/fr.po", "res://addons/slip3/locale/ja.po", "res://locale/ja.po", "res://addons/slip3/locale/ko.po", "res://locale/ko.po")
-locale/fallback="en"
-
-[physics]
-
-; UNTESTED default, profile on device
-common/physics_ticks_per_second=60
 
 [rendering]
 
-; UNTESTED default, profile on device (Mobile renderer everywhere, AgX env). MSAA 3D off: measured (Golf Gone Far, less video memory); a game turns it on only after a device check.
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=0
 environment/defaults/default_clear_color=Color(0.1137, 0.5608, 0.6902, 1)
 environment/defaults/default_environment="res://default_env.tres"

@@ -34,8 +34,12 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `-- --autoplay --far=600` fast-forwards a shark-free bot that far first. Per-run event counts:
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
-- `scripts/view/ocean_view.gd` — see-through water shader over a sea floor, islands (palm, lighthouse, sandbar, raft),
-  items, wave, splashes: still primitive meshes made in code (placeholder art, brief). It places the characters.
+- `scripts/view/ocean_view.gd` — draws the world and places the characters. **Finished to the bible (test island, 2026-12-21, waiting for
+  Mike's OK before the rest):** water, palm island, shells, nuts, coconuts, strike lane and ring. Still placeholder primitives: beach,
+  sandbar, lighthouse, raft, jelly, other pickups, boat, ropes, net, junk, seaweed. Finished models load through `OceanView.model()`.
+  `assets/shaders/light.gdshaderinc` is the one light (bible §5) for characters, props and islands. `water.gdshader` draws all shallows and
+  foam from the shore list `_sync_shores` sends; an island's outline (`PHASES`, `WOBBLE`) must match in `build_islands.py` and `SHORE_WOBBLE`.
+  Build scripts: `build_islands.py`, `build_pickups.py`, `build_water_noise.py`; `build_world_frames.py` = kickoff sketches of the other props.
 - Characters are soft low-poly models (Mike, 2026-12-21: "similar to Sneaky Sasquatch", but "low poly shouldn't mean you
   see triangles"; "lovable, goofy, and fun"): simple shapes, rounded and smooth, never faceted. `scripts/view/character.gd`
   (loads a GLB; `turn("armL", degrees)`, `shift`, `stretch` pose a bone about the model's own axes; foam and spray),
@@ -83,7 +87,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `shells_test.gd`: shells, goals, shop, and what a run earns.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
   res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
-  On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|meg` and `WHEN=caught|rest` pick a moment.
+  On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|behind|meg` and `WHEN=caught|rest` pick a moment.
 - Web build (for trying it in a browser): `godot --headless --path . --export-release "Web" build/web/index.html`,
   then `python3 tools/web/pack_web.py build/web` -> `build/web_packed/` (engine and data as gzip+base64 scripts, for
   hosts that serve only web file types under 32 MiB, like claude.ai artifacts).
