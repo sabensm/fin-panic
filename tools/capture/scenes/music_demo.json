@@ -1,0 +1,9 @@
+{
+  "id": "music_demo", "skin": "default", "screen": "title", "seed": 1, "run_seed": 401,
+  "music": true, "hud": true, "record_from": 30, "stop_tick": 3210,
+  "inputs": [
+    {"t": 210, "do": "start"},
+    {"t": 2820, "do": "retry"}
+  ],
+  "expect": {}
+}
