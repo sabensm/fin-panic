@@ -36,8 +36,8 @@ def fan(k, ribs, wide=.98, long=1.22, short=.34, high=.27, deep=.055, stripes=Tr
     light = lambda u, v: P["shell_light"] if stripes and 1 <= int(u * n) % 6 <= 4 else P["shell"]
     k.sheet(f, n, 9, light, None, wet=.85)
     for s in (1, -1):  # the sides close down to the water, and the two little ears
-        k.dot((s * .20, -.555, .085), (.185, .095, .080), P["shell"], None, seg=9, rings=6, rot=Matrix.Rotation(s * .20, 3, "Z"), wet=.85)
-    k.dot((0, -.555, .14), (.155, .125, .115), P["shell_light"] if stripes else P["shell"], None, seg=12, rings=7, wet=.85)
+        k.dot((s * .20, -.555, .085), (.185, .095, .080), P["shell"], None, seg=8, rings=4, rot=Matrix.Rotation(s * .20, 3, "Z"), wet=.85)
+    k.dot((0, -.555, .14), (.155, .125, .115), P["shell_light"] if stripes else P["shell"], None, seg=10, rings=5, wet=.85)
 
 
 def shell(k):
@@ -50,18 +50,18 @@ def half(s):
     return out
 
 
-def nut(k, s=.72, tris=520):
+def nut(k, s=.72, tris=300):
     f = half(s)
     r = lambda p: np.hypot(p[:, 0], p[:, 1])
     white = lambda p: np.maximum(r(p) - .555 * s, -p[:, 2] - .035 * s)
     k.add(f, .042 * max(s, .8), HUSK, tris, [Paint(HUSK_LIGHT, lambda p: .06 * s - p[:, 2], .20 * s), Paint(WHITE, white, 0.0, wet=.6)], None, wet=.2)
-    k.turned([(.375 * s, .098 * s), (.20 * s, .100 * s), (.001, .102 * s)], MILK, None, seg=14, wet=.98)
+    k.turned([(.375 * s, .098 * s), (.20 * s, .100 * s), (.001, .102 * s)], MILK, None, seg=11, wet=.98)
 
 
 def coconut(k):
     """The full drink: straw, paper umbrella, and the gold ring that means "take it"."""
     s = 1.3
-    nut(k, s, 620)
+    nut(k, s, 540)
     k.pipe([((.13, -.07, .05), .062), ((.33, .10, .60), .062), ((.40, .16, .76), .062), ((.66, .28, .90), .060)], lambda t: P["coral"] if int(t * 9) % 2 == 0 else WHITE, None, sides=7, n=10, wet=.6)
     at, n = np.array([-.32, .20, .74]), 8
     k.pipe([(tuple(at + [.10, -.06, -.62]), .026), (tuple(at + [0, 0, .06]), .026)], P["wood"], None, sides=5, n=2, wet=.1)

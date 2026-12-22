@@ -69,17 +69,17 @@ def boat(stripe):
             r = .84 - .10 * v
             return np.stack([np.sin(a) * r, .10 + np.cos(a) * r * .86 - .22 * v, .72 + .42 * v - .12 * (np.abs(u - .5) * 2) ** 3 * v], 1)
         k.sheet(glass, 10, 1, P["water_pale"], None, wet=.95, back=True, flip=(0, .1, .8))
-        k.pipe([(tuple(glass(np.array([u]), np.array([1.0]))[0]), .040) for u in np.linspace(0, 1, 9)], cream, None, sides=5, n=10, wet=.6)
+        k.pipe([(tuple(glass(np.array([u]), np.array([1.0]))[0]), .040) for u in np.linspace(0, 1, 9)], cream, None, sides=4, n=8, wet=.6)
 
         def ring(u, v):  # life ring on the foredeck
             a, b = u * 2 * np.pi, v * 2 * np.pi
             q = .27 + .095 * np.cos(b)
             return np.stack([np.cos(a) * q, 1.28 + np.sin(a) * q, .985 - .10 * np.sin(a) * .5 + .075 * np.sin(b)], 1)
-        k.sheet(ring, 16, 6, lambda u, v: P["coral"] if int(u * 8) % 2 else WHITE, None, wet=.6, loop=True)
+        k.sheet(ring, 16, 5, lambda u, v: P["coral"] if int(u * 8) % 2 else WHITE, None, wet=.6, loop=True)
         for y in (-.42, -1.42):  # quilted benches
             for z, wy, h, c_ in ((.42, .26, .13, cream), (.56, .25, .085, col)):
                 line = [(x, y, z) for x in np.linspace(-.80, .80, 2)]
-                k.band(line, np.tile([0, 0, 1.0], (2, 1)), c_, None, wy, h, sides=12, wet=.4, square=3)
+                k.band(line, np.tile([0, 0, 1.0], (2, 1)), c_, None, wy, h, sides=10, wet=.4, square=3)
         with k.at((0, -2.40, 0)):  # outboard motor
             k.turned(C.curve([(.001, .30), (.27, .33), (.33, .55), (.32, .86), (.24, 1.02), (.001, 1.06)], 8), P["navy"], None, seg=12, wet=.85, squash=(1, .86))
             k.turned([(.335, .56), (.35, .60), (.35, .68), (.335, .72)], cream, None, seg=12, wet=.6, squash=(1, .86))
@@ -91,22 +91,22 @@ def boat(stripe):
 def captain(k, x, y):
     """Round, sunburnt and delighted, one arm up. Same family as the swimmer: ping-pong eyes, moustache, no neck."""
     with k.at((x, y, 0)):
-        tum = C.curve([(.24, .46), (.38, .62), (.415, .80), (.375, .99), (.29, 1.16), (.15, 1.28), (.001, 1.32)], 14)
+        tum = C.curve([(.24, .46), (.38, .62), (.415, .80), (.375, .99), (.29, 1.16), (.15, 1.28), (.001, 1.32)], 11)
         k.turned(tum, [P["navy"] if i % 4 >= 2 else P["cream"] for i in range(len(tum) - 1)], None, seg=12, wet=.12, squash=(1, .88))
-        k.dot((0, .06, 1.48), (.335, .32, .32), SKIN, None, seg=14, rings=9, wet=.45)
-        k.dot((0, .40, 1.47), (.095, .10, .085), "#F09A78", None, seg=9, rings=6, wet=.5)
+        k.dot((0, .06, 1.48), (.335, .32, .32), SKIN, None, seg=12, rings=7, wet=.45)
+        k.dot((0, .40, 1.47), (.095, .10, .085), "#F09A78", None, seg=8, rings=4, wet=.5)
         for s in (-1, 1):
-            k.pipe([((s * .02, .39, 1.385), .055), ((s * .15, .37, 1.355), .070), ((s * .26, .31, 1.39), .025)], HAIR, None, sides=7, n=6, wet=.25)
+            k.pipe([((s * .02, .39, 1.385), .055), ((s * .15, .37, 1.355), .070), ((s * .26, .31, 1.39), .025)], HAIR, None, sides=6, n=4, wet=.25)
             k.dot((s * .325, .03, 1.48), (.06, .075, .085), SKIN, None, seg=7, rings=5, wet=.45)
         K.eyes(k, [(-.125, .27, 1.64), (.125, .27, 1.64)], .115, (0, .55, .80))
         # The cap: white, fat and a size too small.
         k.turned(C.curve([(.29, 1.70), (.30, 1.78), (.37, 1.86), (.33, 1.95), (.16, 1.985), (.001, 1.99)], 7), WHITE, None, seg=14, at=(0, -.07, 0), wet=.2)
         k.turned([(.295, 1.695), (.318, 1.72), (.318, 1.77), (.30, 1.80)], P["navy"], None, seg=14, at=(0, -.07, 0), wet=.3)
         k.dot((0, .20, 1.735), (.22, .15, .035), P["navy"], None, seg=12, rings=5, wet=.8)
-        k.pipe([((-.28, 0, 1.12), .115), ((-.58, .04, 1.32), .100), ((-.66, .02, 1.72), .092)], P["cream"], None, sides=7, n=6, wet=.12)
-        k.pipe([((.26, .06, 1.08), .115), ((.44, .28, .96), .100), ((.36, .50, .96), .090)], P["cream"], None, sides=7, n=5, wet=.12)
+        k.pipe([((-.28, 0, 1.12), .115), ((-.58, .04, 1.32), .100), ((-.66, .02, 1.72), .092)], P["cream"], None, sides=6, n=4, wet=.12)
+        k.pipe([((.26, .06, 1.08), .115), ((.44, .28, .96), .100), ((.36, .50, .96), .090)], P["cream"], None, sides=6, n=4, wet=.12)
         for at, r in (((-.665, .02, 1.88), (.115, .085, .13)), ((.33, .56, .97), (.10, .10, .09))):
-            k.dot(at, r, SKIN, None, seg=9, rings=6, wet=.45)
+            k.dot(at, r, SKIN, None, seg=8, rings=4, wet=.45)
         k.pipe([((-.60, .03, 1.86), .045), ((-.52, .04, 1.92), .040)], SKIN, None, sides=6, n=2, wet=.45)
 
         def wheel(u, v):
@@ -142,12 +142,12 @@ def seaweed(k):
         ahead = np.array([math.cos(yaw), math.sin(yaw), 0])
         across = np.array([-ahead[1], ahead[0], 0])
         c = np.array([math.cos(a) * d, math.sin(a) * d, rng.uniform(.02, .15)])
-        amp, ph, m = rng.choice((-1, 1)) * rng.uniform(.14, .24), rng.uniform(0, 2), 10
+        amp, ph, m = rng.choice((-1, 1)) * rng.uniform(.14, .24), rng.uniform(0, 2), 11
         t = np.linspace(0, 1, m)
         pts = c + ahead * (n * (t - .5))[:, None] + across * (amp * np.sin(t * 5.4 + ph))[:, None] + np.array([0, 0, .035]) * np.sin(t * 9)[:, None]
         wide = (.05 + .20 * np.sin(np.pi * np.clip(t * .92 + .04, 0, 1)) ** .8)
         first = len(k.v)
-        k.band(pts, np.tile([0, 0, 1.0], (m, 1)), P["seaweed"] if i % 3 else "#2E9484", None, list(wide), .05, sides=6, wet=.7)
+        k.band(pts, np.tile([0, 0, 1.0], (m, 1)), P["seaweed"] if i % 3 else "#2E9484", None, list(wide), .05, sides=5, wet=.7)
         k.sway(first, lambda p, s=c - ahead * n * .5: (p - s) @ ahead / n)
         if i % 3 == 0:
             for q in (3, 6):
@@ -161,10 +161,10 @@ def best_line(k):
         x = C.lerp(-wide, wide, (i + .5) / n)
         gold = i % 2 == 0
         w, r = (.40, .235) if gold else (.36, .185)
-        k.turned([(r * .55, -w), (r * .92, -w * .82), (r, 0), (r * .92, w * .82), (r * .55, w)], P["best"] if gold else P["cream"], None, seg=9, at=(x, 0, .03), rot=C.look_at((1, 0, 0)), wet=.8)
+        k.turned([(r * .55, -w), (r * .92, -w * .82), (r, 0), (r * .92, w * .82), (r * .55, w)], P["best"] if gold else P["cream"], None, seg=7, at=(x, 0, .03), rot=C.look_at((1, 0, 0)), wet=.8)
     for s in (-1, 1):
         x = s * wide
-        prof = C.curve([(.001, -.30), (.40, -.24), (.54, .02), (.44, .30), (.24, .50), (.14, .62), (.001, .66)], 12)
+        prof = C.curve([(.001, -.30), (.40, -.24), (.54, .02), (.44, .30), (.24, .50), (.14, .62), (.001, .66)], 9)
         k.turned(prof, [WHITE if .10 < (p[1] + q[1]) / 2 < .30 else P["best"] for p, q in zip(prof, prof[1:])], None, seg=14, at=(x, 0, 0), wet=.8)
         k.pipe([((x, 0, .5), .080), ((x, 0, 2.5), .070)], P["cream"], None, sides=7, n=2, wet=.4)
         k.dot((x, 0, 2.55), .14, P["best"], None, seg=9, rings=6, wet=.8)

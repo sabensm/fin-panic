@@ -52,6 +52,12 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
   textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
+- **Art kit (2026-12-22, waiting for Mike's OK on the look):** `lib_sculpt.py` (`Clay`: blended soft forms, plus exact surfaces `sheet`, `turned`, `pipe`,
+  `band`, `dot`: use those for anything thin or small) and `lib_props.py` (palms, rocks, eyes, gulls...). Replaces `lib_character.py` for everything but the island ground. `finish()` bakes real
+  shadow and bounce colour in Cycles into the vertex colours; vertex alpha = how wet (`wetness()` in `light.gdshaderinc`). `LIGHT=A|B` before a build gives
+  the two lighting-test losers. Thin or off-centre clay needs `box_=near(...)`. `build_lookdev.py` = the game's light and cameras inside Blender.
+  Any models side by side: `MODELS=a,b GAP=3 godot --path . res://tools/shots/models.tscn`. `HEAVY=130000` with shots.tscn lists what fills a heavy frame.
+  Crabs are their own model (`CRABS`, `_crab` in `ocean_view.gd`).
 - Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
   saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
   `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,

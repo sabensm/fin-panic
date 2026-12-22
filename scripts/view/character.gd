@@ -141,8 +141,8 @@ static func drop_mesh() -> SphereMesh:
 		_drop = SphereMesh.new()
 		_drop.radius = 0.8
 		_drop.height = 1.6
-		_drop.radial_segments = 10
-		_drop.rings = 5
+		_drop.radial_segments = 8
+		_drop.rings = 3
 		var m := ShaderMaterial.new()
 		m.shader = Cosmetics.SHADER
 		m.set_shader_parameter("recolor", true)  # vertices without colours read as white = every zone at once

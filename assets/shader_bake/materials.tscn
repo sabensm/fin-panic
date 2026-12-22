@@ -29,8 +29,8 @@ shader_parameter/aqua = Color(0.459, 0.878, 0.82, 1)
 shader_parameter/sandy = Color(0.929, 0.929, 0.741, 1)
 shader_parameter/dip = 0.0
 shader_parameter/shore_count = 3
-shader_parameter/shores = PackedVector4Array(0, 8, 12, 7, 7.691301, -69.13481, 3.062721, 3.062721, 1.1834283, -146.81612, 3.017156, 3.017156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-shader_parameter/wobble = PackedVector4Array(0, 1.5708, 1.5708, 0.04, 1.4824, 0.6479, 2.4872, 0.055, 0.4, 2.1, 1, 0.07, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/shores = PackedVector4Array(0, 8, 12, 7, -5.971939, -64.64723, 2.6418684, 2.6418684, 1.013066, -144.92738, 2.7421556, 2.7421556, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/wobble = PackedVector4Array(0, 1.5708, 1.5708, 0.04, 1.4824, 0.6479, 2.4872, 0.055, 1.4824, 0.6479, 2.4872, 0.055, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 [sub_resource type="QuadMesh" id="QuadMesh_r2ka1"]
 
@@ -248,64 +248,64 @@ shader_parameter/r_in = 0.5769230769230769
 
 [sub_resource type="QuadMesh" id="QuadMesh_1x7q8"]
 
-[node name="ShaderBake" type="Node3D" unique_id=1719222856]
+[node name="ShaderBake" type="Node3D" unique_id=19544306]
 
-[node name="M00" type="MeshInstance3D" parent="." unique_id=57903496]
+[node name="M00" type="MeshInstance3D" parent="." unique_id=663855158]
 material_override = SubResource("ShaderMaterial_jdfer")
 mesh = SubResource("QuadMesh_r2ka1")
 
-[node name="M01" type="MeshInstance3D" parent="." unique_id=1299589190]
+[node name="M01" type="MeshInstance3D" parent="." unique_id=1548356849]
 material_override = SubResource("ShaderMaterial_38dja")
 mesh = SubResource("QuadMesh_5xd8o")
 
-[node name="M02" type="MeshInstance3D" parent="." unique_id=1668163216]
+[node name="M02" type="MeshInstance3D" parent="." unique_id=264085350]
 material_override = SubResource("ShaderMaterial_fmswj")
 mesh = SubResource("QuadMesh_kl821")
 
-[node name="M03" type="MeshInstance3D" parent="." unique_id=1805946913]
+[node name="M03" type="MeshInstance3D" parent="." unique_id=380725346]
 material_override = SubResource("ShaderMaterial_yl052")
 mesh = SubResource("QuadMesh_b1h6q")
 
-[node name="M04" type="MeshInstance3D" parent="." unique_id=1549106486]
+[node name="M04" type="MeshInstance3D" parent="." unique_id=1518846523]
 material_override = SubResource("StandardMaterial3D_i2asx")
 mesh = SubResource("QuadMesh_wil0r")
 
-[node name="M05" type="MeshInstance3D" parent="." unique_id=56981639]
+[node name="M05" type="MeshInstance3D" parent="." unique_id=1681580113]
 material_override = SubResource("ShaderMaterial_yascd")
 mesh = SubResource("QuadMesh_eqec7")
 
-[node name="M06" type="MeshInstance3D" parent="." unique_id=1924718161]
+[node name="M06" type="MeshInstance3D" parent="." unique_id=1166057817]
 material_override = SubResource("StandardMaterial3D_qevqw")
 mesh = SubResource("QuadMesh_67k12")
 
-[node name="M07" type="MeshInstance3D" parent="." unique_id=1596984407]
+[node name="M07" type="MeshInstance3D" parent="." unique_id=675927583]
 material_override = SubResource("StandardMaterial3D_d7ghc")
 mesh = SubResource("QuadMesh_mc7gg")
 
-[node name="M08" type="MeshInstance3D" parent="." unique_id=1480774839]
+[node name="M08" type="MeshInstance3D" parent="." unique_id=1831560658]
 material_override = SubResource("StandardMaterial3D_rfla4")
 mesh = SubResource("QuadMesh_nd6dd")
 
-[node name="M09" type="MeshInstance3D" parent="." unique_id=429097110]
+[node name="M09" type="MeshInstance3D" parent="." unique_id=513903952]
 material_override = SubResource("ShaderMaterial_lxsx4")
 mesh = SubResource("QuadMesh_s8qf2")
 
-[node name="M10" type="MeshInstance3D" parent="." unique_id=1137976010]
+[node name="M10" type="MeshInstance3D" parent="." unique_id=127602040]
 material_override = SubResource("ShaderMaterial_w7ggm")
 mesh = SubResource("QuadMesh_hmblb")
 
-[node name="M11" type="MeshInstance3D" parent="." unique_id=1300099497]
+[node name="M11" type="MeshInstance3D" parent="." unique_id=1224555584]
 material_override = SubResource("ShaderMaterial_tmmwy")
 mesh = SubResource("QuadMesh_7oyi8")
 
-[node name="M12" type="MeshInstance3D" parent="." unique_id=309171138]
+[node name="M12" type="MeshInstance3D" parent="." unique_id=920735168]
 material_override = SubResource("ShaderMaterial_clvjc")
 mesh = SubResource("QuadMesh_mrume")
 
-[node name="M13" type="MeshInstance3D" parent="." unique_id=742781670]
+[node name="M13" type="MeshInstance3D" parent="." unique_id=657694729]
 material_override = SubResource("ShaderMaterial_3c11a")
 mesh = SubResource("QuadMesh_tr1ae")
 
-[node name="M14" type="MeshInstance3D" parent="." unique_id=1597011868]
+[node name="M14" type="MeshInstance3D" parent="." unique_id=845947507]
 material_override = SubResource("ShaderMaterial_7v7la")
 mesh = SubResource("QuadMesh_1x7q8")

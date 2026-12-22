@@ -10,6 +10,7 @@ extends Node
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
 ## PAUSE=1 opens the pause card (settings, on the title); BEST=640 sets the record before the run (use --debug-save=fresh).
 ## NOHUD=1 hides every overlay (clean backgrounds for mockups).
+## HEAVY=130000 lists what fills any shot with more triangles than that.
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
 var _t := 0.0
@@ -117,8 +118,38 @@ func _process(dt: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		var path := "%s/shot_%02d.png" % [_dir, _n]
 		img.save_png(ProjectSettings.globalize_path(path))
+		if OS.get_environment("HEAVY") != "" and RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) > int(OS.get_environment("HEAVY")):
+			_what_is_heavy()
 		print("SHOT ", path, " t=%.1f draws=%d tris=%d" % [_t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		_n += 1
 		if _n >= _count:
 			get_tree().quit()
+
+
+## HEAVY=130000: for every shot over that many triangles, print what they are, the biggest first (nodes the camera can't see count too).
+func _what_is_heavy() -> void:
+	var sums := {}
+	for n: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not (n as GeometryInstance3D).is_visible_in_tree():
+			continue
+		var mesh: Mesh = null
+		var times := 1
+		if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			mesh = mm.mesh
+			times = mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+		elif n is MeshInstance3D:
+			mesh = (n as MeshInstance3D).mesh
+		if mesh == null or times == 0:
+			continue
+		var one := 0
+		for i in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(i)
+			one += ((a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		var key := "%s %d" % [mesh.resource_name if mesh.resource_name != "" else (str(n.name) if not str(n.name).begins_with("@") else mesh.get_class()), one]
+		sums[key] = int(sums.get(key, 0)) + times
+	var keys := sums.keys()
+	keys.sort_custom(func(x: String, y: String) -> bool: return int(x.get_slice(" ", x.get_slice_count(" ") - 1)) * sums[x] > int(y.get_slice(" ", y.get_slice_count(" ") - 1)) * sums[y])
+	for k: String in keys.slice(0, 14):
+		print("  HEAVY ", k, " x", sums[k])

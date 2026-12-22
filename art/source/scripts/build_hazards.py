@@ -100,7 +100,7 @@ def crab_b(k):
 def rope_float(k):
     a, b = P["cream"], P["navy"]
     prof = [(.001, -.24), (.25, -.21), (.39, -.09), (.435, .06), (.42, .17), (.355, .28), (.25, .37), (.12, .425), (.001, .44)]
-    k.turned(C.curve(prof, 16), [a if not .145 < z < .29 else b for z in [(p[1] + q[1]) / 2 for p, q in zip(C.curve(prof, 16), C.curve(prof, 16)[1:])]], None, seg=14, wet=.8)
+    k.turned(C.curve(prof, 11), [a if not .145 < z < .29 else b for z in [(p[1] + q[1]) / 2 for p, q in zip(C.curve(prof, 11), C.curve(prof, 11)[1:])]], None, seg=11, wet=.8)
 
 
 def rope_cord(k):
