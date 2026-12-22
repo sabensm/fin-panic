@@ -12,6 +12,7 @@ const MODELS := {
 	&"megalodon": preload("res://art/export/shark_megalodon.glb"),
 }
 const WIDTH := {&"great_white": 0.84, &"hammerhead": 0.66, &"tiger": 0.82, &"bull": 1.08, &"megalodon": 1.02}
+const DROOP := {&"tiger": 42.0, &"megalodon": 40.0}  ## heavy eyelids: how far they hang when nothing is going on, in degrees
 const LUNGING := [&"gw_lunge", &"tg_charge", &"bl_charge", &"hh_leg"]
 const FLOAT := 0.16  ## how high it rides: fins and gums clear of the water
 
@@ -141,7 +142,7 @@ func _expression(gaze: Vector2, scowl: float, lick: float, t: float, k: float) -
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
 		turn("pupil" + side, Vector3(-_gaze.y * 26.0, 0, -_gaze.x * 30.0 + s * 4.0))
-		turn("lid" + side, Vector3(-125.0 if blink > 0.0 else -44.0 * maxf(0.0, _scowl), 0, -s * 14.0 * maxf(0.0, _scowl)))
+		turn("lid" + side, Vector3(-125.0 if blink > 0.0 else -lerpf(float(DROOP.get(type, 0.0)) * (1.0 - maxf(0.0, -_scowl)), 46.0, maxf(0.0, _scowl)), 0, -s * 14.0 * maxf(0.0, _scowl)))
 		turn("brow" + side, Vector3(0, s * _scowl * 26.0, 0))
 		shift("brow" + side, Vector3(-s * 0.03, 0.05 * maxf(0.0, -_scowl), -0.07 * _scowl))
 	stretch(&"tongue", Vector3(0.3 + _lick * 0.7, 0.3 + _lick * 0.7, 0.3 + _lick * (0.75 + 0.08 * sin(t * 11.0))))

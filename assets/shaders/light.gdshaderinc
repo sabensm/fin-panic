@@ -32,8 +32,8 @@ vec3 shaded(vec3 c, vec3 n, vec3 v, mat4 view, float far, float wet, float flesh
 	float face = clamp(dot(n, v), 0.0, 1.0);
 	float back = pow(1.0 - face, 1.6) * smoothstep(-0.05, 0.65, dot(n, r)) * rim * (0.72 + 0.56 * wet);
 	float h = clamp(dot(n, normalize(l + v)), 0.0, 1.0);
-	float glint = smoothstep(0.985 - 0.03 * wet, 0.990 + 0.004 * wet, h) * wet * 0.62;  // the sun itself, crisp
-	float sheen = pow(h, 14.0) * wet * 0.26;  // and the soft bloom round it
+	float glint = smoothstep(0.984 - 0.012 * wet, 0.990 + 0.004 * wet, h) * wet * 0.62;  // the sun itself, crisp
+	float sheen = pow(h, 20.0) * wet * 0.20;  // and the soft bloom round it
 	return airy(c * light + (c * 0.6 + 0.4) * rim_col * back + (c * 0.55 + 0.45) * (glint + sheen) * gloss * 4.5 * sun, far);
 }
 

@@ -30,7 +30,7 @@ from export_glb import export_glb  # noqa: E402
 from lib_sculpt import Paint, ball, blend, both, carve, grow, limb, slab, smooth, trunk  # noqa: E402
 
 PUPIL, TOOTH, GUM, MOUTH, TONGUE = "#18202C", "#FFFDF4", "#F2697F", "#7A1F38", "#FF8FA3"
-SKIN_WET, FIN_WET = .72, .72
+SKIN_WET = .58
 
 SPECS = {
     "great_white": dict(
@@ -77,7 +77,7 @@ SPECS = {
         dorsal=[(.66, -.30), (.40, .20), (.06, .72), (-.28, 1.06), (-.50, 1.10), (-.58, .90), (-.50, .44), (-.58, .08), (-.68, -.30)], dorsal_at=-.22, dorsal_fat=.19,
         pec=[(-.35, .52), (.28, .46), (.80, .20), (1.16, -.22), (1.32, -.64), (1.18, -.80), (.92, -.70), (.58, -.44), (.24, -.36), (-.35, -.48)], pec_at=(.88, .10, -.10), pec_fat=.165,
         tail=[(.50, .19), (.05, .26), (-.32, .64), (-.66, 1.02), (-.94, 1.18), (-1.06, 1.06), (-.88, .62), (-.66, .22), (-.64, -.08), (-.76, -.48), (-.86, -.78), (-.72, -.90), (-.48, -.74), (-.20, -.44), (.05, -.20), (.50, -.18)], roll=.62,
-        eye=(.50, 1.02, .74, .215), look=(-.02, .46, .88)),
+        eye=(.50, 1.05, .815, .235), look=(-.02, .46, .88)),
 }
 
 
@@ -113,10 +113,9 @@ def eye(k, c, s, kind):
     elif kind == "bull":  # two halves of one eyebrow
         pts = [b(-.98, -1.00, .72, .100), b(-.30, -1.08, .92, .112), b(.60, -1.02, .86, .100), b(1.40, -.86, .46, .048)]
     else:
-        pts = [b(-1.05, -.80, .60, .070), b(-.30, -.98, .96, .125), b(.60, -.96, 1.0, .125), b(1.60, -.86, .62, .060)]
-        for i in range(4):  # bushy
-            q = -.6 + i * .6
-            k.pipe([b(q, -.86, .98, .062), b(q + .22, -1.22, 1.30, .048), b(q + .46, -1.52, 1.38, .016)], c["brow"], "brow" + sd, sides=6, n=5, wet=.15)
+        pts = [b(-1.10, -.80, .62, .085), b(-.30, -1.00, 1.0, .140), b(.60, -.98, 1.02, .140), b(1.55, -.80, .60, .070)]
+        for q in (-.55, .15, .85):  # bushy: three fat tufts swept outwards
+            k.pipe([b(q - .1, -.90, 1.0, .085), b(q + .22, -1.32, 1.28, .070), b(q + .62, -1.66, 1.22, .034)], c["brow"], "brow" + sd, sides=8, n=5, wet=.15)
     k.pipe(pts, c["brow"], "brow" + sd, sides=8, n=9, wet=.2)
 
 
@@ -164,7 +163,7 @@ def build(kind):
         head = blend(core, ball((0, -.05, .86), (.62, .80, .34)), C.mirror(ball((.22, 1.60, .30), (.20, .20, .14))), k=.16)
     if kind == "megalodon":
         head = blend(core, C.mirror(ball((.52, .92, .70), (.38, .34, .24))), k=.18)  # heavy brow bones
-    socket = C.mirror(ball((ex, ey - er * .20, ez - er * .22), er * 1.06))
+    socket = C.mirror(ball((ex, ey - er * .20, ez - er * .22), er * (1.06 if kind != "megalodon" else .98)))
     dy = c["dorsal_at"]
     top = core.at(dy)[1]
     tall = max(v for _, v in c["dorsal"])
@@ -198,22 +197,30 @@ def build(kind):
         return {"head": hd, "fin": f, "finL": pc * (p[:, 0] > 0), "finR": pc * (p[:, 0] < 0), "root": rest * (1 - s1), "spine1": rest * s1 * (1 - s2), "spine2": rest * s2 * (1 - tl), "tail": rest * tl}
 
     lip = c["lip"]
-    under = lambda p: p[:, 2] - (-.10 + .30 * smooth(.2, 1.3, p[:, 1]) * (0 if kind == "hammerhead" else 1) + .035 * np.sin(p[:, 1] * 5.2) * (1 - smooth(.6, 1.0, p[:, 1])) + .14 * (1 - smooth(-2.1, -.9, p[:, 1])))
+    under = lambda p: p[:, 2] - (-.10 + .35 * smooth(.2, 1.3, p[:, 1]) * (0 if kind == "hammerhead" else 1) + .035 * np.sin(p[:, 1] * 5.2) * (1 - smooth(.6, 1.0, p[:, 1])) + .14 * (1 - smooth(-2.1, -.9, p[:, 1])))
     belly = lambda p: np.maximum(under(p), -np.minimum(pec(np.abs(p) * [1, 0, 0] + p * [0, 1, 1]) - .10, tail(p) - .06))  # the fins stay dark
-    roof = lambda p: np.maximum(p[:, 2] - (lip - .06), .45 - p[:, 1])
+    roof = lambda p: np.maximum(np.maximum(p[:, 2] - (max(lip, 0) + .035 if kind != "hammerhead" else -.05), .66 - p[:, 1]), .05 - C.mirror(pec)(p))
     tips = blend(fin, C.mirror(pec), tail, second, C.mirror(pelvic), k=.05)
     layers = [Paint(c["flank"], lambda p: p[:, 2] - (.30 + .10 * smooth(.3, 1.4, p[:, 1])), .55, .75),
               Paint(c["fin"], lambda p: tips(p) + .02 - .30 * smooth(0, .3, core(p)), .16, 1.0),
               Paint(c["belly"], belly, 0.0)]
     if kind == "hammerhead":
         layers[2] = Paint(c["belly"], lambda p: np.where(p[:, 1] > 1.0, p[:, 2] - .10, belly(p)), 0.0)
-    for g in range({"tiger": 0, "megalodon": 4}.get(kind, 3)):  # gills: crescents cut into the paint
-        y0 = .42 - g * .17
-        layers.append(Paint(c["mark"], lambda p, y0=y0: np.maximum(np.abs(p[:, 1] - y0 + .9 * (p[:, 2] - .20) ** 2) - .030 * np.clip(1 - ((p[:, 2] - .20) / .27) ** 2, .02, 1), np.abs(p[:, 2] - .20) - .25), 0.0))
     layers.append(Paint(MOUTH, roof, 0.0))
     if kind != "hammerhead":
         layers.append(Paint(c["mark"], lambda p: np.linalg.norm((p - [0, front - .05, .25]) / [.6, .34, .3], axis=1) - 1, .5, .35))  # a warmer nose
     k.add(whole, .043, c["back"], {"hammerhead": 7600}.get(kind, 7000), layers, weigh, wet=SKIN_WET)
+
+    for g in range({"tiger": 0, "megalodon": 4}.get(kind, 3)):  # gills
+        for s in (1, -1):
+            y0, long, zc = .47 - g * .16, .17 - .012 * g, {"bull": .46, "megalodon": .42}.get(kind, .36)
+            q = np.array([[s * (core.at(y0)[0] + .1), y0, zc]])
+            for _ in range(12):  # straight in from the side
+                q[:, 0] -= s * np.clip(whole(q), -.1, .1) * .9
+            mid_ = [(-.045 * (1 - (2 * t - 1) ** 2), long * (2 * t - 1)) for t in np.linspace(0, 1, 9)]
+            fat = [.030 * math.sqrt(max(0, 1 - (2 * t - 1) ** 4)) for t in np.linspace(0, 1, 9)]
+            o = [(u - w, v) for (u, v), w in zip(mid_, fat)] + [(u + w, v) for (u, v), w in list(zip(mid_, fat))[-2:0:-1]]
+            k.decal(whole, q[0], C.gradient(whole, q)[0], o, c["mark"], weigh, lift=.009, rings=2, up=(0, 0, 1))
 
     # -- the jaw: a scoop the snout rests in, gums round the rim
     jy = [q[0] for q in c["jaw"]]
@@ -225,7 +232,7 @@ def build(kind):
     bowl = carve(scoop, inner, k=.10)
     gum = lambda p: rim_z(p[:, 1]) - .135 - p[:, 2]
     dark = lambda p: np.maximum(inner(p) - .012, p[:, 2] - rim_z(p[:, 1]) + .055)
-    k.add(bowl, .040, c["belly"], 2300, [Paint(GUM, gum, 0.0, wet=.9), Paint(MOUTH, dark, 0.0, wet=.6)], "jaw", wet=SKIN_WET)
+    k.add(bowl, .034, c["belly"], 2300, [Paint(GUM, gum, 0.0, wet=.9), Paint(MOUTH, dark, 0.0, wet=.6)], "jaw", wet=SKIN_WET)
 
     # -- teeth
     mid = {"hammerhead": 1.55}.get(kind, 1.05)
@@ -297,7 +304,7 @@ def build(kind):
                 if -.5 < y0 < .5:
                     d = np.maximum(d, .30 - a)  # beside the fin
                 best = np.minimum(best, np.maximum(d, (a - reach * 1.9) * .3))
-            return np.maximum(best, C.mirror(pec)(p) * -1 + .02)
+            return np.maximum(np.maximum(best, .02 - C.mirror(pec)(p)), .05 - second(p))
         t.shell(grow(whole, .012), stripes, .034, c["brow"], 2600, weight=weigh, wet=SKIN_WET)
         skins.append(t.finish("Stripes", shade=0))
 
@@ -315,11 +322,11 @@ def old_age(k, whole, weigh, c):
         q = C.settle(whole, np.array([[x, y, 1.3]]), 14, .2)[0]
         return q, C.gradient(whole, q[None])[0]
     for i in range(3):  # three claw marks on one shoulder
-        q, n = on(-.62 + .03 * i, .34 - i * .17)
+        q, n = on(-.80 + .03 * i, .22 - i * .17)
         out = [(u, .036 * math.sin(math.pi * (u + .24) / .48) + .05 * u) for u in np.linspace(-.24, .24, 9)]
         out += [(u, -.030 * math.sin(math.pi * (u + .24) / .48) + .05 * u) for u in np.linspace(.18, -.18, 7)]
         k.decal(whole, q, n, out, c["flank"], weigh, lift=.010)
-    for x, y, r in ((.66, .22, .115), (.80, .06, .085), (.58, .02, .070), (.42, -.86, .10), (.30, -1.00, .070), (-.40, -1.02, .085), (-.86, 1.00, .075)):
+    for x, y, r in ((.66, .22, .115), (.80, .06, .085), (.58, .02, .070), (.42, -.86, .10), (.30, -1.00, .070), (-.40, -1.02, .085)):
         q, n = on(x, y)
         k.turned([(r * 1.15, -.03), (r * 1.02, r * .25), (r * .78, r * .75), (r * .56, r * .92), (r * .40, r * .80), (.001, r * .55)], ["#E6DDC0"] * 4 + ["#B9A98C"], weigh, seg=9, at=q, rot=C.look_at(n), wet=.2)
 
