@@ -35,8 +35,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
 - `scripts/view/ocean_view.gd` — draws the world and places the characters. **Finished to the bible (Mike OK'd the test island 2026-12-21: "Felt really
-  good, keep building!"):** water, beach, palm island, shells, nuts, coconuts, jelly, ropes, gap buoys,
-  lane floats, strike lane and ring. Still placeholder primitives: sandbar, lighthouse, raft, other pickups, boat, net, junk, seaweed.
+  good, keep building!"):** water, all five islands, shells, nuts, coconuts, jelly, ropes, gap buoys,
+  lane floats, strike lane and ring. Still placeholder primitives: other pickups, boat, net, junk, seaweed.
   Things that repeat have no node: `_draw_item` places them each frame with `_put` (one MultiMesh per model, `BATCHES` = most at once). Finished models load through `OceanView.model()`.
   `assets/shaders/light.gdshaderinc` is the one light (bible §5) for characters, props and islands. `water.gdshader` draws all shallows and
   foam from the shore list `_sync_shores` sends; an island's outline (`PHASES`, `WOBBLE`) must match in `build_islands.py` and `OceanView.SHORES`.
@@ -92,7 +92,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   dodging bot ~380 m median, shark types met). `controls_test.gd` the same way: thumb, swimming, dodges per shark, watching beats blind.
   `shells_test.gd`: shells, goals, shop, and what a run earns.
 - Screenshots: `COUNT=8 EVERY=2 xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility
-  res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`.
+  res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay [--shark=tiger] [--meg]` -> `tools/out/shot_NN.png`. `ISLAND=palm|sandbar|lighthouse|raft` picks the first island (with `WHEN=rest`, or `POSE=behind` too).
   On the Mac drop `xvfb-run` and the rendering flags. `POSE=surf|tube|tired|ride|stun|behind|meg` and `WHEN=caught|rest` pick a moment.
 - Web build (for trying it in a browser): `godot --headless --path . --export-release "Web" build/web/index.html`,
   then `python3 tools/web/pack_web.py build/web` -> `build/web_packed/` (engine and data as gzip+base64 scripts, for

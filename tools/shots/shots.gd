@@ -5,6 +5,7 @@ extends Node
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
 ## POSE=surf|tube|tired|ride|stun|behind|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
 ## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
+## ISLAND=raft makes the first island that kind (palm|sandbar|lighthouse|raft).
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
@@ -33,6 +34,11 @@ func _ready() -> void:
 	add_child(_main)
 	if OS.get_environment("TOUCH") != "":
 		_touches = OS.get_environment("TOUCH").split_floats(",")
+	if OS.get_environment("ISLAND") != "":
+		var isl: Dictionary = _main.sim.islands[1]
+		isl.kind = StringName(OS.get_environment("ISLAND"))
+		_main.view._nodes[isl.id].queue_free()
+		_main.view._nodes.erase(isl.id)
 	if OS.get_environment("RETRY") != "":
 		_main.call("_on_retry")
 	if OS.get_environment("SHOP") != "":

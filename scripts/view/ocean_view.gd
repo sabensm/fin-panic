@@ -3,7 +3,6 @@ extends Node3D
 ## Draws a RunSim: the ocean, islands, swimmer, sharks, pickups and hazards. Finished to the art bible: the water, the beach,
 ## the palm island, shells, coconuts, jellies, ropes and buoys (models from art/export). The rest is still placeholder, primitive meshes made here. Reads the sim every frame; never changes it. Sim (x, y) -> world (x, 0, -y).
 
-const SAND := Color("d9a352")
 
 const WATER := preload("res://assets/materials/water.tres")
 const SEA_FLOOR := preload("res://assets/materials/sea_floor.tres")
@@ -12,6 +11,9 @@ const MODELS := {
 	&"island_palm": preload("res://art/export/island_palm.glb"),
 	&"island_beach": preload("res://art/export/island_beach.glb"),
 	&"shell": preload("res://art/export/pickup_shell.glb"),
+	&"island_sandbar": preload("res://art/export/island_sandbar.glb"),
+	&"island_lighthouse": preload("res://art/export/island_lighthouse.glb"),
+	&"island_raft": preload("res://art/export/island_raft.glb"),
 	&"nut": preload("res://art/export/pickup_nut.glb"),
 	&"coconut": preload("res://art/export/pickup_coconut.glb"),
 	&"jelly": preload("res://art/export/hazard_jelly.glb"),
@@ -25,7 +27,10 @@ const MODELS := {
 const BATCHES := {&"shell": 64, &"nut": 64, &"coconut": 16, &"jelly": 64, &"float": 160, &"cord": 48, &"gap": 32, &"lane_coral": 32, &"lane_cream": 32}
 const ISLAND_BUILT_AT := 3.3  ## m, the radius the island models are made at (RADIUS in build_islands.py)
 ## Their outlines, the wobble's three phases and strength: as in build_islands.py.
-const SHORES := {&"palm": Vector4(1.4824, 0.6479, 2.4872, 0.055), &"beach": Vector4(0.0, 1.5708, 1.5708, 0.04)}
+const SHORES := {&"palm": Vector4(1.4824, 0.6479, 2.4872, 0.055), &"beach": Vector4(0.0, 1.5708, 1.5708, 0.04),
+	&"sandbar": Vector4(0.40, 2.10, 1.00, 0.070), &"lighthouse": Vector4(2.60, 1.10, 0.30, 0.055)}
+const HALO := preload("res://assets/shaders/halo.gdshader")
+const LAMP := Vector3(-0.70, 3.65, -0.75)  ## the lighthouse's, as built
 const BEACH_HALF := Vector2(12.0, 7.0)  ## m, BEACH in build_islands.py
 const BEACH_BACK := 2.0  ## m the beach's middle lies behind its sim position
 const MAX_SHORES := 6  ## as in water.gdshader
@@ -290,8 +295,8 @@ func w(p: Vector2, h := 0.0) -> Vector3:
 func _process(dt: float) -> void:
 	if sim == null:
 		return
-	_sync_islands()
 	_begin_batches()
+	_sync_islands()
 	_sync_items(dt)
 	_sync_lanes()
 	_sync_sharks(dt)
@@ -642,6 +647,13 @@ func _sync_islands() -> void:
 			_nodes[id].queue_free()
 			_nodes.erase(id)
 			changed = true
+	for isl in sim.islands:
+		var n: Node3D = _nodes[isl.id]
+		if n.has_meta("floats"):  # a raft: it bobs, and shades the water under it
+			var deck: Node3D = n.get_meta("floats")
+			deck.position.y = sin(sim.t * 1.3 + isl.id) * 0.05
+			deck.rotation = Vector3(sin(sim.t * 0.9 + isl.id) * 0.016, 0.0, sin(sim.t * 1.1) * 0.016)
+			_shade(n.position, Vector2.ONE * float(isl.r) * 1.18)
 	if changed:
 		_sync_shores()
 	var stand := w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6)
@@ -675,86 +687,32 @@ func _make_island(isl: Dictionary) -> Node3D:
 	n.set_meta("island", true)
 	var r := float(isl.r)
 	n.position = w(Vector2(isl.x, isl.y))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(isl.id) * 7919
-	if isl.kind == &"palm":
-		var land := model(&"island_palm", ISLAND)
-		land.scale = Vector3.ONE * (r / ISLAND_BUILT_AT)
-		n.add_child(land)
-		return n
 	if isl.kind == &"beach":
-		var land := model(&"island_beach", ISLAND)
-		land.position.z = BEACH_BACK
-		n.add_child(land)
+		var beach := model(&"island_beach", ISLAND)
+		beach.position.z = BEACH_BACK
+		n.add_child(beach)
 		return n
+	var land := model(StringName("island_" + isl.kind), ISLAND)
+	var k := r / ISLAND_BUILT_AT
+	land.scale = Vector3.ONE * k
+	n.add_child(land)
 	match isl.kind:
 		&"raft":
-			n.add_child(foam_ring(1.8))
-			var deck := Node3D.new()
-			deck.rotation_degrees.y = rng.randf_range(-20, 20)
-			n.add_child(deck)
-			for i in 6:
-				part(capsule(0.24, 3.6), Color("c68a4e") if i % 2 == 0 else Color("b5793f"), Vector3(-1.2 + i * 0.48, 0.12, 0), Vector3(90, 0, 0), Vector3.ONE, deck)
-			for z in [-1.2, 1.2]:
-				part(box(Vector3(3.0, 0.12, 0.3)), Color("8a5a2b"), Vector3(0, 0.36, z), Vector3.ZERO, Vector3.ONE, deck)
-			part(cyl(0.38, 0.38, 0.75, 14), Color("e63946"), Vector3(0.8, 0.75, -0.7), Vector3.ZERO, Vector3.ONE, deck)
-			part(cyl(0.4, 0.4, 0.08, 14), Color("3d3d3d"), Vector3(0.8, 0.95, -0.7), Vector3.ZERO, Vector3.ONE, deck)
-			part(cyl(0.06, 0.07, 2.6, 8), Color("7a5530"), Vector3(-0.5, 1.6, 0.6), Vector3.ZERO, Vector3.ONE, deck)
-			part(prism(Vector3(1.3, 1.6, 0.05), 0.0), Color("fefae0"), Vector3(0.18, 1.85, 0.6), Vector3.ZERO, Vector3.ONE, deck)
-			part(box(Vector3(0.5, 0.3, 0.03)), Color("ff006e"), Vector3(-0.25, 2.8, 0.6), Vector3.ZERO, Vector3.ONE, deck)
-		_:
-			_dome(n, Vector3(0, -0.15, 0), Vector3(r + 0.2, 0.85, r + 0.2), SAND)
-			_dome(n, Vector3(rng.randf_range(-0.4, 0.4), 0.2, rng.randf_range(-0.4, 0.4)), Vector3(r * 0.7, 0.55, r * 0.7), SAND.lightened(0.08))
-	match isl.kind:
+			n.set_meta("floats", land)
+			n.add_child(foam_ring(r * 0.95))
 		&"lighthouse":
-			_rock(n, Vector3(-1.3, 0.25, 0.7), 1.0, rng)
-			_rock(n, Vector3(1.5, 0.2, -0.8), 0.85, rng)
-			_rock(n, Vector3(0.9, 0.2, 1.3), 0.55, rng)
-			part(cyl(0.95, 1.05, 0.35, 18), Color("d8d2c2"), Vector3(0.2, 0.55, -0.2), Vector3.ZERO, Vector3.ONE, n)
-			for i in 4:
-				part(cyl(0.6 - i * 0.06, 0.66 - i * 0.06, 0.7, 18), Color("ef476f") if i % 2 == 0 else Color("fdfcfa"),
-					Vector3(0.2, 1.05 + i * 0.7, -0.2), Vector3.ZERO, Vector3.ONE, n)
-			part(cyl(0.62, 0.62, 0.1, 18), Color("2b2d42"), Vector3(0.2, 3.85, -0.2), Vector3.ZERO, Vector3.ONE, n)
-			part(cyl(0.42, 0.42, 0.55, 14), Color("ffe66d"), Vector3(0.2, 4.15, -0.2), Vector3.ZERO, Vector3.ONE, n, true)
-			part(cyl(0.0, 0.6, 0.6, 18), Color("ef476f"), Vector3(0.2, 4.7, -0.2), Vector3.ZERO, Vector3.ONE, n)
-			part(sphere(0.12), Color("2b2d42"), Vector3(0.2, 5.05, -0.2), Vector3.ZERO, Vector3.ONE, n)
-		&"sandbar":
-			for i in 4:
-				var a := rng.randf() * TAU
-				var d := rng.randf_range(0.3, 0.7) * r
-				var star := part(prism(Vector3(0.5, 0.5, 0.1)), Color("ff8c42") if i % 2 == 0 else Color("f15bb5"),
-					Vector3(cos(a) * d, 0.5, sin(a) * d), Vector3(-90, rng.randf() * 360.0, 0), Vector3.ONE, n)
-				star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_umbrella(n, Vector3(0.4, 0.55, 0.0), [Color("ffbe0b"), Color("8338ec"), Color("06d6a0")][rng.randi() % 3], rng)
-			_towel(n, Vector3(-0.9, 0.62, 0.8), Color("4cc9f0"), -25.0)
-			_rock(n, Vector3(-r * 0.6, 0.15, -r * 0.4), 0.5, rng)
+			var quad := QuadMesh.new()
+			quad.size = Vector2.ONE * 4.2
+			var m := ShaderMaterial.new()
+			m.shader = HALO
+			m.render_priority = 3
+			var halo := MeshInstance3D.new()
+			halo.mesh = quad
+			halo.material_override = m
+			halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			halo.position = LAMP * k
+			n.add_child(halo)
 	return n
-
-
-## A soft rounded mound (flattened sphere): sand, grass.
-func _dome(n: Node3D, at: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
-	return part(sphere(1.0, 24), c, at, Vector3.ZERO, size, n)
-
-
-func _rock(n: Node3D, at: Vector3, s: float, rng: RandomNumberGenerator) -> void:
-	part(sphere(s, 7), Color("8d99ae").darkened(rng.randf_range(0.0, 0.2)), at, Vector3(rng.randf() * 40, rng.randf() * 360, 0),
-		Vector3(1.0, rng.randf_range(0.55, 0.8), rng.randf_range(0.8, 1.2)), n)
-
-
-func _umbrella(n: Node3D, at: Vector3, c: Color, rng: RandomNumberGenerator) -> void:
-	var u := Node3D.new()
-	u.position = at
-	u.rotation_degrees = Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-10, 10))
-	n.add_child(u)
-	part(cyl(0.04, 0.04, 1.9, 6), Color("fdfcfa"), Vector3(0, 0.95, 0), Vector3.ZERO, Vector3.ONE, u)
-	part(cyl(0.08, 1.15, 0.42, 16), c, Vector3(0, 1.92, 0), Vector3.ZERO, Vector3.ONE, u)
-	part(cyl(0.02, 0.5, 0.2, 16), Color("fdfcfa"), Vector3(0, 2.07, 0), Vector3.ZERO, Vector3.ONE, u)
-	part(sphere(0.07), c, Vector3(0, 2.17, 0), Vector3.ZERO, Vector3.ONE, u)
-
-
-func _towel(n: Node3D, at: Vector3, c: Color, yaw: float) -> void:
-	part(box(Vector3(0.9, 0.04, 1.7)), c, at, Vector3(0, yaw, 0), Vector3.ONE, n)
-	part(box(Vector3(0.9, 0.05, 0.18)), Color("fdfcfa"), at + Vector3(0, 0.01, 0), Vector3(0, yaw, 0), Vector3.ONE, n)
 
 
 # --- Items -----------------------------------------------------------------------------------------------------

@@ -357,11 +357,11 @@ def cloth(k, at, along, pts, col, loose=.5):
     k.cage(vs, fs, col, lambda p: {"loose": give(p), STILL: 1 - give(p)}, levels=1)
 
 
-def shore_land(ph, wob, top, dry=None):
+def shore_land(ph, wob, top):
     """A round of sand for the game's circle, `top` m high in the middle."""
-    ground, dry = L.Sculpt(4), dry or P["sand_top"]
+    ground = L.Sculpt(4)
     lay = [(-.8, 1.17, P["sand_wet"]), (-.12, 1.09, P["sand_wet"]), (.14, .98, P["sand"]), (top * .55, .87, P["sand"]),
-           (top * .85, .68, P["sand"]), (top * .96, .46, dry), (top, .20, dry)]
+           (top * .85, .68, P["sand"]), (top * .96, .46, P["sand"]), (top, .20, P["sand"])]
     land = ground.plate([tuple(p) for p in outline(RADIUS, 16, wob, ph)], lay, P["sand"], STILL, levels=2)
     return ground, lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
 
@@ -371,15 +371,15 @@ def build_sandbar():
     k = L.Sculpt(4)
     ground, high = shore_land(SANDBAR[:3], SANDBAR[3], .50)
     on = lambda x, y: (x, y, high(x, y))
-    x, y = 1.25, -.35  # the pool
+    x, y = 1.45, -.25  # the pool
     pool = [(x + p.x, y + p.y) for p in outline((.98, .70), 12, .08, (.8, 2.0, .5))]
     z = high(x, y)
     ground.plate(pool, [(z - .12, 1.22, P["sand_wet"]), (z + .05, 1.15, P["sand_wet"]), (z + .055, 1.0, P["shallow"]), (z + .03, .90, P["shallow"]), (z + .03, .52, P["water_pale"])], P["water_pale"], STILL, levels=1)
-    starfish(k, 1.42, -.22, z + .02, .27, .5, P["boat_orange"])
+    starfish(k, 1.62, -.12, z + .02, .27, .5, P["boat_orange"])
     umbrella(k, *on(-.15, 1.55), P["boat_teal"], (-.35, .05))
-    towel(k, *on(-1.15, .25), -.30, P["coral"], P["cream"])
-    turtle(k, -1.15, .32, high(-1.15, .25) + .06, -.30)
-    c = Vector(on(-2.15, -.30)) + Vector((0, 0, .20))  # its drink
+    towel(k, *on(-1.80, .10), -.22, P["coral"], P["cream"])
+    turtle(k, -1.80, .16, high(-1.80, .10) + .06, -.22)
+    c = Vector(on(-.92, .55)) + Vector((0, 0, .20))  # its drink
     k.ball(c, .25, P["wood_dark"], STILL, seg=10, rings=6)
     k.ball(c + Vector((0, 0, .12)), .20, P["cream"], STILL, seg=10, rings=6)
     k.tube([(c + Vector((.04, .02, .18)), .04), (c + Vector((.15, .06, .58)), .04)], P["coral"], STILL, sides=5, levels=0)
@@ -402,7 +402,7 @@ def build_lighthouse():
     X, Y = -.70, .75
     circle = lambda r, n=14: [(X + p.x, Y + p.y) for p in outline(r, n)]
     ground.plate([(X + p.x, Y + p.y) for p in outline(1.72, 11, .08, (1.0, 2.2, .4))], [(.40, 1.0, None), (.74, 1.02, None), (.90, .84, None), (.94, .5, None)], P["rock"], STILL, levels=2)
-    bands, z0, h = [P["cream"], P["coral"], P["cream"], P["coral"], P["cream"]], .86, .56
+    bands, z0, h = [P["cream"], P["coral"], P["cream"], P["coral"], P["cream"]], .86, .47
     lay = []
     for i, col in enumerate(bands):
         for q in (0, .5):
@@ -410,7 +410,7 @@ def build_lighthouse():
     top = z0 + 5 * h
     k.plate(circle(1.02), lay + [(top, .64, None)], P["cream"], STILL, levels=1)
     k.plate(circle(.98), [(top - .05, .82, None), (top + .02, 1.0, None), (top + .16, 1.0, None), (top + .20, .8, None)], P["navy"], STILL, levels=1)
-    k.plate(circle(.52, 10), [(top + .1, 1.0, None), (top + .4, 1.06, None), (top + .78, 1.0, None)], P["shell_light"], STILL, levels=1)
+    k.plate(circle(.52, 10), [(top + .1, 1.0, None), (top + .4, 1.06, None), (top + .78, 1.0, None)], "#FFFFFF", STILL, levels=1)
     for i in range(6):
         a = math.pi * 2 * (i + .5) / 6
         d = Vector((math.cos(a), math.sin(a), 0))
@@ -421,9 +421,9 @@ def build_lighthouse():
     k.plate(circle(.86), [(top + .72, .9, None), (top + .78, 1.0, None), (top + .90, .96, None), (top + 1.18, .52, None), (top + 1.34, .16, None)], P["coral"], STILL, levels=1)
     gull(k, X, Y, top + 1.27, .35, 1.0)
     front = lambda dx, z: Vector((X + dx, Y - math.sqrt(max(0, (1.02 * L.lerp(1, .64, max(0, (z - z0) / (5 * h)) ** .8)) ** 2 - dx * dx)), z))
-    k.ball(front(0, 1.22), (.27, .10, .44), P["wood_dark"], STILL, seg=12, rings=8)  # door
+    k.ball(front(0, 1.18), (.27, .10, .40), P["wood_dark"], STILL, seg=12, rings=8)  # door
     k.ball(front(.12, 1.22) + Vector((0, -.09, 0)), .05, P["cream"], STILL, seg=6, rings=4)
-    for z in (2.25, 3.20):
+    for z in (2.0, 2.8):
         k.ball(front(.05, z), (.17, .08, .20), P["navy"], STILL, seg=10, rings=6)
     for i in range(3):  # steps down to the sand
         x, y = X + .10 * i, Y - 1.25 - .36 * i
@@ -458,10 +458,10 @@ def build_raft():
         half = math.sqrt(3.35 ** 2 - x * x) + rng.uniform(-.10, .10)
         n = max(3, round(half * 2 / .75))
         pts = [(Vector((x, L.lerp(-half, half, j / n), .13)), .375) for j in range(n + 1)]
-        ground.tube(pts, P["wood_dark"] if i % 2 else P["wood"], STILL, sides=6, levels=1, crisp=True)
+        ground.tube(pts, (P["wood"], P["sand_wet"], P["wood"], P["wood_dark"])[i % 4], STILL, sides=6, levels=1, crisp=True)
     for y in (-1.75, 1.75):
         w = math.sqrt(3.2 ** 2 - y * y)
-        k.tube([(Vector((-w, y, deck + .06)), .13), (Vector((0, y, deck + .06)), .13), (Vector((w, y, deck + .06)), .13)], P["wood_dark"], STILL, sides=6, levels=1)
+        k.tube([(Vector((-w, y, deck + .06)), .13), (Vector((0, y, deck + .06)), .13), (Vector((w, y, deck + .06)), .13)], P["wood_dark"], STILL, sides=6, levels=1, crisp=True)
         for i in range(-3, 4, 2):
             k.ring((i * .71, y, deck + .06), .15, .055, P["cream"], STILL, seg=9, tube=5, rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
     # The awning: striped cloth sloping back, on four poles. From above it's the raft's big shape.
@@ -491,12 +491,12 @@ def build_raft():
         for y, h in ((y0 + .05, h0), (y1 - .05, h1)):
             k.tube([(Vector((x, y, deck - .1)), .08), (Vector((x, y, deck + h + .12)), .07)], P["wood"], STILL, sides=6, levels=0)
             k.ball((x, y, deck + h + .14), .11, P["cream"], STILL, seg=7, rings=5)
-    towel(k, -.55, -.75, deck - .03, .25, P["boat_teal"], P["cream"])
+    towel(k, -1.55, -.95, deck - .03, .25, P["boat_teal"], P["cream"])
     x, y = 1.90, .10  # the barrel, with the passenger on it
     barrel = [(deck - .05, .80, P["wood"]), (deck + .20, .97, P["navy"]), (deck + .32, 1.0, P["wood"]), (deck + .62, 1.0, P["navy"]), (deck + .74, .97, P["wood"]), (deck + .95, .80, P["wood_dark"]), (deck + .93, .5, P["wood_dark"])]
     k.plate([(x + p.x, y + p.y) for p in outline(.50, 11)], barrel, P["wood_dark"], STILL, levels=1)
     gull(k, x, y, deck + .92, -.40, 1.05)
-    for x, y, r in ((-2.10, .25, .24), (-2.35, -.20, .20), (-1.88, -.18, .21)):  # ship's stores
+    for x, y, r in ((-2.15, 1.05, .24), (-2.40, .62, .20), (-1.95, .62, .21)):  # ship's stores
         k.ball((x, y, deck + r * .8), r, "#7A4A28", STILL, seg=9, rings=6)
     p = Vector((1.95, 1.45, deck))  # a pennant
     k.tube([(p, .09), (p + Vector((0, 0, 2.9)), .07)], P["wood"], STILL, sides=6, levels=0)
