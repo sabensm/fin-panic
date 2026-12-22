@@ -17,14 +17,19 @@ import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
+import numpy as np  # noqa: E402
+
 import lib_character as L  # noqa: E402
+import lib_props as K  # noqa: E402
+import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 from export_glb import export_glb  # noqa: E402
+from lib_props import beach_ball, bucket, bush, castle, drink, flower, gull, lounger, palm, pennant, rock, starfish, towel, turtle, umbrella  # noqa: E402
 
 P = S.PALETTE
 RADIUS, WOBBLE, PHASES = 3.3, .055, (1.4824, .6479, 2.4872)
 SUN = Vector((-.396, -.472, .788)).normalized()  # LT-1 in Blender's axes
-STILL = "still"
+STILL, WHITE = "still", "#FFFFFF"
 SANDBAR, LIGHTHOUSE = (.40, 2.10, 1.00, .070), (2.60, 1.10, .30, .055)  # their phases and wobble
 BEACH, BEACH_WOBBLE, BEACH_PHASES = (12.0, 7.0), .04, (0.0, 1.5708, 1.5708)  # half width and depth; no wobble where you start
 
@@ -40,66 +45,8 @@ def outline(r, n, wob=0.0, ph=PHASES):
     return out
 
 
-def frond(k, root, yaw, length, width, droop, loose):
-    """A scalloped leaf, seen from above: an open shell with a skirt (nobody sees its underside)."""
-    turn = Matrix.Rotation(yaw, 3, "Z")
-    n, verts, faces, cols = 7, [], [], []
-    for s in range(n):
-        t = s / (n - 1)
-        half = width * .5 * max(.10, math.sin(math.pi * (t * .86 + .13)) ** .8) * (1.2 if s % 2 else .70)
-        sweep = .15 if s % 2 else -.02
-        z = .30 * math.sin(t * 2.2) - droop * t * t
-        for f, dz in ((-1, -.20), (-1, -.12), (-.5, -.02), (0, .06), (.5, -.02), (1, -.12), (1, -.20)):
-            verts.append(Vector(root) + turn @ Vector((length * t + sweep * abs(f), half * f * (.93 if dz < -.15 else 1), z + dz)))
-    for s in range(n - 1):
-        for q in range(6):
-            a, b = s * 7 + q, (s + 1) * 7 + q
-            faces.append([a, b, b + 1, a + 1])
-            cols.append(P["leaf_light"] if q in (2, 3) else P["leaf"])
-    k.cage(verts, faces, cols, lambda _p: {"loose": loose, STILL: 1 - loose}, levels=1)
-
-
-def palm(k, at, size, lean, yaw, leaves):
-    at = Vector(at)
-    turn = Matrix.Rotation(yaw, 3, "Z")
-    tall = 3.0 * size
-    top = at + turn @ Vector((lean, 0, tall))
-    give = lambda p: min(1.0, max(0.0, (p.z - at.z) / tall)) ** 2
-    pts, cols, steps = [], [], 7
-    for i in range(steps + 1):
-        t = i / steps
-        p = at.lerp(top, t) + turn @ Vector((-lean * .55 * math.sin(math.pi * t), 0, 0))
-        pts.append((p, L.lerp(.32, .18, t) * size * (1.13 if i % 2 else 1.0)))
-        cols.append(P["wood"] if i % 2 else P["wood_dark"])
-    k.tube(pts, cols[:-1], lambda p: {"loose": give(p), STILL: 1 - give(p)}, sides=7, levels=1)
-    rng = random.Random(int(size * 100))
-    for i in range(leaves):
-        a = 2 * math.pi * i / leaves + rng.uniform(-.12, .12)
-        frond(k, top + Vector((0, 0, .03 * (i % 2))), a, 1.95 * size * (1.0 if i % 2 else .9), .98 * size, rng.uniform(.75, 1.05) * size, 1.0)
-    for i in range(3):
-        a = 2.1 * i + .5
-        k.ball(top + Vector((math.cos(a) * .26, math.sin(a) * .26, -.17)), .18 * size, "#7A4A28", lambda _p: {"loose": 1.0}, seg=8, rings=5)
-
-
-def crab(k, at, yaw):
-    """One small sleepy local, facing the camera. Ping-pong eyes, like everybody else here (SH-6)."""
-    t = Matrix.Rotation(yaw, 3, "Z")
-    at = Vector(at)
-    shell, dark = "#FF8F3A", "#E0702A"
-    put = lambda v: at + t @ Vector(v)
-    k.ball(put((0, 0, .15)), (.30, .23, .17), shell, STILL, seg=12, rings=7, rot=t)
-    for s in (-1, 1):
-        for i in range(3):
-            k.tube([(put((s * .22, -.10 + i * .10, .12)), .045), (put((s * .40, -.13 + i * .13, .16)), .045), (put((s * .47, -.15 + i * .16, .01)), .035)], dark, STILL, sides=5, levels=0)
-        k.tube([(put((s * .22, -.14, .15)), .06), (put((s * .38, -.28, .20)), .06)], dark, STILL, sides=6, levels=1)
-        k.ball(put((s * .42, -.36, .22)), (.12, .15, .10), shell, STILL, seg=8, rings=6, rot=t)
-        k.tube([(put((s * .10, -.10, .26)), .035), (put((s * .11, -.13, .40)), .035)], dark, STILL, sides=5, levels=1)
-        k.ball(put((s * .115, -.14, .44)), .095, "#FFFFFF", STILL, seg=9, rings=6)
-        k.ball(put((s * .10, -.215, .455)), (.045, .035, .05), "#18202C", STILL, seg=8, rings=6)
-
-
 def build_palm():
-    k, r = L.Sculpt(4), RADIUS
+    k, r = K.Props(), RADIUS
     ground = L.Sculpt(4)
     # The slope into the water, the beach, and the flat top.
     lay = [(-.8, 1.17, P["sand_wet"]), (-.12, 1.09, P["sand_wet"]), (.14, .98, P["sand"]), (.33, .88, P["sand"]),
@@ -115,136 +62,17 @@ def build_palm():
         z = high(x, y)
         rock(k, x, y, z, s, seed)
     for x, y in ((-1.45, 1.55), (-.35, 1.95), (.95, 1.80)):
-        for j in range(3):
-            a = j * 2.1 + x
-            k.ball((x + math.cos(a) * .22, y + math.sin(a) * .18, .92 + .10 * (j == 2)), .32 + .05 * (j % 2), P["leaf"], STILL, seg=9, rings=6)
+        bush(k, [(x + math.cos(j * 2.1 + x) * .24, y + math.sin(j * 2.1 + x) * .20, .92 + .12 * (j == 2), .34 + .05 * (j % 2)) for j in range(3)])
     for x, y in ((-1.55, .15), (.95, -.18), (-.60, -.62)):
-        k.ball((x, y, high(x, y) + .22), (.11, .11, .06), "#FFFFFF", STILL, seg=6, rings=4)
-        k.ball((x, y, high(x, y) + .27), .055, P["shell"], STILL, seg=6, rings=4)
-    crab(k, (1.75, -1.35, high(1.75, -1.35)), .35)
+        flower(k, (x, y, high(x, y) + .02), .16)
+    # A crab lives at (1.75, -1.35): its own model, so it can move (OceanView.CRABS).
     return joined("island_palm", ground, k)
-
-
-def joined(name, ground, k, pools=None):
-    """pools: {ground vertex: darkness}, for land too coarse to carry its own shadows (see pool)."""
-    # Join land and what stands on it, then paint the soft cast shadow into the land's vertices (LT-5).
-    whole = L.Sculpt(4)
-    whole.v, whole.w = ground.v + k.v, ground.w + k.w
-    whole.f = ground.f + [[i + len(ground.v) for i in f] for f in k.f]
-    whole.c = ground.c + k.c
-    ob = whole.finish(name, ao=.66, reach=1.1, cool=3.0)
-    cast = BVHTree.FromPolygons([tuple(p) for p in k.v], k.f)
-    rng = random.Random(1)
-    rays = [(SUN + Vector([rng.uniform(-.10, .10) for _ in range(3)])).normalized() for _ in range(24)]
-    dark = [pools.get(i, 0.0) for i in range(len(ground.v))] if pools else []
-    for p in ground.v if not pools else []:
-        q = p + Vector((0, 0, .06))
-        dark.append(sum(cast.ray_cast(q, d, 9)[0] is not None for d in rays) / len(rays) if p.z > -.1 else 0.0)
-    attr, uv = ob.data.color_attributes["Col"], ob.data.uv_layers[0]
-    for poly in ob.data.polygons:
-        for li, vi in zip(poly.loop_indices, poly.vertices):
-            c = attr.data[li].color
-            if pools and vi < len(dark):
-                c = L.rgb(whole.c[poly.index])  # no crease shadow either: the pools do that job
-            if vi < len(dark):
-                s = dark[vi]
-                c = [c[0] * L.lerp(1, .56, s), c[1] * L.lerp(1, .58, s), c[2] * L.lerp(1, 1.10, s), 1.0]
-            attr.data[li].color = (c[0], c[1], c[2], 1.0)
-            uv.data[li].uv = (whole.w[vi].get("loose", 0.0), 0.0)
-    return ob
-
-
-def rock(k, x, y, z, s, seed):
-    k.plate([(x + p.x, y + p.y) for p in outline(s, 8, .10, (seed, seed * 2, seed * 3))],
-            [(z - .25, 1.0, None), (z + s * .30, 1.04, None), (z + s * .72, .74, None), (z + s * .86, .34, None)], P["rock"], STILL, levels=1)
-
-
-def umbrella(k, x, y, z, col, lean):
-    """A fat striped parasol. The canopy stirs a little in the wind."""
-    n, top = 12, Vector((x + lean[0], y + lean[1], z + 2.1))
-    k.tube([((x, y, z - .2), .07), (top + Vector((0, 0, .35)), .07)], P["cream"], STILL, sides=6, levels=0)
-    tilt = Vector((lean[0], lean[1], 2.1)).to_track_quat("Z", "Y").to_matrix()
-    prof = [(1.42, -.16), (1.46, -.02), (1.12, .24), (.62, .44), (.14, .53)]
-    vs = [top + tilt @ Vector((math.cos(2 * math.pi * j / n) * q * (.95 if j % 2 else 1), math.sin(2 * math.pi * j / n) * q * (.95 if j % 2 else 1), h)) for q, h in prof for j in range(n)]
-    fs = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(4) for j in range(n)] + [[4 * n + j for j in range(n)]]
-    k.cage(vs, fs, [col if (j // 2) % 2 else P["cream"] for _ in range(4) for j in range(n)] + [col], lambda _p: {"loose": .12, STILL: .88}, levels=1)
-    k.ball(top + tilt @ Vector((0, 0, .56)), .11, col, STILL, seg=8, rings=5)
-
-
-def towel(k, x, y, z, yaw, a, b):
-    t, rows, cols = Matrix.Rotation(yaw, 3, "Z"), 7, []
-    vs, fs = [], []
-    for i in range(rows + 1):
-        for s, h in ((-1, 0), (-1, .07), (1, .07), (1, 0)):
-            vs.append(Vector((x, y, z)) + t @ Vector((s * .62, (i / rows - .5) * 2.4, h)))
-    for i in range(rows):
-        for q in range(3):
-            fs.append([i * 4 + q, i * 4 + q + 1, i * 4 + q + 5, i * 4 + q + 4])
-            cols.append(a if i % 2 else b)
-    fs += [[0, 1, 2, 3], [rows * 4 + q for q in range(4)]]
-    k.cage(vs, fs, cols + [b, b], STILL, levels=1)
-
-
-def lounger(k, x, y, z, yaw):
-    """A fat striped sun lounger, feet end toward the camera, with a coconut drink beside it. The swimmer lies here on the
-    title screen: seat height and hinge must match LOUNGE in scripts/view/swimmer_view.gd."""
-    t = Matrix.Rotation(yaw, 3, "Z")
-    put = lambda dx, dy, dz: Vector((x, y, z)) + t @ Vector((dx, dy, dz))
-    path = [(-1.30, .40), (-.98, .42), (-.66, .42), (-.33, .42), (0, .42), (.30, .60), (.60, .79), (.90, .98), (1.20, 1.17), (1.50, 1.35)]
-    vs, fs, cols = [], [], []
-    for dy, h in path:
-        for s, up in ((-1, 0), (-1, .16), (1, .16), (1, 0)):
-            vs.append(put(s * .66, dy, h + up))
-    for i in range(len(path) - 1):
-        for q in range(3):
-            fs.append([i * 4 + q, i * 4 + q + 1, i * 4 + q + 5, i * 4 + q + 4])
-            cols.append(P["cream"] if i % 2 else P["boat_teal"])
-        fs.append([i * 4 + 3, i * 4, i * 4 + 4, i * 4 + 7])
-        cols.append(P["cream"])
-    e = 4 * (len(path) - 1)
-    fs += [[0, 1, 2, 3], [e + q for q in range(4)]]
-    k.cage(vs, fs, cols + [P["cream"], P["cream"]], STILL, levels=1)
-    for s in (-1, 1):
-        k.tube([(put(s * .70, -1.36, .40), .085), (put(s * .70, 0, .42), .085), (put(s * .70, 1.56, 1.36), .085)], P["wood"], STILL, sides=6, levels=0)
-        for dy, h in ((-1.05, .42), (.15, .50)):
-            k.tube([(put(s * .70, dy, h), .085), (put(s * .74, dy, -.15), .10)], P["wood"], STILL, sides=6, levels=0)
-    c = put(-1.12, -.35, .24)
-    k.ball(c, .27, P["wood_dark"], STILL, seg=10, rings=6)
-    k.ball(c + Vector((0, 0, .13)), .215, P["cream"], STILL, seg=10, rings=6)
-    k.tube([(c + Vector((.05, .02, .2)), .04), (c + Vector((.16, .06, .62)), .04)], P["coral"], STILL, sides=5, levels=0)
-
-
-def castle(k, x, y, z):
-    """A proud sandcastle: four round towers, walls and a keep, pale on top so the plan reads from above."""
-    wet, pale, t = P["sand_wet"], P["sand_top"], Matrix.Rotation(.3, 3, "Z")
-    put = lambda dx, dy, dz=0: Vector((x, y, z)) + t @ Vector((dx, dy, dz))
-    d = .74
-    for a, b in (((-d, -d), (d, -d)), ((d, -d), (d, d)), ((d, d), (-d, d)), ((-d, d), (-d, -d))):
-        k.tube([(put(*a, .16), (.15, .26)), (put(*b, .16), (.15, .26))], wet, STILL, sides=6, levels=0)
-    for dx, dy, w, h in ((-d, -d, .34, .62), (d, -d, .34, .62), (d, d, .34, .62), (-d, d, .34, .62), (0, 0, .46, 1.05)):
-        c = put(dx, dy)
-        k.plate([(c.x + p.x, c.y + p.y) for p in outline(w, 7)], [(z - .1, 1.15, wet), (z + h * .85, .92, wet), (z + h, 1.10, wet), (z + h + .02, .78, pale), (z + h - .02, .4, pale)], pale, STILL, levels=1)
-    top = put(0, 0, 1.0)
-    k.tube([(top, .05), (top + Vector((0, 0, .95)), .05)], P["cream"], STILL, sides=5, levels=0)
-    f = top + Vector((0, 0, .85))
-    k.plate([(f.x + a, f.y + b) for a, b in ((0, .24), (0, -.24), (.42, -.18), (.85, 0), (.42, .18))], [(f.z, 1, None), (f.z + .07, 1, None)], P["boat_orange"], STILL, levels=1)
-
-
-def bucket(k, x, y, z):
-    c = P["boat_teal"]
-    k.plate([(x + p.x, y + p.y) for p in outline(.36, 10)], [(z - .02, .72, c), (z + .42, .98, P["cream"]), (z + .52, 1.06, c), (z + .53, .84, P["sand_wet"]), (z + .46, .5, None)], P["sand_wet"], STILL, levels=1)
-
-
-def beach_ball(k, x, y, z, s):
-    seg, rings = 12, 8
-    pie = [P["coral"], P["cream"], P["boat_teal"], P["cream"], P["shell"], P["cream"]]
-    k.ball((x, y, z + s * .92), s, [pie[(f % seg) // 2] for f in range(seg * rings)], STILL, seg=seg, rings=rings, rot=Matrix.Rotation(.7, 3, "X") @ Matrix.Rotation(.4, 3, "Z"))
 
 
 def build_beach():
     """Where every run starts. You lie on the lounger, then run up the middle to (0, 6.7) and dive in; nothing else goes in
     that lane, and nothing tall in front of the camera (CM-4). Two crabs have the place to themselves."""
-    k, ground, pools, laid = L.Sculpt(5), L.Sculpt(5), {}, []
+    k, ground, pools, laid = K.Props(), L.Sculpt(5), {}, []
     lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.38, .92, P["sand"]), (.60, .78, P["sand"]), (.70, .45, P["sand"])]
     land = ground.plate([tuple(p) for p in outline(BEACH, 18, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
     high = lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
@@ -281,80 +109,87 @@ def build_beach():
     for x, y, s, seed in ((-6.2, 4.1, .55, 3),):
         rock(k, *on(x, y), s, seed)
         pool(x, y, s * 1.25, s * 1.45, s * .4)
-    for x, y, yaw in ((-1.9, 4.6, .5), (1.5, 4.5, -.4)):
-        crab(k, on(x, y), yaw)
-        pool(x, y, .52, .56, .1)
+    # Two crabs live at (-1.9, 4.6) and (1.5, 4.5): their own model (OceanView.CRABS).
     # Where pools overlap, each takes the darkest one there, or the upper one's clear rim would cut into the lower.
     for i in pools:
         for c, away, long, wide, dark in laid:
             d = ground.v[i].xy - c
             q = math.hypot(d.dot(away) / long, d.dot(Vector((-away.y, away.x))) / wide)
             pools[i] = max(pools[i], dark * (1 - L.smooth(.40, 1.0, q)))
-    ob = joined("island_beach", ground, k, pools)
-    # The pools are lit exactly like the sand under them, or their rims would show.
+
+    def fix(me):
+        """The pools are lit exactly like the sand under them, or their rims would show."""
+        normals = [v.normal.copy() for v in me.vertices]
+        for i in pools:
+            at = ground.v[i]
+            near = [(1 / ((me.vertices[q].co - at).length + .01), q) for q in ground.f[land.ray_cast(at + Vector((0, 0, 5)), Vector((0, 0, -1)))[2]]]
+            normals[i] = sum((me.vertices[q].normal * w for w, q in near), Vector()).normalized()
+        return normals
+    return joined("island_beach", ground, k, pools, fix)
+
+
+def joined(name, ground, k, pools=None, fix=None):
+    """ground: the land (lib_character), with the soft shadow of everything that stands on it painted into its vertices
+    (LT-5). k: what stands on it (lib_props), its light baked with the land around it. pools: {ground vertex: darkness}, for
+    land too coarse to carry its own shadows (see pool). fix: fn(mesh) -> the land's normals."""
+    pv, pt = np.vstack(k.v), np.vstack(k.t)
+    whole = L.Sculpt(4)
+    whole.v = ground.v + [Vector(p) for p in pv]
+    whole.w = [{STILL: 1.0}] * len(whole.v)
+    whole.f = ground.f + [[int(i) + len(ground.v) for i in t] for t in pt]
+    whole.c = ground.c + [P["sand"]] * len(pt)
+    ob = whole.finish("land", ao=.66, reach=1.1, cool=3.0)
+    cast = BVHTree.FromPolygons(pv.tolist(), pt.tolist())
+    rng = random.Random(1)
+    rays = [(SUN + Vector([rng.uniform(-.10, .10) for _ in range(3)])).normalized() for _ in range(24)]
+    dark = [pools.get(i, 0.0) for i in range(len(ground.v))] if pools else []
+    for p in ground.v if not pools else []:
+        q = p + Vector((0, 0, .06))
+        dark.append(sum(cast.ray_cast(q, d, 9)[0] is not None for d in rays) / len(rays) if p.z > -.1 else 0.0)
     me = ob.data
-    normals = [v.normal.copy() for v in me.vertices]
-    for i in pools:
-        at = ground.v[i]
-        near = [(1 / ((me.vertices[q].co - at).length + .01), q) for q in ground.f[land.ray_cast(at + Vector((0, 0, 5)), Vector((0, 0, -1)))[2]]]
-        normals[i] = sum((me.vertices[q].normal * w for w, q in near), Vector()).normalized()
-    me.normals_split_custom_set_from_vertices([tuple(n) for n in normals])
-    return ob
-
-
-def starfish(k, x, y, z, r, yaw, col):
-    pts = [(x + math.cos(yaw + math.pi * i / 5) * r * (.42 if i % 2 else 1), y + math.sin(yaw + math.pi * i / 5) * r * (.42 if i % 2 else 1)) for i in range(10)]
-    k.plate(pts, [(z - .02, 1.0, None), (z + .10, 1.0, None), (z + .16, .55, None)], col, STILL, levels=1)
-
-
-def eyes(k, put, wide, y, z, r):
-    """Ping-pong eyes on top (SH-6), looking at the camera."""
-    for s in (-1, 1):
-        k.ball(put((s * wide, y, z)), r, "#FFFFFF", STILL, seg=9, rings=6)
-        k.ball(put((s * wide * .9, y - r * .80, z + r * .15)), (r * .48, r * .38, r * .54), "#18202C", STILL, seg=8, rings=6)
-
-
-def turtle(k, x, y, z, yaw):
-    """A sea turtle on holiday, flat out on its own towel."""
-    t = Matrix.Rotation(yaw, 3, "Z")
-    put = lambda v: Vector((x, y, z)) + t @ Vector(v)
-    skin = P["grass"]
-    k.ball(put((0, 0, .16)), (.56, .66, .20), P["sand_top"], STILL, seg=14, rings=6, rot=t)
-    k.ball(put((0, .02, .24)), (.60, .70, .36), P["wood_dark"], STILL, seg=16, rings=9, rot=t)
-    for dx, dy, r in [(0, .02, .25)] + [(math.sin(a) * .34, .02 + math.cos(a) * .42, .165) for a in (i * math.pi / 3 for i in range(6))]:
-        h = .24 + .36 * math.sqrt(max(0, 1 - (dx / .60) ** 2 - ((dy - .02) / .70) ** 2))
-        k.ball(put((dx, dy, h - .03)), (r, r, .075), P["wood"], STILL, seg=8, rings=5, rot=t)
-    for s in (-1, 1):
-        for at, size, turn in (((s * .66, -.42, .13), (.40, .17, .08), s * .55), ((s * .50, .62, .11), (.25, .13, .07), s * -.6)):
-            k.ball(put(at), size, skin, STILL, seg=10, rings=6, rot=t @ Matrix.Rotation(turn, 3, "Z"))
-    k.tube([(put((0, -.55, .20)), .15), (put((0, -.80, .28)), .15)], skin, STILL, sides=7, levels=1)
-    k.ball(put((0, -.95, .32)), (.25, .27, .21), skin, STILL, seg=12, rings=8, rot=t)
-    eyes(k, put, .13, -1.02, .51, .115)
-
-
-def gull(k, x, y, z, yaw, s=1.0):
-    """A plump gull that has seen it all."""
-    t = Matrix.Rotation(yaw, 3, "Z") * s
-    r3 = Matrix.Rotation(yaw, 3, "Z")
-    put = lambda v: Vector((x, y, z)) + t @ Vector(v)
-    k.ball(put((0, .04, .36)), (.25 * s, .36 * s, .24 * s), "#FFFFFF", STILL, seg=12, rings=8, rot=r3)
-    k.ball(put((0, -.22, .64)), (.19 * s, .19 * s, .18 * s), "#FFFFFF", STILL, seg=11, rings=7, rot=r3)
-    k.tube([(put((0, -.36, .62)), .07 * s), (put((0, -.58, .57)), .045 * s)], P["boat_orange"], STILL, sides=6, levels=1)
-    for q in (-1, 1):
-        k.ball(put((q * .22, .12, .42)), (.09 * s, .36 * s, .16 * s), P["rock"], STILL, seg=9, rings=6, rot=r3 @ Matrix.Rotation(q * -.16, 3, "Z"))
-        k.tube([(put((q * .09, 0, .18)), .035 * s), (put((q * .10, -.02, 0)), .05 * s)], P["boat_orange"], STILL, sides=5, levels=0)
-    eyes(k, put, .095, -.32, .77, .085)
+    normals = fix(me) if fix else [v.normal.copy() for v in me.vertices]
+    attr, tris, cols, wet = me.color_attributes["Col"], [], [], []
+    soaked = L.rgb(P["sand_wet"])
+    for poly in list(me.polygons)[:len(ground.f)]:
+        base, corner = L.rgb(whole.c[poly.index]), []
+        damp = .52 if all(abs(a - b) < 1e-4 for a, b in zip(base, soaked)) else .05  # only the tide line shines
+        if whole.c[poly.index] in (P["shallow"], P["water_pale"]):
+            damp = .9
+        for li, vi in zip(poly.loop_indices, poly.vertices):
+            c = base if pools else attr.data[li].color  # with pools no crease shadow either: they do that job
+            s = dark[vi]
+            corner.append([c[0] * L.lerp(1, .56, s), c[1] * L.lerp(1, .58, s), c[2] * L.lerp(1, 1.10, s)])
+        ids = list(poly.vertices)
+        for i in range(1, len(ids) - 1):
+            tris.append((ids[0], ids[i], ids[i + 1]))
+            cols.append((corner[0], corner[i], corner[i + 1]))
+            wet.append(damp)
+    n = len(ground.v)
+    land = C.Clay()
+    land.push(np.array([p[:] for p in ground.v]), np.array([q[:] for q in normals[:n]]), np.array(tris), np.array(cols), np.array(wet)[:, None], STILL)
+    bpy.data.objects.remove(ob)
+    bare = C.Clay()  # the light bounces off clean sand, not off painted shadow
+    bare.absorb(ground)
+    lit = k.lit(.60, 1.6, [bare])
+    out = C.Clay()
+    out.push(land.v[0], land.n[0], land.t[0], land.c[0], land.a[0], STILL)
+    loose = k.weights().get("loose", np.zeros(len(pv)))
+    out.push(pv, np.vstack(k.n), pt, lit, np.vstack(k.a), lambda _v: {"loose": loose})
+    print(f"LAND {len(tris)}")
+    return out.finish(name, shade=0, uv="loose")
 
 
 def cloth(k, at, along, pts, col, loose=.5):
-    """Something flat hung on a line: pts (across, down) from the peg point, a thin soft sheet facing the camera."""
+    """Something flat hung on a line: pts (across, down) from the peg point, a soft sheet facing the camera."""
     at, along = Vector(at), Vector(along).normalized()
-    out, n = along.cross(Vector((0, 0, 1))), len(pts)
-    vs = [at + along * a + Vector((0, 0, -d)) + out * (q + .10 * d) for q in (-.045, .045) for a, d in pts]
-    low = max(d for _a, d in pts)
-    fs = [list(range(n)), [n + i for i in range(n)]] + [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
-    give = lambda p: loose * min(1, max(0, (at.z - p.z) / low))
-    k.cage(vs, fs, col, lambda p: {"loose": give(p), STILL: 1 - give(p)}, levels=1)
+    out = along.cross(Vector((0, 0, 1)))
+    low, first = max(d for _a, d in pts), len(k.v)
+    M = Matrix((along, Vector((0, 0, -1)), out)).transposed().to_4x4()
+    M.translation = at
+    k.add(C.slab(pts, M, .045, .06, bend=lambda u, v: .10 * v + .04 * np.sin(u * 9), smooth_n=0), .04, col, 190, [], None, wet=K.CLOTH, box_=K.near(at - Vector((0, 0, .5)), .8))
+    k.sway(first, lambda p: loose * (at.z - p[:, 2]) / low)
+    for q in (-1, 1):  # pegs
+        k.dot(at + along * q * .09 + Vector((0, 0, .02)), (.035, .035, .075), P["wood"], None, seg=6, rings=4, wet=.2)
 
 
 def shore_land(ph, wob, top):
@@ -368,7 +203,7 @@ def shore_land(ph, wob, top):
 
 def build_sandbar():
     """Low and bare: a tide pool, a parasol, and a turtle that got here first."""
-    k = L.Sculpt(4)
+    k = K.Props()
     ground, high = shore_land(SANDBAR[:3], SANDBAR[3], .50)
     on = lambda x, y: (x, y, high(x, y))
     x, y = 1.45, -.25  # the pool
@@ -379,14 +214,13 @@ def build_sandbar():
     umbrella(k, *on(-.15, 1.55), P["boat_teal"], (-.35, .05))
     towel(k, *on(-1.80, .10), -.22, P["coral"], P["cream"])
     turtle(k, -1.80, .16, high(-1.80, .10) + .06, -.22)
-    c = Vector(on(-.92, .55)) + Vector((0, 0, .20))  # its drink
-    k.ball(c, .25, P["wood_dark"], STILL, seg=10, rings=6)
-    k.ball(c + Vector((0, 0, .12)), .20, P["cream"], STILL, seg=10, rings=6)
-    k.tube([(c + Vector((.04, .02, .18)), .04), (c + Vector((.15, .06, .58)), .04)], P["coral"], STILL, sides=5, levels=0)
+    drink(k, Vector(on(-.92, .55)) + Vector((0, 0, .20)), .95)
     a, b = Vector(on(1.15, 1.75)), Vector(on(2.45, .95))  # driftwood
-    k.tube([(a + Vector((0, 0, .10)), .13), (a.lerp(b, .35) + Vector((.05, .10, .20)), .18), (a.lerp(b, .7) + Vector((0, .04, .17)), .16), (b + Vector((0, 0, .10)), .10)], P["wood"], STILL, sides=7, levels=1)
+    k.pipe([(a + Vector((0, 0, .10)), .10), (a.lerp(b, .3) + Vector((.05, .10, .20)), .18), (a.lerp(b, .7) + Vector((0, .04, .17)), .16), (b + Vector((0, 0, .10)), .08)], P["wood"], None, sides=9, n=12, wet=K.DRY)
     m = a.lerp(b, .45) + Vector((.05, .08, .2))
-    k.tube([(m, .10), (m + Vector((.22, .38, .22)), .06)], P["wood"], STILL, sides=6, levels=1)
+    for d, r in ((Vector((.22, .42, .24)), .10), (Vector((.34, -.05, .26)), .07)):
+        k.pipe([(m, r), (m + d * .6, r * .8), (m + d, r * .45)], P["wood"], None, sides=7, n=5, wet=K.DRY)
+        m = m + Vector((.35, -.22, 0))
     for x, y, r, yaw, col in ((-.30, -1.55, .30, .2, P["coral"]), (.35, -2.05, .21, 1.0, P["boat_orange"])):
         starfish(k, *on(x, y), r, yaw, col)
     for x, y, s, seed in ((-2.25, 1.20, .40, 5), (-1.75, 1.70, .26, 2)):
@@ -396,7 +230,7 @@ def build_sandbar():
 
 def build_lighthouse():
     """A fat toy lighthouse on its rock. The gull has the best seat; the keeper does the washing."""
-    k = L.Sculpt(4)
+    k = K.Props()
     ground, high = shore_land(LIGHTHOUSE[:3], LIGHTHOUSE[3], .62)
     on = lambda x, y: (x, y, high(x, y))
     X, Y = -.70, .75
@@ -408,34 +242,42 @@ def build_lighthouse():
         for q in (0, .5):
             lay.append((z0 + (i + q) * h, L.lerp(1.0, .64, ((i + q) / 5) ** .8), col))
     top = z0 + 5 * h
-    k.plate(circle(1.02), lay + [(top, .64, None)], P["cream"], STILL, levels=1)
-    k.plate(circle(.98), [(top - .05, .82, None), (top + .02, 1.0, None), (top + .16, 1.0, None), (top + .20, .8, None)], P["navy"], STILL, levels=1)
-    k.plate(circle(.52, 10), [(top + .1, 1.0, None), (top + .4, 1.06, None), (top + .78, 1.0, None)], "#FFFFFF", STILL, levels=1)
+    k.turned([(L.lerp(1.02, .64, (i / 10) ** .8), z0 + i * h / 2) for i in range(11)], [bands[i // 2] for i in range(10)], None, seg=22, at=(X, Y, 0), wet=.4)
+    k.turned([(1.02, z0 - .12), (1.12, z0 - .08), (1.14, z0 + .02), (1.08, z0 + .10), (1.00, z0 + .12)], P["navy"], None, seg=22, at=(X, Y, 0), wet=.5)
+    k.turned([(.62, top - .16), (.80, top - .06), (.96, top - .02), (1.0, top + .06), (.96, top + .13), (.86, top + .15), (.3, top + .15)], P["navy"], None, seg=22, at=(X, Y, 0), wet=.5)
+    k.turned([(.50, top + .12), (.54, top + .3), (.54, top + .6), (.50, top + .80)], WHITE, None, seg=18, at=(X, Y, 0), wet=.95)
     for i in range(6):
         a = math.pi * 2 * (i + .5) / 6
-        d = Vector((math.cos(a), math.sin(a), 0))
-        c = Vector((X, Y, top))
-        k.tube([(c + d * .58 + Vector((0, 0, .1)), .05), (c + d * .58 + Vector((0, 0, .82)), .05)], P["navy"], STILL, sides=5, levels=0)
-        k.tube([(c + d * .90 + Vector((0, 0, .1)), .05), (c + d * .90 + Vector((0, 0, .48)), .05)], P["cream"], STILL, sides=5, levels=0)
-    k.ring((X, Y, top + .48), .90, .06, P["cream"], STILL, seg=20, tube=6)
-    k.plate(circle(.86), [(top + .72, .9, None), (top + .78, 1.0, None), (top + .90, .96, None), (top + 1.18, .52, None), (top + 1.34, .16, None)], P["coral"], STILL, levels=1)
+        d, c = Vector((math.cos(a), math.sin(a), 0)), Vector((X, Y, top))
+        k.pipe([(c + d * .58 + Vector((0, 0, .1)), .048), (c + d * .58 + Vector((0, 0, .82)), .048)], P["navy"], None, sides=6, n=2, wet=.5, caps=False)
+        k.pipe([(c + d * .90 + Vector((0, 0, .1)), .045), (c + d * .90 + Vector((0, 0, .48)), .045)], P["cream"], None, sides=6, n=2, wet=.4, caps=False)
+    rail = [(X + math.cos(a) * .90, Y + math.sin(a) * .90, top + .49) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]
+    k.band(rail, np.tile([0, 0, 1.0], (18, 1)), P["cream"], None, .055, .055, sides=6, closed=True, wet=.4)
+    k.turned(C.curve([(.70, top + .70), (.84, top + .72), (.88, top + .80), (.74, top + .96), (.46, top + 1.17), (.20, top + 1.27), (.001, top + 1.30)], 12), P["coral"], None, seg=22, at=(X, Y, 0), wet=.5)
+    k.turned([(.90, top + .74), (.93, top + .78), (.90, top + .83)], P["cream"], None, seg=22, at=(X, Y, 0), wet=.4)
     gull(k, X, Y, top + 1.27, .35, 1.0)
     front = lambda dx, z: Vector((X + dx, Y - math.sqrt(max(0, (1.02 * L.lerp(1, .64, max(0, (z - z0) / (5 * h)) ** .8)) ** 2 - dx * dx)), z))
-    k.ball(front(0, 1.18), (.27, .10, .40), P["wood_dark"], STILL, seg=12, rings=8)  # door
-    k.ball(front(.12, 1.22) + Vector((0, -.09, 0)), .05, P["cream"], STILL, seg=6, rings=4)
-    for z in (2.0, 2.8):
-        k.ball(front(.05, z), (.17, .08, .20), P["navy"], STILL, seg=10, rings=6)
+    lean = Matrix.Rotation(-.10, 3, "X")
+    arch = lambda w, tall: [(-w, 0), (w, 0), (w, tall * .55), (w * .72, tall * .86), (0, tall), (-w * .72, tall * .86), (-w, tall * .55)]
+    for w, tall, thick, col, out in ((.34, .92, .10, P["cream"], 0), (.24, .80, .10, P["wood_dark"], .05)):  # door in its frame
+        M = (lean @ Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))).to_4x4()
+        M.translation = front(0, z0 + .02) + Vector((0, -out, 0))
+        k.add(C.slab(arch(w, tall), M, thick, .05, smooth_n=40), .04, col, 190, [], None, wet=.4, box_=K.near(front(0, 1.3), .8))
+    k.dot(front(.13, 1.24) + Vector((0, -.19, 0)), .045, P["shell"], None, seg=7, rings=5, wet=.8)
+    for z in (2.12, 2.88):
+        k.dot(front(.05, z), (.20, .07, .24), P["cream"], None, seg=14, rings=6, wet=.4)
+        k.dot(front(.05, z) + Vector((0, -.05, 0)), (.135, .06, .175), P["navy"], None, seg=12, rings=6, wet=C.GLASS)
     for i in range(3):  # steps down to the sand
-        x, y = X + .10 * i, Y - 1.25 - .36 * i
-        k.plate([(x + p.x, y + p.y) for p in outline((.42, .26), 8)], [(.50, 1.0, None), (.92 - .12 * i, 1.0, None), (.96 - .12 * i, .7, None)], P["sand_top"] if i % 2 else P["cream"], STILL, levels=1)
+        x, y, z = X + .10 * i, Y - 1.27 - .36 * i, .94 - .12 * i
+        k.turned([(.44, z - .30), (.47, z - .12), (.44, z - .03), (.36, z), (.001, z + .01)], P["sand_top"] if i % 2 else P["cream"], None, seg=14, at=(x, y, 0), wet=.1, squash=(1, .62))
     # The washing: a striped bathing suit, odd socks and a towel, between two poles.
     a, b = Vector(on(.85, 1.55)), Vector(on(2.45, .65))
     up, along = Vector((0, 0, 1.75)), (b - a).normalized()
     for p in (a, b):
-        k.tube([(p - Vector((0, 0, .2)), .08), (p + up + Vector((0, 0, .1)), .07)], P["wood"], STILL, sides=6, levels=0)
-        k.ball(p + up + Vector((0, 0, .12)), .11, P["wood_dark"], STILL, seg=7, rings=5)
+        k.pipe([(p - Vector((0, 0, .2)), .085), (p + up + Vector((0, 0, .1)), .070)], P["wood"], None, sides=8, n=2, wet=K.DRY)
+        k.dot(p + up + Vector((0, 0, .12)), .11, P["wood_dark"], None, seg=9, rings=6, wet=K.DRY)
     line = lambda t: a.lerp(b, t) + up - Vector((0, 0, .22 * math.sin(math.pi * t)))
-    k.tube([(line(i / 6), .045) for i in range(7)], P["cream"], STILL, sides=5, levels=0)
+    k.pipe([(line(i / 6), .040) for i in range(7)], P["cream"], None, sides=6, n=9, wet=K.CLOTH)
     suit = [(-.24, 0), (-.13, 0), (-.10, .22), (.10, .22), (.13, 0), (.24, 0), (.27, .45), (.24, .80), (.07, 1.02), (-.07, 1.02), (-.24, .80), (-.27, .45)]
     cloth(k, line(.50), along, suit, P["boat_teal"])
     for q, col in ((.17, P["coral"]), (.80, P["boat_orange"])):
@@ -443,67 +285,54 @@ def build_lighthouse():
     for x, y, s, seed in ((-2.45, .10, .50, 4), (-2.15, 1.55, .62, 7), (.35, 2.30, .42, 3), (2.35, -.75, .36, 9)):
         rock(k, *on(x, y), s, seed)
     for x, y in ((.55, .75), (-2.15, -.75)):
-        for j in range(3):
-            a = j * 2.1 + x
-            k.ball((x + math.cos(a) * .2, y + math.sin(a) * .16, high(x, y) + .14 + .08 * (j == 2)), .27 + .04 * (j % 2), P["leaf"], STILL, seg=9, rings=6)
+        bush(k, [(x + math.cos(j * 2.1 + x) * .22, y + math.sin(j * 2.1 + x) * .18, high(x, y) + .15 + .10 * (j == 2), .29 + .04 * (j % 2)) for j in range(3)])
     return joined("island_lighthouse", ground, k)
 
 
 def build_raft():
     """Logs lashed into a round raft, so there's deck wherever the game lets you stand. An awning, a barrel, a passenger."""
-    k, ground, rng = L.Sculpt(4), L.Sculpt(4), random.Random(5)
+    k, rng = K.Props(), random.Random(5)
     deck = .50
     for i in range(9):
         x = (i - 4) * .71
         half = math.sqrt(3.35 ** 2 - x * x) + rng.uniform(-.10, .10)
-        n = max(3, round(half * 2 / .75))
-        pts = [(Vector((x, L.lerp(-half, half, j / n), .13)), .375) for j in range(n + 1)]
-        ground.tube(pts, (P["wood"], P["sand_wet"], P["wood"], P["wood_dark"])[i % 4], STILL, sides=6, levels=1, crisp=True)
-    for y in (-1.75, 1.75):
+        K.log(k, (x, -half, .13), (x, half, .13), .378, i, 11, ((P["wood"], P["sand_wet"], P["wood"], P["wood_dark"])[i % 4], P["sand"], P["sand_wet"]), .025)
+    for y in (-1.75, 1.75):  # crossbars, tied down with fat rope
         w = math.sqrt(3.2 ** 2 - y * y)
-        k.tube([(Vector((-w, y, deck + .06)), .13), (Vector((0, y, deck + .06)), .13), (Vector((w, y, deck + .06)), .13)], P["wood_dark"], STILL, sides=6, levels=1, crisp=True)
+        K.log(k, (-w, y, deck + .07), (w, y, deck + .07), .135, 3, 10, (P["wood_dark"], P["sand"], P["sand_wet"]), .04)
         for i in range(-3, 4, 2):
-            k.ring((i * .71, y, deck + .06), .15, .055, P["cream"], STILL, seg=9, tube=5, rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
-    # The awning: striped cloth sloping back, on four poles. From above it's the raft's big shape.
+            for q in (-.075, .075):
+                ring = [(i * .71 + q, y + math.cos(a) * .165, deck + .07 + math.sin(a) * .165) for a in np.linspace(-.3, math.pi + .3, 6)]
+                k.pipe([(p, .055) for p in ring], P["cream"], None, sides=5, n=6, wet=K.CLOTH, up=(1, 0, 0), caps=False)
+    # The awning: striped cloth sagging between four poles, with a scalloped front. From above it's the raft's big shape.
     cx, w, y0, y1, h0, h1 = -.15, 1.45, .45, 2.15, 2.05, 1.35
-    cols, rows, vs, fs, fc = 8, 4, [], [], []
-    for side in (0, 1):
-        for r in range(rows + 1):
-            for c in range(cols + 1):
-                u, v = c / cols, r / rows
-                sag = .22 * math.sin(math.pi * u) * math.sin(math.pi * v) + (.05 if (c % 2 and r in (0, rows)) else 0)
-                vs.append(Vector((cx + (u * 2 - 1) * w, L.lerp(y0, y1, v), deck + L.lerp(h0, h1, v) - sag - side * .09)))
-    g = (rows + 1) * (cols + 1)
-    at = lambda s, r, c: s * g + r * (cols + 1) + c
-    for s in (0, 1):
-        for r in range(rows):
-            for c in range(cols):
-                fs.append([at(s, r, c), at(s, r, c + 1), at(s, r + 1, c + 1), at(s, r + 1, c)])
-                fc.append(P["cream"] if c % 2 else P["coral"])
-    rim = [(0, c) for c in range(cols)] + [(r, cols) for r in range(rows)] + [(rows, c) for c in range(cols, 0, -1)] + [(r, 0) for r in range(rows, 0, -1)]
-    for i, (r, c) in enumerate(rim):
-        r2, c2 = rim[(i + 1) % len(rim)]
-        fs.append([at(0, r, c), at(0, r2, c2), at(1, r2, c2), at(1, r, c)])
-        fc.append(P["cream"] if min(c, c2) % 2 else P["coral"])
-    give = lambda p: .45 * max(0, 1 - abs(p.x - cx) / w) * max(0, 1 - abs(p.y - 1.3) / .95)
-    k.cage(vs, fs, fc, lambda p: {"loose": give(p), STILL: 1 - give(p)}, levels=1)
-    for x in (cx - w + .06, cx + w - .06):
-        for y, h in ((y0 + .05, h0), (y1 - .05, h1)):
-            k.tube([(Vector((x, y, deck - .1)), .08), (Vector((x, y, deck + h + .12)), .07)], P["wood"], STILL, sides=6, levels=0)
-            k.ball((x, y, deck + h + .14), .11, P["cream"], STILL, seg=7, rings=5)
-    towel(k, -1.55, -.95, deck - .03, .25, P["boat_teal"], P["cream"])
+
+    def awning(u, v):
+        q, hem = np.clip((v - .14) / .80, 0, 1), np.clip((.14 - v) / .14, 0, 1)
+        back = np.clip((v - .94) / .06, 0, 1)
+        sag = .24 * np.sin(np.pi * u) * np.sin(np.pi * q) + .015 * np.abs(np.sin(u * 8 * np.pi))
+        z = deck + h0 + (h1 - h0) * q - sag - hem * (.12 + .11 * np.abs(np.sin(u * 8 * np.pi))) - back * .10
+        side = np.clip((np.abs(u * 2 - 1) - .96) / .04, 0, 1)
+        return np.stack([cx + (u * 2 - 1) * w, y0 + (y1 - y0) * q - hem * .05, z - side * .07], 1)
+    first = len(k.v)
+    k.sheet(awning, 24, 7, lambda u, v: P["cream"] if int(u * 8) % 2 else P["coral"], None, wet=K.CLOTH, back=True, flip=(cx, 1.3, -3))
+    k.sway(first, lambda p: .45 * np.maximum(0, 1 - np.abs(p[:, 0] - cx) / w) * np.maximum(0, 1 - np.abs(p[:, 1] - 1.3) / .95))
+    for x in (cx - w + .02, cx + w - .02):
+        for y, h in ((y0 + .02, h0), (y1 - .02, h1)):
+            k.pipe([((x, y, deck - .1), .085), ((x, y, deck + h + .10), .072)], P["wood"], None, sides=8, n=2, wet=K.DRY)
+            k.dot((x, y, deck + h + .13), .115, P["cream"], None, seg=9, rings=6, wet=.4)
+    towel(k, -1.45, -.72, deck, .22, P["boat_teal"], P["cream"], .80)
     x, y = 1.90, .10  # the barrel, with the passenger on it
-    barrel = [(deck - .05, .80, P["wood"]), (deck + .20, .97, P["navy"]), (deck + .32, 1.0, P["wood"]), (deck + .62, 1.0, P["navy"]), (deck + .74, .97, P["wood"]), (deck + .95, .80, P["wood_dark"]), (deck + .93, .5, P["wood_dark"])]
-    k.plate([(x + p.x, y + p.y) for p in outline(.50, 11)], barrel, P["wood_dark"], STILL, levels=1)
-    gull(k, x, y, deck + .92, -.40, 1.05)
+    with k.at((x, y, deck - .06), .2, .66):
+        K.barrel(k, "z")
+    gull(k, x, y, deck + .94, -.40, 1.05)
     for x, y, r in ((-2.15, 1.05, .24), (-2.40, .62, .20), (-1.95, .62, .21)):  # ship's stores
-        k.ball((x, y, deck + r * .8), r, "#7A4A28", STILL, seg=9, rings=6)
+        K.nut_(k, (x, y, deck + r * .8), r)
     p = Vector((1.95, 1.45, deck))  # a pennant
-    k.tube([(p, .09), (p + Vector((0, 0, 2.9)), .07)], P["wood"], STILL, sides=6, levels=0)
-    k.ball(p + Vector((0, 0, 2.95)), .12, P["cream"], STILL, seg=7, rings=5)
-    flag = [(0, .32), (0, -.32), (.45, -.24), (.95, 0), (.45, .24)]
-    k.plate([(p.x + a + .02, p.y + b) for a, b in flag], [(p.z + 2.62, 1, None), (p.z + 2.72, 1, None)], P["boat_orange"], lambda v: {"loose": min(1, max(0, (v.x - p.x) / .95)), STILL: 1 - min(1, max(0, (v.x - p.x) / .95))}, levels=1)
-    return joined("island_raft", ground, k)
+    k.pipe([(p, .09), (p + Vector((0, 0, 2.9)), .070)], P["wood"], None, sides=8, n=2, wet=K.DRY)
+    k.dot(p + Vector((0, 0, 2.95)), .125, P["cream"], None, seg=9, rings=6, wet=.4)
+    pennant(k, p + Vector((.05, 0, 2.70)), 1.05, .66, P["boat_orange"], WHITE)
+    return k.finish("island_raft", shade=.60, cool=1.6, uv="loose")
 
 
 BUILD = {"palm": build_palm, "beach": build_beach, "sandbar": build_sandbar, "lighthouse": build_lighthouse, "raft": build_raft}

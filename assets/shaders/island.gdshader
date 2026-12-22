@@ -19,7 +19,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 col = lit(COLOR.rgb, normalize(NORMAL), VIEW, VIEW_MATRIX, -VERTEX.z);
+	vec3 col = shaded(COLOR.rgb, normalize(NORMAL), VIEW, VIEW_MATRIX, -VERTEX.z, wetness(COLOR.a), 0.0);
 	vec2 d = wp.xz - stand.xz;
 	if (dot(d, d) < 9.0) {
 		float feet = 1.0 - smoothstep(0.10, 1.0, length(d / vec2(0.85, 0.55)));

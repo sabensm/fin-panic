@@ -631,7 +631,7 @@ class Clay:
 
     def band(self, pts, nrm, color, weight=None, wide=.03, thick=.012, sides=8, closed=False, wet=PLAIN, square=2.0):
         """An exact strap or hem along points with a given outward direction. wide, thick: half sizes (wide may be a list).
-        square: 2 = oval, 4 = a flat strap with round edges."""
+        square: 2 = oval, 4 = a flat strap with round edges. color: one, or a list with one per step."""
         p, nrm = np.asarray(pts, float), np.asarray(nrm, float)
         d = np.roll(p, -1, 0) - np.roll(p, 1, 0) if closed else np.gradient(p, axis=0)
         d /= np.linalg.norm(d, axis=1, keepdims=True)
@@ -653,11 +653,21 @@ class Clay:
                 e = (s_ + 1) % sides
                 a, b, c, g = i * sides + s_, i * sides + e, j * sides + e, j * sides + s_
                 t += [(a, g, c), (a, c, b)]
+        many = isinstance(color, list)
+        cols = np.array([rgb(color[i % len(color)]) for i in range(m if closed else m - 1) for _ in range(sides * 2)]) if many else None
+        if not closed:  # flat ends
+            for at, i in ((0, 0), (len(v), m - 1)):
+                b, face = len(v), (-d[0] if i == 0 else d[-1])
+                v = np.vstack([v, v[i * sides:(i + 1) * sides]])
+                n = np.vstack([n, np.tile(face, (sides, 1))])
+                t += [(b, b + s_, b + s_ + 1) if i else (b, b + s_ + 1, b + s_) for s_ in range(1, sides - 1)]
+                if many:
+                    cols = np.vstack([cols, np.tile(rgb(color[0] if i == 0 else color[(m - 2) % len(color)]), (sides - 2, 1))])
         t = np.array(t)
         fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
-        if (np.einsum("ij,ij->i", fn, n[t[:, 0]]) < 0).mean() > .5:
-            t = t[:, ::-1]
-        self.push(v, n, t, rgb(color), wet, weight)
+        wrong = np.einsum("ij,ij->i", fn, n[t[:, 0]]) < 0
+        t[wrong] = t[wrong][:, ::-1]
+        self.push(v, n, t, np.repeat(cols[:, None], 3, 1) if many else rgb(color), wet, weight)
 
     def dot(self, at, r, color, weight=None, seg=16, rings=10, rot=None, wet=PLAIN, keep=None, ghost=False):
         """An exact little ellipsoid (eyes, buttons). keep: fn(directions) -> bool leaves part of it.
@@ -755,6 +765,7 @@ class Clay:
     def sheet(self, fn, nu, nv, color, weight=None, wet=PLAIN, loop=False, back=False, flip=False, tint=None):
         """An exact surface fn(u, v) -> points (u, v in 0..1), nu x nv cells; loop closes it in u. color: a colour, or
         fn(u, v at cell middles) -> colours, one per cell, so stripes and bands have perfect edges. back: also its other side.
+        flip: turn it inside out, or a point inside it to face away from.
         tint: (colour, fn(v) -> 0..1) washes softly over all of it."""
         us, vs = np.linspace(0, 1, nu + 1)[:nu if loop else nu + 1], np.linspace(0, 1, nv + 1)
         U, V = [q.ravel() for q in np.meshgrid(us, vs, indexing="ij")]
@@ -762,6 +773,8 @@ class Clay:
         p = fn(U, V)
         n = np.cross(fn(U + e, V) - fn(U - e, V), fn(U, V + e) - fn(U, V - e))
         size = np.linalg.norm(n, axis=1, keepdims=True)
+        if isinstance(flip, tuple):
+            flip = np.einsum("ij,ij->i", p - np.array(flip, float), n).sum() < 0
         n = np.where(size > 1e-12, n / np.maximum(size, 1e-12) * (-1 if flip else 1), [0, 0, 1.0])
         m, t, c = nv + 1, [], []
         for i in range(nu):
@@ -810,25 +823,32 @@ class Clay:
         t[np.einsum("ij,ij->i", fn, n[t[:, 0]]) < 0] = t[np.einsum("ij,ij->i", fn, n[t[:, 0]]) < 0][:, ::-1]
         self.push(p, n, t, rgb(color), wet, weight)
 
+    def absorb(self, old, wet=.3):
+        """Take over shapes made with lib_character.Sculpt, so that everything is lit in one bake. wet: a number or fn(colours)."""
+        v = np.array([p[:] for p in old.v], float)
+        t, c = [], []
+        for f, col in zip(old.f, old.c):
+            for i in range(1, len(f) - 1):
+                t.append((f[0], f[i], f[i + 1]))
+                c.append(rgb(col))
+        t, c = np.array(t), np.array(c)
+        fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        n = np.zeros_like(v)
+        for i in range(3):
+            np.add.at(n, t[:, i], fn)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+        bones = {b for w in old.w for b in w}
+        w = {b: np.array([q.get(b, 0.0) for q in old.w]) for b in bones}
+        a = np.repeat(wet(c)[:, None], 3, 1) if callable(wet) else wet
+        self.push(v, n, t, np.repeat(c[:, None], 3, 1), a, lambda _v: w)
+
     # -- the finished mesh
     def finish(self, name, shade=.55, cool=1.0, around=(), pose=None, samples=96, reach=0.0, bounce=1.0, uv="rest", loose=None):
         """Join the parts, bake the soft light into the vertices, bind to bones.
         shade: how deep the baked light goes. around: other Clays that block light too. pose: fn(v, weights) -> v, how the
         body is held while baking (arms out, so armpits don't go black). bounce: how much colour neighbours throw."""
-        v, n, t = np.vstack(self.v), np.vstack(self.n), np.vstack(self.t)
-        c, a = np.vstack(self.c), np.vstack(self.a)
-        weights = self.weights()
-        if shade > 0:
-            light = bake_light(self, around, pose, samples, reach)
-            lum = light @ np.array([.3, .5, .2])
-            zone = np.array([[abs(q.sum() - 1) < 1e-6 and q.max() > .999 for q in tri] for tri in c]) if _zoned(c) else None
-            tint = np.clip(light / np.maximum(lum, 1e-3)[:, None], .6, 1.6)
-            k = 1 - shade * (1 - np.clip(lum, 0, 1))
-            grey = k[t][..., None]
-            col = np.stack([k ** (1 + .12 * cool), k ** (1 + .05 * cool), k ** max(.2, 1 - .15 * cool)], -1)
-            deep = np.clip((1 - lum) * bounce, 0, 1)[:, None]
-            col = col * (1 + (tint - 1) * deep * .8)
-            c = c * (grey if zone is not None else col[t])
+        v, n, t, a, weights = np.vstack(self.v), np.vstack(self.n), np.vstack(self.t), np.vstack(self.a), self.weights()
+        c = self.lit(shade, cool, around, pose, samples, reach, bounce) if shade > 0 else np.vstack(self.c)
         me = bpy.data.meshes.new(name)
         me.from_pydata(v.tolist(), [], t.tolist())
         me.shade_smooth()
@@ -853,6 +873,19 @@ class Clay:
         me.materials.append(vertex_paint())
         print(f"TRIS {name} {len(t)}")
         return ob
+
+    def lit(self, shade=.55, cool=1.0, around=(), pose=None, samples=96, reach=0.0, bounce=1.0):
+        """The colours with the baked light in them, one per triangle corner."""
+        t, c = np.vstack(self.t), np.vstack(self.c)
+        light = bake_light(self, around, pose, samples, reach)
+        lum = light @ np.array([.3, .5, .2])
+        tint = np.clip(light / np.maximum(lum, 1e-3)[:, None], .6, 1.6)
+        k = 1 - shade * (1 - np.clip(lum, 0, 1))
+        if _zoned(c):
+            return c * k[t][..., None]
+        col = np.stack([k ** (1 + .12 * cool), k ** (1 + .05 * cool), k ** max(.2, 1 - .15 * cool)], -1)
+        deep = np.clip((1 - lum) * bounce, 0, 1)[:, None]
+        return c * (col * (1 + (tint - 1) * deep * .8))[t]
 
     def weights(self):
         out, at = {}, 0
