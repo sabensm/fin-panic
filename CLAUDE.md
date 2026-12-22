@@ -52,8 +52,9 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
   textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
-- **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, small eyes on the sides, no features bent to face the camera, no underbite:
-  outline, fins and back pattern tell them apart. A full rebuild takes about 4 minutes. Poses: `ONLY=tiger VIEW=game|low|side|three OPEN=1 LICK=1` with characters.tscn.
+- **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, no underbite, big eyes that bulge from the sides and look ahead at the prey, never up at the camera:
+  outline, fins and back pattern tell them apart. A full rebuild takes about 4 minutes. Poses: `ONLY=tiger VIEW=game|low|side|three OPEN=1 LICK=1 ROLL=1` with characters.tscn.
+  The jaw is a hinge (`_gape`); to bite, the shark rolls on its side (`_roll`, from `ROLL_FROM` m) so the camera sees the jaws. The Megalodon doesn't roll.
 - **Art kit (2026-12-22):** `lib_sculpt.py` (`Clay`: blended soft forms, plus exact surfaces `sheet`, `turned`, `pipe`,
   `band`, `dot`: use those for anything thin or small) and `lib_props.py` (palms, rocks, eyes, gulls...). Replaces `lib_character.py` for everything but the island ground. `finish()` bakes real
   shadow and bounce colour in Cycles into the vertex colours; vertex alpha = how wet (`wetness()` in `light.gdshaderinc`). `LIGHT=A|B` before a build gives

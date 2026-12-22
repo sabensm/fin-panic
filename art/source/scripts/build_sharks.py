@@ -5,8 +5,8 @@ Writes art/export/shark_<type>.glb: a skinned Body (and Stripes on the tiger, wh
 root, head (the snout: thrown back to bite), jaw, tongue, pupilL/R (roll to look), lidL/R (blink, scowl), fin,
 finL/finR, spine1, spine2, tail.
 
-They are proper sharks, drawn for a high camera (Mike, 2026-12-22): natural proportions, small eyes on the sides of the head, nothing
-bent round so that a face shows. From above a shark is its outline and its back, so that is where each one differs:
+They are proper sharks, drawn for a high camera (Mike, 2026-12-22): natural proportions, and big goofy eyes that bulge
+from the sides of the head and look ahead at the prey, never up at the camera. From above a shark is its outline and its back, so that is where each one differs:
 
   great_white  a pointed torpedo, widest behind the gills, sickle fins, a bite out of its dorsal
   hammerhead   a slim body behind a scalloped wing with an eye at each tip, the tallest dorsal in the sea
@@ -16,7 +16,7 @@ bent round so that a face shows. From above a shark is its outline and its back,
 
 A dark back ends in a soft wavy edge over paler flanks, which draws a light outline from above; most have dark fin tips. The humour is in
 the mouth, drawn like a cartoon shark's: the snout juts past it, the grin climbs the cheeks, the big teeth hang from the upper lip, and
-the chin is tucked in behind, never an underbite. The tail is rolled over a little so that its crescent shows.
+the chin is tucked in behind, never an underbite. The jaw is hinged; to bite, the game rolls the shark on its side. The tail is rolled over a little so that its crescent shows.
 z = 0 is the waterline; the nose is near y = +1.9 (where the game's bite reaches), the tail trails behind.
 """
 import math
@@ -35,6 +35,8 @@ from lib_sculpt import Paint, ball, blend, both, carve, grow, limb, slab, smooth
 
 PUPIL, TOOTH, GUM, MOUTH, TONGUE = "#18202C", "#FFFDF4", "#F2697F", "#7A1F38", "#FF8FA3"
 SKIN_WET = .58
+# Which way the left eye looks, and where its lid rests (out, forward, up): ahead at the prey, never up at the camera; the lid behind and below.
+LOOK, TUCK = (.60, .64, .48), (-.15, -.80, -.58)
 
 # body: (y, half width, top, bottom) from nose to tail. pec, dorsal, tail: outlines. eye: (y, height, radius), always on the side of the head.
 # mouth: the lip's height in front and at the corner, how far back it runs, upper teeth (how many, how long), lower teeth.
@@ -47,7 +49,7 @@ SPECS = {
         dorsal=[(.56, -.30), (.34, .16), (.02, .66), (-.30, 1.02), (-.52, 1.12), (-.56, 1.00), (-.44, .52), (-.46, .12), (-.60, -.30)], dorsal_at=-.05, dorsal_fat=.12,
         pec=[(-.30, .44), (.22, .40), (.70, .16), (1.12, -.26), (1.44, -.80), (1.46, -.98), (1.34, -.96), (.98, -.56), (.58, -.28), (.25, -.24), (-.30, -.34)], pec_at=(.46, .22, -.06), pec_fat=.10,
         tail=[(.50, .13), (.05, .18), (-.26, .52), (-.58, .96), (-.88, 1.22), (-1.02, 1.20), (-.84, .72), (-.60, .26), (-.55, -.04), (-.70, -.46), (-.88, -.86), (-.78, -.94), (-.50, -.72), (-.20, -.38), (.05, -.15), (.50, -.11)], roll=.50,
-        eye=(1.34, .13, .115)),
+        eye=(1.16, .27, .23)),
     "hammerhead": dict(
         back="#2BA6A4", flank="#5CC7BE", belly="#F7FBEA", fin="#1F8A8D", mark="#1B7C80", eye_col="#FFFFFF",
         body=[(1.72, .24, .19, -.04), (1.35, .30, .28, -.08), (.95, .38, .40, -.16), (.50, .47, .52, -.36), (-.05, .48, .55, -.41),
@@ -56,7 +58,7 @@ SPECS = {
         dorsal=[(.46, -.30), (.30, .20), (.10, .75), (-.16, 1.22), (-.48, 1.56), (-.68, 1.66), (-.68, 1.50), (-.46, 1.05), (-.36, .60), (-.38, .10), (-.46, -.30)], dorsal_at=.02, dorsal_fat=.12,
         pec=[(-.25, .36), (.22, .30), (.60, .08), (.92, -.28), (1.10, -.64), (1.08, -.76), (.96, -.72), (.66, -.40), (.42, -.24), (.22, -.22), (-.25, -.30)], pec_at=(.33, .10, -.06), pec_fat=.095,
         tail=[(.50, .12), (.05, .16), (-.36, .60), (-.82, 1.12), (-1.20, 1.42), (-1.34, 1.38), (-1.04, .84), (-.70, .32), (-.56, .02), (-.62, -.28), (-.68, -.54), (-.56, -.60), (-.30, -.40), (.05, -.13), (.50, -.11)], roll=.50,
-        eye=(1.63, .15, .165)),
+        eye=(1.62, .14, .25)),
     "tiger": dict(
         back="#FF9A2E", flank="#FFBC5C", belly="#FFF6DC", fin="#F07F17", mark="#C95F0C", stripe="#5A2E17", eye_col="#FFFFFF",
         body=[(1.98, .36, .20, -.04), (1.76, .47, .33, -.08), (1.32, .57, .47, -.15), (.80, .63, .57, -.34), (.16, .61, .59, -.45),
@@ -65,7 +67,7 @@ SPECS = {
         dorsal=[(.52, -.30), (.36, .16), (.08, .58), (-.22, .88), (-.44, .96), (-.50, .84), (-.42, .44), (-.46, .08), (-.56, -.30)], dorsal_at=-.08, dorsal_fat=.12,
         pec=[(-.30, .40), (.22, .36), (.68, .14), (1.04, -.22), (1.28, -.62), (1.28, -.78), (1.14, -.76), (.80, -.46), (.50, -.28), (.24, -.24), (-.30, -.34)], pec_at=(.43, .22, -.06), pec_fat=.105,
         tail=[(.55, .12), (.05, .18), (-.40, .58), (-.95, 1.08), (-1.48, 1.44), (-1.74, 1.50), (-1.66, 1.32), (-1.20, .82), (-.78, .32), (-.58, .02), (-.62, -.26), (-.68, -.50), (-.56, -.56), (-.30, -.38), (.05, -.13), (.55, -.11)], roll=.56,
-        eye=(1.44, .14, .120)),
+        eye=(1.34, .30, .23)),
     "bull": dict(
         back="#A8485A", flank="#C96C76", belly="#FCEBDD", fin="#8C3549", mark="#7E2F42", eye_col="#FFFFFF",
         body=[(1.86, .34, .22, -.04), (1.62, .52, .40, -.09), (1.18, .70, .60, -.18), (.60, .85, .76, -.44), (-.04, .86, .79, -.56),
@@ -74,7 +76,7 @@ SPECS = {
         dorsal=[(.66, -.30), (.44, .18), (.12, .64), (-.18, .92), (-.38, .98), (-.45, .84), (-.42, .42), (-.50, .08), (-.64, -.30)], dorsal_at=-.12, dorsal_fat=.15,
         pec=[(-.35, .50), (.20, .46), (.64, .22), (.98, -.14), (1.18, -.54), (1.16, -.70), (1.02, -.68), (.68, -.42), (.24, -.32), (-.35, -.40)], pec_at=(.63, .20, -.08), pec_fat=.13,
         tail=[(.45, .15), (.05, .21), (-.28, .52), (-.60, .88), (-.88, 1.06), (-1.00, 1.00), (-.80, .58), (-.58, .20), (-.54, -.06), (-.64, -.38), (-.72, -.64), (-.60, -.70), (-.36, -.54), (.05, -.18), (.45, -.14)], roll=.50,
-        eye=(1.42, .17, .095)),
+        eye=(1.28, .36, .23)),
     "megalodon": dict(
         back="#33506E", flank="#4F7390", belly="#E8EADC", fin="#284159", mark="#223A50", eye_col="#FFD24A",
         body=[(1.96, .38, .25, -.04), (1.70, .62, .43, -.10), (1.24, .86, .64, -.20), (.62, 1.02, .82, -.50), (-.04, 1.00, .84, -.60),
@@ -83,7 +85,7 @@ SPECS = {
         dorsal=[(.72, -.30), (.44, .22), (.06, .76), (-.30, 1.10), (-.54, 1.18), (-.62, 1.00), (-.50, .50), (-.56, .10), (-.70, -.30)], dorsal_at=-.16, dorsal_fat=.16,
         pec=[(-.35, .56), (.24, .52), (.80, .24), (1.24, -.22), (1.54, -.76), (1.54, -.94), (1.38, -.92), (.96, -.58), (.54, -.36), (.24, -.34), (-.35, -.46)], pec_at=(.75, .18, -.08), pec_fat=.14,
         tail=[(.50, .17), (.05, .24), (-.32, .64), (-.70, 1.08), (-1.02, 1.30), (-1.18, 1.26), (-.94, .74), (-.68, .26), (-.62, -.06), (-.78, -.52), (-.96, -.90), (-.84, -.98), (-.52, -.78), (-.20, -.44), (.05, -.20), (.50, -.16)], roll=.50,
-        eye=(1.46, .19, .115)),
+        eye=(1.30, .40, .27)),
 }
 
 
@@ -91,17 +93,17 @@ def side(f, s):
     return f if s > 0 else (lambda p: f(p * np.array([-1, 1, 1])))
 
 
-def eye(k, c, s, at, out):
-    """A small eye where a shark has one, on the side of the head, half sunk in, under a heavy lid that gives it its mood.
-    out: straight out of the head there. The lid rests tucked into the head and rolls down over the eye (SharkView)."""
+def eye(k, c, s, at):
+    """A big ping-pong eye that bulges from the side of the head and looks ahead at the prey. The lid cups it from behind and comes over
+    it from the back (SharkView)."""
     sd = "L" if s > 0 else "R"
     r = c["eye"][2]
-    k.dot(at, r, c["eye_col"], "head", seg=16, rings=10, wet=C.GLASS)
-    look = np.array((Vector(tuple(out)) + Vector((0, .55, .28))).normalized())
+    k.dot(at, r, c["eye_col"], "head", seg=20, rings=14, wet=C.GLASS)
+    look = np.array(Vector((LOOK[0] * s, LOOK[1], LOOK[2])).normalized())
     k.dot(at + look * r * .84, (r * .58, r * .58, r * .24), PUPIL, "pupil" + sd, seg=16, rings=6, rot=C.look_at(look, (0, 0, 1)), wet=.3)
     g = np.array((Vector(tuple(look)) + Vector((0, .16, .34))).normalized())
     k.dot(at + g * r * 1.06, (r * .20, r * .20, r * .08), "#FFFFFF", "pupil" + sd, seg=8, rings=4, rot=C.look_at(g), wet=0)
-    tuck = Vector((-s * .62, -.10, .78)).normalized()
+    tuck = Vector((TUCK[0] * s, TUCK[1], TUCK[2])).normalized()
     k.dot(at, r * 1.16, c["fin"], "lid" + sd, seg=18, rings=12, rot=C.look_at(tuck), keep=lambda d: d[:, 2] > -.02, ghost=True, wet=SKIN_WET)
 
 
@@ -154,11 +156,8 @@ def build(kind):
     for _ in range(28):
         m = (lo + hi) / 2
         lo, hi = (m, hi) if head(np.array([[m, ey, ez]]))[0] < 0 else (lo, m)
-    out = C.gradient(head, np.array([[lo, ey, ez]]))[0]
     ex = lo - er * .30
     ez = ez - er * .10
-    # A ridge over each eye, running forward and down: the only frown a shark needs.
-    ridge = C.mirror(limb([((ex - er * .45, ey - er * 2.4, ez + er * .90), er * .40), ((ex + er * .10, ey - er * .2, ez + er * 1.00), er * .52), ((ex - er * .95, ey + er * 1.9, ez + er * .55), er * .30)]))
     dy = c["dorsal_at"]
     top = core.at(dy)[1]
     tall = max(v for _, v in c["dorsal"])
@@ -182,10 +181,9 @@ def build(kind):
     lip = lambda y: mo["front"] + (mo["corner"] - mo["front"]) * (1 - smooth(mo["back"] - .05, 1.30, np.asarray(y, float)))  # the grin climbs the cheeks
     line = mouth_line(core, lip, 1.05 if kind != "hammerhead" else 1.0, mo["back"])
     plan = C.flat2(np.vstack([line[:, :2], [[line[-1, 0], .30], [line[0, 0], .30]]]))
-    uncut = blend(head, ridge, k=.10) if kind != "hammerhead" else head
     wide = lambda y: np.interp(y, line[len(line) // 2:, 1][::-1], line[len(line) // 2:, 0][::-1])  # half the mouth's width
     hole = lambda p: np.maximum(np.maximum(p[:, 2] - lip(p[:, 1]), mo["back"] - p[:, 1]), np.abs(p[:, 0]) - wide(p[:, 1]) - .10)
-    whole = blend(carve(uncut, hole, k=.05), C.mirror(pec), C.mirror(pelvic), second, k=.17)
+    whole = blend(carve(head, hole, k=.05), C.mirror(pec), C.mirror(pelvic), second, k=.17)
     whole = blend(blend(whole, tail, k=.16), fin, k=.13)
 
     def weigh(p):
@@ -240,16 +238,16 @@ def build(kind):
     # -- the jaw: smaller than the mouth it closes, so from above it is the snout you see (never an underbite)
     f0 = line[len(line) // 2, 1] - .05
     chin = lambda y: float(np.interp(y, *zip(*c["chin"])))
-    jy = [-.35, .42, mo["back"], (mo["back"] + f0) / 2, f0 - .22, f0]
+    jy = [.12, .42, mo["back"], (mo["back"] + f0) / 2, f0 - .22, f0]
     # .07 inside the lip, and inside the body behind the corner
     jw = [float(wide(max(y, mo["back"] + .02))) - (.07 if y > mo["back"] - .01 else .16) for y in jy[:-1]]
-    jw.append(max(jw[-1] * .86, .30))
+    jw.append(max(jw[-1] * .90, .34))
     outer = trunk([(y, w, .55, chin(y)) for y, w in zip(jy, jw)], "y", 2.3, caps=(.05, min(.42, jw[-1])))
     wall = .125
     inner = trunk([(y - (.13 if y == f0 else 0), w - wall, .70, chin(y) + .15) for y, w in zip(jy, jw)], "y", 2.3, caps=(.05, min(.38, jw[-1] * .9)))
     rim_z = lambda y: lip(y) - .035
     bowl = carve(both(outer, lambda p: p[:, 2] - rim_z(p[:, 1]), k=.09), inner, k=.08)
-    gum = lambda p: rim_z(p[:, 1]) - (.06 + mo["h"] * .62) - p[:, 2]
+    gum = lambda p: rim_z(p[:, 1]) - (.05 + mo["h"] * .22) - p[:, 2]
     dark = lambda p: np.maximum(inner(p) - .012, p[:, 2] - rim_z(p[:, 1]) + .055)
     k.add(bowl, .026, c["belly"], 2500, [Paint(GUM, gum, 0.0, wet=.9), Paint(MOUTH, dark, 0.0, wet=.6)], "jaw", wet=SKIN_WET)
 
@@ -271,8 +269,10 @@ def build(kind):
             continue  # lost it on a boat
         tooth(k, at + [0, 0, .035], out, -1, w, h, "head", lean=.42)
     for i, at, out, far, gap in along(mo["low"], .07 + wall * .5):
+        if far < .16 and kind in ("great_white", "hammerhead"):
+            continue  # they would crowd at the tip of a narrow chin
         at[2] = rim_z(at[1]) - .02
-        tooth(k, at, out, 1, gap * .36, mo["h"] * .55 * (1 - .4 * far), "jaw", lean=.05)
+        tooth(k, at, out, 1, gap * .33, mo["h"] * .72 * (1 - .4 * far), "jaw", lean=.12)
 
     k.dot((0, (mo["back"] + f0) / 2 - .06, chin(1.0) + .215), (jw[3] * .50, (f0 - mo["back"]) * .34, .10), TONGUE, "jaw", seg=16, rings=8, wet=.95)  # the bed of it
     # -- the tongue: in the mouth until the game lets it loll out of the corner, like a dog's from a car window
@@ -286,7 +286,7 @@ def build(kind):
 
     # -- the face
     for s in (1, -1):
-        eye(k, c, s, np.array([s * ex, ey, ez]), out * [s, 1, 1])
+        eye(k, c, s, np.array([s * ex, ey, ez]))
         # Nostrils: two short slits near the tip.
         spot = {"great_white": (.10, 1.80), "tiger": (.24, 1.82), "bull": (.23, 1.70), "megalodon": (.26, 1.78), "hammerhead": (.86, 1.86)}[kind]
         size = {"bull": 1.2, "megalodon": 1.5, "tiger": 1.1}.get(kind, .9)

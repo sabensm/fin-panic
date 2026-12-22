@@ -56,7 +56,7 @@ func _ready() -> void:
 				_sim.t = t + n * 0.37
 				(list[n] as SwimmerView).sync(_sim, 0.0)
 			else:
-				(list[n] as SharkView).idle(t, 5.0, float(OS.get_environment("OPEN")) if OS.get_environment("OPEN") != "" else 0.08, float(OS.get_environment("LICK")))
+				(list[n] as SharkView).idle(t, 5.0, float(OS.get_environment("OPEN")) if OS.get_environment("OPEN") != "" else 0.08, float(OS.get_environment("LICK")), float(OS.get_environment("ROLL")))
 		await get_tree().process_frame
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tools/out"))
 	var out := OS.get_environment("OUT") if OS.get_environment("OUT") != "" else "characters"

@@ -1,7 +1,7 @@
 class_name SharkView
 extends Character
 ## One shark (art/source/scripts/build_sharks.py): the whole back sweeps as it swims, it banks into turns, its eyes
-## follow the swimmer, it scowls, blinks, gapes and lets its tongue hang out, opens wide to bite, and each type's
+## follow the swimmer, it rolls on its side to bite, it scowls, blinks, gapes and lets its tongue hang out, opens wide to bite, and each type's
 ## tell (fin sinking, stripes flashing, hammer wiggling) is played on its own part.
 
 const MODELS := {
@@ -14,6 +14,7 @@ const MODELS := {
 const WIDTH := {&"great_white": 0.66, &"hammerhead": 0.52, &"tiger": 0.64, &"bull": 0.86, &"megalodon": 0.96}
 const DROOP := {&"tiger": 16.0, &"megalodon": 20.0}  ## heavy eyelids: how far they hang when nothing is going on, in degrees
 const LUNGING := [&"gw_lunge", &"tg_charge", &"bl_charge", &"hh_leg"]
+const ROLL_FROM := 6.0  ## m from the swimmer where a lunging shark starts to roll
 const FLOAT := 0.16  ## how high it rides: fins and gums clear of the water
 
 var type: StringName
@@ -27,6 +28,9 @@ var _gaze := Vector2.ZERO  ## where the pupils point: x right, y forward, -1..1
 var _scowl := 0.0  ## -1 surprised .. 1 furious
 var _lick := 0.0  ## 0 tongue in .. 1 hanging out
 var _bank := 0.0
+var _tilt := 0.0  ## how far the head is thrown back, in degrees
+var _roll := 0.0  ## 0 upright .. 1 on its side to bite, so the camera sees the jaws
+var _roll_way := 1.0
 
 
 func _init(kind: StringName) -> void:
@@ -66,15 +70,16 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 	turn(&"spine1", Vector3(0, sin(_beat) * 8.0 * push, 0))
 	turn(&"spine2", Vector3(0, sin(_beat - 0.8) * 13.0 * push, 0))
 	turn(&"tail", Vector3(0, sin(_beat - 1.7) * 30.0 * push, 0))
-	turn(&"finL", Vector3(sin(_beat * 0.5) * 6.0, 0, 6.0 + sin(_beat * 0.5 + 1.0) * 7.0))
-	turn(&"finR", Vector3(sin(_beat * 0.5) * 6.0, 0, -6.0 - sin(_beat * 0.5 + 1.0) * 7.0))
+	var fold := _roll * 52.0  # fins swept back in the strike, clear of the jaws
+	turn(&"finL", Vector3(sin(_beat * 0.5) * 6.0, -fold, 6.0 + sin(_beat * 0.5 + 1.0) * 7.0))
+	turn(&"finR", Vector3(sin(_beat * 0.5) * 6.0, fold, -6.0 - sin(_beat * 0.5 + 1.0) * 7.0))
 	# The mouth.
 	var open := 0.06 + 0.05 * sin(t * 3.0)
 	if s.state == &"gulp":
 		var g := float(s.st)
-		open = 1.15 if g < 0.16 else 0.45 * maxf(0.0, sin(g * 13.0)) * maxf(0.0, 1.0 - g * 0.7)
+		open = 1.2 if g < 0.28 else 0.45 * maxf(0.0, sin(g * 13.0)) * maxf(0.0, 1.0 - g * 0.7)
 	elif s.state in LUNGING:
-		open = 0.75 if type == &"hammerhead" else 1.0
+		open = lerpf(0.75, 1.15, _roll)
 	elif float(s.get("warn", 0.0)) > 0.0:
 		open = 0.25 + 0.2 * sin(t * 26.0)  # chattering teeth: here it comes
 	elif dizzy:
@@ -108,14 +113,24 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 	elif s.state == &"chase":
 		lick = 0.8 if fmod(t + float(int(s.id) % 5), 4.2) < 2.2 else 0.0  # panting after you like a dog
 	_expression(gaze, scowl, lick, t, k)
+	# It bites like a real shark: rolls on its side as it reaches you, and rights itself while it swallows.
+	var near := prey.distance_to(Vector2(s.pos))
+	var over := 0.0
+	if s.state in LUNGING:
+		over = 1.0 - smoothstep(ROLL_FROM * 0.5, ROLL_FROM, near)
+	elif s.state == &"gulp":
+		over = 1.0 - smoothstep(0.35, 0.7, float(s.st))
+	if _roll < 0.05 and absf(gaze.x) > 0.02:
+		_roll_way = -signf(gaze.x)  # belly, and mouth, toward you
+	_roll = lerpf(_roll, over, minf(1.0, dt * 14.0))
 	# Up from deep water when it rises. The fin sinking is the Great White's tell.
 	var depth := (1.0 - fin) * (2.3 if s.state == &"rise" else 1.0)
 	if s.state != &"rise":
 		shift(&"fin", Vector3(0, -(1.0 - fin) * 1.1, 0))
 	else:
 		shift(&"fin", Vector3.ZERO)
-	_body.position.y = FLOAT - depth + sin(t * 2.6) * 0.03
-	_body.rotation = Vector3(0.05 if s.state in LUNGING else 0.0, 0, _bank + sin(t * 22.0) * 0.12 * float(s.wiggle))
+	_body.position.y = FLOAT - depth * (1.0 - _roll) + _roll * 0.55 + sin(t * 2.6) * 0.03
+	_body.rotation = Vector3(0.05 if s.state in LUNGING else 0.0, 0, _bank * (1.0 - _roll) + _roll * _roll_way * 1.3 + sin(t * 22.0) * 0.12 * float(s.wiggle))
 	_body.scale = Vector3.ONE
 	if s.state == &"gulp":
 		var g := minf(float(s.st), 1.2)
@@ -131,13 +146,12 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 		set_spray(_spray, t, 0.24, 1.3, 0.8)
 
 
-## The mouth, 0 shut .. 1 wide open. Shut, the chin hides under the snout. Open, the snout is thrown back and the jaw drops and
-## slides forward (as a real shark's does), so the high camera sees into the mouth.
+## The mouth, 0 shut .. 1 wide open: a hinge, snout up and jaw down. The high camera only sees into it once the shark rolls (_roll).
 func _gape(open: float, shake: float) -> void:
-	turn(&"head", Vector3(open * 62.0, shake, 0))
-	turn(&"jaw", Vector3(open * -11.0, shake, 0))
-	stretch(&"jaw", Vector3(1.0 - 0.17 * open, 1, 1))  # its wide back corners stay behind the cheeks
-	shift(&"jaw", Vector3(0, -0.06, -0.76) * maxf(0.0, open - 0.15))
+	var old := type == &"megalodon"  # it never rolls: behind its wave it throws the whole snout back
+	_tilt = open * (64.0 if old else 44.0)
+	turn(&"head", Vector3(_tilt, shake, 0))
+	turn(&"jaw", Vector3(open * (-16.0 if old else -38.0), shake, 0))
 
 
 ## gaze: where it looks (x right, y forward). scowl: -1 surprised .. 1 furious. lick: tongue out. k: how fast it gets there.
@@ -148,16 +162,20 @@ func _expression(gaze: Vector2, scowl: float, lick: float, t: float, k: float) -
 	var blink := 1.0 if fmod(t + type.length() * 0.7, 3.1) < 0.12 and _scowl > -0.5 else 0.0
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
-		# The eyes are on the sides of the head: they roll forward and back after you, and the lid comes down from above.
-		turn("pupil" + side, Vector3(0, s * _gaze.y * 16.0 - _gaze.x * 14.0, 0))
+		# The eyes roll forward and back after you, and stay on you, not on the camera, when the head is thrown back.
+		turn("pupil" + side, Vector3(-_tilt * 0.55, s * _gaze.y * 16.0 - _gaze.x * 14.0, 0))
 		var low := lerpf(float(DROOP.get(type, 0.0)) * (1.0 - maxf(0.0, -_scowl)), 34.0, maxf(0.0, _scowl))
-		turn("lid" + side, Vector3(-16.0 * maxf(0.0, _scowl), 0, -s * (104.0 if blink > 0.0 else low)))
+		# The lid rests behind the eye and comes over it from the back; a frown slants it in toward the nose.
+		turn("lid" + side, Vector3(-115.0 if blink > 0.0 else -low, 0, s * 14.0 * maxf(0.0, _scowl)))
 	stretch(&"tongue", Vector3(0.3 + _lick * 0.7, 0.3 + _lick * 0.7, 0.3 + _lick * (0.75 + 0.08 * sin(t * 11.0))))
 	turn(&"tongue", Vector3(0, sin(t * 5.5) * 7.0 * _lick, 0))
 
 
 ## The Megalodon only has to look alive: it swims in place at `speed` with its mouth `open`.
-func idle(t: float, speed: float, open: float, lick := 0.0) -> void:
+func idle(t: float, speed: float, open: float, lick := 0.0, roll := 0.0) -> void:
+	_body.rotation.z = roll * 1.3
+	turn(&"finL", Vector3(0, -52.0 * roll, 0))
+	turn(&"finR", Vector3(0, 52.0 * roll, 0))
 	turn(&"spine1", Vector3(0, sin(t * speed) * 7.0, 0))
 	turn(&"spine2", Vector3(0, sin(t * speed - 0.8) * 12.0, 0))
 	turn(&"tail", Vector3(0, sin(t * speed - 1.7) * 26.0, 0))
