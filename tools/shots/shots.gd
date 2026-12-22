@@ -8,6 +8,8 @@ extends Node
 ## SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best puts the first one of those just ahead (with --autoplay --far=...).
 ## ISLAND=raft makes the first island that kind (palm|sandbar|lighthouse|raft).
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
+## PAUSE=1 opens the pause card (settings, on the title); BEST=640 sets the record before the run (use --debug-save=fresh).
+## NOHUD=1 hides every overlay (clean backgrounds for mockups).
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
 
 var _t := 0.0
@@ -34,6 +36,8 @@ func _ready() -> void:
 	_main = load("res://scenes/main.tscn").instantiate()
 	if OS.get_environment("SHELLS") != "":
 		Save.add("shells", int(OS.get_environment("SHELLS")))
+	if OS.get_environment("BEST") != "":
+		Save.set_value("best", int(OS.get_environment("BEST")))
 	add_child(_main)
 	if OS.get_environment("TOUCH") != "":
 		_touches = OS.get_environment("TOUCH").split_floats(",")
@@ -53,6 +57,9 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if OS.get_environment("NOHUD") != "":
+		_main.hud.visible = false
+		_main.shop.modulate.a = 0.0
 	if not _touches.is_empty() and _t >= _touches[0]:
 		_touches.remove_at(0)
 		for down: bool in [false, true]:
@@ -62,7 +69,10 @@ func _process(dt: float) -> void:
 			Input.parse_input_event(e)
 	var held: RunSim = _main.get("sim")
 	if _main.get("state") == _main.State.PAUSE:  # another window took the focus: the game pauses itself, the shots go on
-		_main.call("_set_paused", false)
+		if OS.get_environment("PAUSE") == "":
+			_main.call("_set_paused", false)
+	elif OS.get_environment("PAUSE") != "" and _t >= _next - 0.3:
+		_main.call("_set_paused", true)
 	if _show != "" and held and held.mode == RunSim.Mode.SWIM:
 		var found := Vector2(0, held.best) if _show == "best" else Vector2.INF
 		for it in held.items:
@@ -107,7 +117,8 @@ func _process(dt: float) -> void:
 		var img := get_viewport().get_texture().get_image()
 		var path := "%s/shot_%02d.png" % [_dir, _n]
 		img.save_png(ProjectSettings.globalize_path(path))
-		print("SHOT ", path, " t=%.1f" % _t)
+		print("SHOT ", path, " t=%.1f draws=%d tris=%d" % [_t, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 		_n += 1
 		if _n >= _count:
 			get_tree().quit()

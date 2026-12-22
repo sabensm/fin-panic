@@ -98,9 +98,9 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 ## 9. UI & type (UI-)
 - UI-1 Font: Fredoka Bold (SIL OFL 1.1), ink `#13324A`.
 - UI-2 Sizes on the 720-wide base: distance 76, headings 44-84, buttons 28-48, body 24-32, never under 22.
-- UI-3 Cards: cream `#FFF6E6`, corner radius 44. Buttons: rounded with a darker lower lip; coral `#FF6B4A` for swim, green `#2FC97E` for yes, purple `#7B4FD6` for the wardrobe. Taps at least 44 pt.
-- UI-4 **Out of scope for now** (Mike: "We can tackle the whole menu another time"). Ideas kept for then: round stamina bar to match the cards, gold shell icon (CV-4), and pictures of the real item in the wardrobe instead of coloured circles.
-- UI-5 Text over water always has the ink outline, and never fades to grey.
+- UI-3 Cards: cream `#FFF6E6`, corner radius 44; bottom sheets the same cream, radius 56 at the top only. Panels inside a card: sand `#F0E4D0`. Buttons: rounded with a darker lower lip; coral `#FF6B4A` for swim, green `#2FC97E` for yes, navy `#1F3F66` for the wardrobe (purple means sting, CV-6). Taps at least 44 pt.
+- UI-4 Layout (Mike's picks, 2026-12-22): **HUD** one floating cream bar with the stamina bar under it, one message at a time below that, nothing below the swimmer mid-swim. **Title** logo on top, goals low, wardrobe as a picture button. **Results** the bite stays in view above a sheet with a big low "Swim again". **Wardrobe** one swiped row of real item pictures. Shells are always the gold shell (CV-4).
+- UI-5 Text over water always has the ink outline, and never fades to grey. Text on cream or sand is ink with no outline.
 
 ## 10. Camera & framing (CM-)
 - CM-1 Perspective, fov 40, keep width; 26 m up, 11 m behind, looking 3.5 m ahead. Rest: 9.5 m up, 6.5 m behind.

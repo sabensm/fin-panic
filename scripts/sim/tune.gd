@@ -75,10 +75,10 @@ const INK_TIME := 3.0  ## shark swims to where you were (brief)
 ## Shark types. unlock = distance where it first appears. The brief had 300 / 700 / 1,200 m; brought closer on
 ## 2026-12-21 (Mike's OK) because a typical run ended before most of them.
 const SHARKS := {
-	&"great_white": {"name": "Great White", "unlock": 0.0, "tip": "Swerve when its fin sinks!"},
-	&"hammerhead": {"name": "Hammerhead", "unlock": 250.0, "tip": "Slip behind the head when it pauses!"},
-	&"tiger": {"name": "Tiger Shark", "unlock": 500.0, "tip": "Stripes flash: it cuts you off. Turn away as it charges!"},
-	&"bull": {"name": "Bull Shark", "unlock": 800.0, "tip": "It rams junk at you. Watch the wobble!"},
+	&"great_white": {"name": "Great White", "unlock": 0.0, "tip": "Swerve when its fin sinks!"},  # i18n
+	&"hammerhead": {"name": "Hammerhead", "unlock": 250.0, "tip": "Slip behind the head when it pauses!"},  # i18n
+	&"tiger": {"name": "Tiger Shark", "unlock": 500.0, "tip": "Stripes flash: it cuts you off. Turn away as it charges!"},  # i18n
+	&"bull": {"name": "Bull Shark", "unlock": 800.0, "tip": "It rams junk at you. Watch the wobble!"},  # i18n
 }
 
 # Great White: fin sinks, the water bulges, then a straight lunge.

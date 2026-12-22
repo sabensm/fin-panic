@@ -55,19 +55,28 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
   saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
   `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,
-  feet, tube, board. Prices live in `scripts/shop.gd`; item names are marked `# i18n` but not extracted yet.
+  feet, tube, board. Prices live in `scripts/shop.gd`; item names are marked `# i18n`.
   Try on in the game: `-- --wear=hat_duck,suit_palm,no_face`.
   Line-ups: `VIEW=row godot --path . res://tools/shots/characters.tscn --resolution 2600x700` (sharks), with `OUTFITS=1
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
-- `scripts/ui/hud.gd` — distance (counts down to the record line for the last 60 m), shells, goals while resting, stamina bar, shark banners + tips, off-screen shark marker, next-island marker,
-  title, pause (tuning sliders, sound), results. `scripts/feel.gd` — sounds made in code + haptics.
+- `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
+  time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
+  edge markers stay clear of the slot; shark how-tos live on the island's "Next up" card; low stamina also shows as an arc by the swimmer.
+  A new size of big text goes in `_warm_type()`. Results: a fresh touch skips the wait after a bite (`SKIP_FROM`, `CAUGHT_WAIT` in main.gd), the buttons
+  ignore the first `TAP_GUARD` s, `ocean_view.gd` slides the bite up above the sheet (`_over_k`). Shared buttons, colours and fitting: `ui_bits.gd` (`fit` shrinks
+  long languages, never under 22). The tuning sliders are in pause > More settings (debug builds). `scripts/feel.gd` — sounds made in code + haptics.
+- Item pictures: `assets/ui/items/<id>.png` through `UiPics.pic(id)`, rendered from the real models by `tools/shots/items.tscn` (command in `items.gd`).
+  After adding or recolouring an item: run it, import, set `mipmaps/generate=true` in new `.import` files, import again.
+- Words: all UI text goes through `tr()` / `# i18n` and is translated in `locale/*.po` (de es fr ja ko pt_BR; no native speaker has checked them).
+  Fredoka has no Japanese or Korean: `assets/fonts/fallback_*.tres` (iOS system fonts) are set as its fallbacks in the `.import`.
 - **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are earned by swimming; Mike wants
   Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
   `scripts/goals.gd` (pure): three goals at a time, `POOL` = kinds, steps, pay; at least one always adds up across runs; a run goal
   not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
   `scripts/ui/wardrobe.gd`: try on for free, buy, wear. main.gd pays goals at once and banks shells at the end, on quit and when the
-  app goes away (`_bank`). Bots that chase shells earn about 16-26 a run. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn.
+  app goes away (`_bank`). Bots that chase shells earn about 16-26 a run. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn; also `PAUSE=1`, `BEST=640`, `NOHUD=1`.
+  Kept free for later: Seas at the wardrobe's top left (and the title's left side), a "+" for shell packs by the wallet.
 - **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
   he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
   thumb down swims, it points any way round (even back), further = faster for more stamina (he likes this), lifted =
@@ -75,7 +84,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   keep to your tail, strike along it, and swing round when you turn. The tide stops you `BACK_MAX` m behind your furthest.
   `scripts/thumb.gd` (pure) reads the thumb.
   Rules to keep: **no gesture moves the swimmer a preset distance**, and the body swims the way it faces (`RunSim.heading`,
-  no strafing). Tuning sliders in the pause menu (debug builds): `feel_turn`, `feel_sens`, `feel_glide`, multipliers on Tune.
+  no strafing). Tuning sliders in pause > More settings (debug builds): `feel_turn`, `feel_sens`, `feel_glide`, multipliers on Tune.
 - **Perfect dodge:** a strike aims where you're going and locks its line `COMMIT` s before it goes (Tiger: `TG_COMMIT` m away);
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you

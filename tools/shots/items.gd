@@ -1,0 +1,98 @@
+extends Node
+## A picture of every wardrobe item (and the shell, pickups, islands and sharks) on a clear background, from the real models:
+##   godot --path . res://tools/shots/items.tscn -- --debug-save=fresh     OUT_DIR (default res://assets/ui/items), PX (default 192). Then: godot --headless --path . --import
+
+const HEAD := ["Skin", "Face"]
+const HEAD_SIZE := 1.42
+const HEAD_UP := 0.4
+
+var _px := 192
+var _sim := RunSim.new(1)
+var _head_only := false  ## the skin tones: just the bare head
+var _dir := "res://assets/ui/items"
+
+
+func _ready() -> void:
+	_sim.t = 1.0  # not mid-blink
+	if OS.get_environment("OUT_DIR") != "":
+		_dir = OS.get_environment("OUT_DIR")
+	if OS.get_environment("PX") != "":
+		_px = int(OS.get_environment("PX"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
+	for id: StringName in Cosmetics.ITEMS:
+		var slot: StringName = Cosmetics.ITEMS[id].slot
+		var mi: MeshInstance3D
+		if slot == &"skin":
+			var man := SwimmerView.new()
+			man.wear({&"skin": id, &"tube": &"tube_orange", &"board": &"board_sunset"})
+			_head_only = true
+			await _shoot(String(id), man, Vector3(0.35, 0.3, 1.0))
+			_head_only = false
+			continue
+		if slot == &"tube" or slot == &"board":
+			mi = SwimmerView.loose("Tube" if slot == &"tube" else "Board", id)
+		else:
+			mi = Cosmetics.make(id)
+		mi.skin = null
+		var flat := slot == &"tube" or slot == &"board"
+		await _shoot(String(id), mi, Vector3(0, 1.0, 0.35) if flat else Vector3(0.45, 0.42, 1.0))
+	for n: String in ["pickup_shell", "pickup_coconut", "pickup_ink", "island_palm"]:
+		var scene: Node3D = (load("res://art/export/%s.glb" % n) as PackedScene).instantiate()
+		for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = Character.PAINT
+		await _shoot(n, scene, Vector3(0, 1.0, 0.8))
+	for kind: StringName in [&"great_white", &"hammerhead", &"tiger", &"bull", &"megalodon"]:
+		var s := SharkView.new(kind)
+		await _shoot("shark_" + String(kind), s, Vector3(0.4, 0.62, 1.0))
+	get_tree().quit()
+
+
+func _shoot(file: String, what: Node3D, from: Vector3) -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(_px, _px) * 2
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	vp.add_child(what)
+	if what is SharkView:  # it faces away from the sun: turn it round
+		what.rotation.y = PI
+	if what is SharkView:
+		(what as SharkView).idle(0.6, 5.0, 0.15)
+	var dir := from.normalized()
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	vp.add_child(cam)
+	cam.look_at_from_position(dir * 12.0, Vector3.ZERO)
+	if _head_only:
+		for g: GeometryInstance3D in what.find_children("*", "GeometryInstance3D", true, false):
+			g.visible = String(g.name) in HEAD
+	# Frame it: the models' corners as the camera sees them.
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for m: MeshInstance3D in what.find_children("*", "MeshInstance3D", true, false) + ([what] if what is MeshInstance3D else []):
+		if not m.visible or m.mesh == null:
+			continue
+		for surf in m.mesh.get_surface_count():
+			for v: Vector3 in m.mesh.surface_get_arrays(surf)[Mesh.ARRAY_VERTEX]:
+				var p := cam.global_transform.affine_inverse() * (m.global_transform * v)
+				lo = lo.min(Vector2(p.x, p.y))
+				hi = hi.max(Vector2(p.x, p.y))
+	cam.size = maxf(hi.x - lo.x, hi.y - lo.y) * 1.08
+	cam.position += cam.basis.x * (lo.x + hi.x) * 0.5 + cam.basis.y * (lo.y + hi.y) * 0.5
+	for i in 3:
+		if what is SwimmerView:  # poses the face: open eyes
+			(what as SwimmerView).sync(_sim, 0.0)
+			for g: GeometryInstance3D in what.find_children("*", "GeometryInstance3D", true, false):
+				g.visible = String(g.name) in HEAD
+		if _head_only:  # it stands up as it's posed: follow the head
+			var skel := (what as SwimmerView).skel
+			var at := cam.global_transform.affine_inverse() * (skel.global_transform * skel.get_bone_global_pose(skel.find_bone("head")).origin)
+			cam.size = HEAD_SIZE
+			cam.position += cam.basis.x * at.x + cam.basis.y * (at.y + HEAD_SIZE * HEAD_UP)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	img.resize(_px, _px, Image.INTERPOLATE_LANCZOS)
+	img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [_dir, file]))
+	vp.queue_free()
