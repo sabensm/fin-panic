@@ -118,6 +118,7 @@ var _close_at := Vector3.ZERO  ## what the close camera follows
 
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
+var _over_k := 0.0  ## caught: how far the bite has slid up the screen, clear of the results sheet
 var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
@@ -264,6 +265,7 @@ func set_sim(s: RunSim) -> void:
 	_close = 1.0 if title_mode else 0.0
 	_close_at = SwimmerView.LOUNGE
 	_gulp_t = -1.0
+	_over_k = 0.0
 	cam_x = sim.pos.x * 0.5
 	cam_y = sim.pos.y
 	_best_line.visible = sim.best > 1.0
@@ -366,9 +368,11 @@ func _update_camera(dt: float, snap := false) -> void:
 	shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
 	if shop_k > 0.0:
 		var s := smoothstep(0.0, 1.0, shop_k)
-		cam.position = cam.position.lerp(Vector3(rx, 6.6, -cam_y + 9.2), s)
-		look = look.lerp(Vector3(rx, -0.9, -cam_y + 1.1), s)
+		cam.position = cam.position.lerp(Vector3(rx, 4.9, -cam_y + 6.9), s)
+		look = look.lerp(Vector3(rx, 0.15, -cam_y + 0.6), s)
 	cam.look_at(look + sh, Vector3.UP)
+	_over_k = move_toward(_over_k, 1.0 if sim.mode == RunSim.Mode.CAUGHT and _gulp_t > 0.4 else 0.0, dt * 1.8)
+	cam.v_offset = -9.0 * smoothstep(0.0, 1.0, _over_k)
 
 
 ## Where a sim point lands on screen (for the HUD's labels and the off-screen shark marker).

@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" load_steps=2 format=3]
+
+[sub_resource type="SystemFont" id="1"]
+font_names = PackedStringArray("Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP")
+font_weight = 700
+
+[resource]
+base_font = SubResource("1")
+variation_embolden = 0.9

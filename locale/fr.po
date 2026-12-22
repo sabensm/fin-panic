@@ -7,10 +7,594 @@ msgstr ""
 "Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: scripts/game_services.gd:138
+#: scripts/cosmetics.gd:33
+msgid "Old-Timer"
+msgstr "À l'ancienne"
+
+#: scripts/cosmetics.gd:34
+msgid "Sailor"
+msgstr "Matelot"
+
+#: scripts/cosmetics.gd:35
+msgid "Polka"
+msgstr "À pois"
+
+#: scripts/cosmetics.gd:36
+msgid "Beach Bum"
+msgstr "Roi de la plage"
+
+#: scripts/cosmetics.gd:37
+msgid "Picnic"
+msgstr "Pique-nique"
+
+#: scripts/cosmetics.gd:38
+msgid "Lagoon"
+msgstr "Lagon"
+
+#: scripts/cosmetics.gd:39
+msgid "Frogman"
+msgstr "Homme-grenouille"
+
+#: scripts/cosmetics.gd:40
+msgid "Reef Diver"
+msgstr "Plongeur du récif"
+
+#: scripts/cosmetics.gd:41
+msgid "Optimist"
+msgstr "Optimiste"
+
+#: scripts/cosmetics.gd:43
+msgid "Club Cap"
+msgstr "Bonnet du club"
+
+#: scripts/cosmetics.gd:44
+msgid "Melon Cap"
+msgstr "Bonnet pastèque"
+
+#: scripts/cosmetics.gd:45
+msgid "Petal Cap"
+msgstr "Bonnet à pétales"
+
+#: scripts/cosmetics.gd:46
+msgid "Shark Bait"
+msgstr "Appât à requin"
+
+#: scripts/cosmetics.gd:47
+msgid "Quackers"
+msgstr "Coin-coin"
+
+#: scripts/cosmetics.gd:48
+msgid "Bucket Hat"
+msgstr "Bob"
+
+#: scripts/cosmetics.gd:49
+msgid "Three Hairs"
+msgstr "Trois poils"
+
+#: scripts/cosmetics.gd:51
+msgid "Goggles"
+msgstr "Lunettes de natation"
+
+#: scripts/cosmetics.gd:52
+msgid "Lime Goggles"
+msgstr "Lunettes citron vert"
+
+#: scripts/cosmetics.gd:53
+msgid "Snorkel"
+msgstr "Tuba"
+
+#: scripts/cosmetics.gd:54
+msgid "Film Star"
+msgstr "Star de cinéma"
+
+#: scripts/cosmetics.gd:56
+msgid "Walrus"
+msgstr "Morse"
+
+#: scripts/cosmetics.gd:57
+msgid "Silver Fox"
+msgstr "Renard argenté"
+
+#: scripts/cosmetics.gd:58
+msgid "Sea Captain"
+msgstr "Capitaine"
+
+#: scripts/cosmetics.gd:59
+msgid "Ginger Beard"
+msgstr "Barbe rousse"
+
+#: scripts/cosmetics.gd:61
+msgid "Floaties"
+msgstr "Brassards"
+
+#: scripts/cosmetics.gd:62
+msgid "Flippers"
+msgstr "Palmes"
+
+#: scripts/cosmetics.gd:64
+msgid "Lifebuoy"
+msgstr "Bouée"
+
+#: scripts/cosmetics.gd:65
+msgid "Donut"
+msgstr "Donut"
+
+#: scripts/cosmetics.gd:66
+msgid "Sunset"
+msgstr "Coucher de soleil"
+
+#: scripts/cosmetics.gd:67
+msgid "Shark Board"
+msgstr "Planche requin"
+
+#: scripts/game_services.gd:147
 msgid ""
 "Getting things ready.\n"
 "This only happens once."
 msgstr ""
 "Préparation en cours.\n"
 "Cela n'arrive qu'une fois."
+
+#: scripts/goals.gd:15
+msgid "Swim %d m in one run"
+msgstr "Nage %d m en une partie"
+
+#: scripts/goals.gd:16
+msgid "Collect %d shells"
+msgstr "Ramasse %d coquillages"
+
+#: scripts/goals.gd:17
+msgid "Make %d perfect dodges"
+msgstr "Réussis %d esquives parfaites"
+
+#: scripts/goals.gd:18
+msgid "Reach %d islands"
+msgstr "Atteins %d îles"
+
+#: scripts/goals.gd:19
+msgid "Reach %d islands in one run"
+msgstr "Atteins %d îles en une partie"
+
+#: scripts/goals.gd:20
+msgid "%d perfect dodges in one run"
+msgstr "%d esquives parfaites en une partie"
+
+#: scripts/goals.gd:21
+msgid "Collect %d shells in one run"
+msgstr "Ramasse %d coquillages en une partie"
+
+#: scripts/goals.gd:22
+msgid "Swim %d m without an island"
+msgstr "Nage %d m sans île"
+
+#: scripts/goals.gd:23
+msgid "Ride %d surfboards"
+msgstr "Monte sur %d planches de surf"
+
+#: scripts/goals.gd:24
+msgid "Get %d sharks hit by a boat"
+msgstr "Fais percuter %d requins par un bateau"
+
+#: scripts/goals.gd:25
+msgid "Trap %d sharks in nets"
+msgstr "Piège %d requins dans des filets"
+
+#: scripts/goals.gd:26
+msgid "Spin %d sharks in whirlpools"
+msgstr "Fais tourner %d requins dans un tourbillon"
+
+#: scripts/goals.gd:27
+msgid "Perfect-dodge the Hammerhead %d times"
+msgstr "Esquive parfaitement le Marteau %d fois"
+
+#: scripts/goals.gd:28
+msgid "Perfect-dodge the Tiger Shark %d times"
+msgstr "Esquive parfaitement le Tigre %d fois"
+
+#: scripts/goals.gd:29
+msgid "Perfect-dodge the Bull Shark %d times"
+msgstr "Esquive parfaitement le Bouledogue %d fois"
+
+#: scripts/goals.gd:30
+msgid "Ride %d Megalodon waves"
+msgstr "Surfe sur %d vagues du Mégalodon"
+
+#: scripts/goals.gd:33
+msgid "Get a shark hit by a boat"
+msgstr "Fais percuter un requin par un bateau"
+
+#: scripts/goals.gd:34
+msgid "Trap a shark in a net"
+msgstr "Piège un requin dans un filet"
+
+#: scripts/goals.gd:35
+msgid "Spin a shark in a whirlpool"
+msgstr "Fais tourner un requin dans un tourbillon"
+
+#: scripts/goals.gd:36
+msgid "Ride a Megalodon wave"
+msgstr "Surfe sur une vague du Mégalodon"
+
+#: scripts/sim/tune.gd:78
+msgid "Great White"
+msgstr "Grand Blanc"
+
+#: scripts/sim/tune.gd:78
+msgid "Swerve when its fin sinks!"
+msgstr "Vire quand son aileron plonge !"
+
+#: scripts/sim/tune.gd:79
+msgid "Hammerhead"
+msgstr "Requin-Marteau"
+
+#: scripts/sim/tune.gd:79
+msgid "Slip behind the head when it pauses!"
+msgstr "Passe derrière sa tête quand il s'arrête !"
+
+#: scripts/sim/tune.gd:80
+msgid "Stripes flash: it cuts you off. Turn away as it charges!"
+msgstr "Ses rayures clignotent : il te coupe la route. Tourne quand il charge !"
+
+#: scripts/sim/tune.gd:80
+msgid "Tiger Shark"
+msgstr "Requin-Tigre"
+
+#: scripts/sim/tune.gd:81
+msgid "Bull Shark"
+msgstr "Requin-Bouledogue"
+
+#: scripts/sim/tune.gd:81
+msgid "It rams junk at you. Watch the wobble!"
+msgstr "Il te lance des débris. Guette ce qui tremble !"
+
+#: scripts/ui/goal_list.gd:33
+msgid "DONE!"
+msgstr "RÉUSSI !"
+
+#: scripts/ui/hud.gd:28
+msgid "The Great White got you"
+msgstr "Le Grand Blanc t'a eu"
+
+#: scripts/ui/hud.gd:29
+msgid "The Hammerhead got you"
+msgstr "Le Requin-Marteau t'a eu"
+
+#: scripts/ui/hud.gd:30
+msgid "The Tiger Shark got you"
+msgstr "Le Requin-Tigre t'a eu"
+
+#: scripts/ui/hud.gd:31
+msgid "The Bull Shark got you"
+msgstr "Le Requin-Bouledogue t'a eu"
+
+#: scripts/ui/hud.gd:310
+msgid "Wardrobe"
+msgstr "Garde-robe"
+
+#: scripts/ui/hud.gd:32
+msgid "A shark got you"
+msgstr "Un requin t'a eu"
+
+#: scripts/ui/hud.gd:38
+msgid "Swerve when its fin sinks"
+msgstr "Vire quand son aileron plonge"
+
+#: scripts/ui/hud.gd:39
+msgid "Slip behind its head"
+msgstr "Passe derrière sa tête"
+
+#: scripts/ui/hud.gd:391
+msgid ""
+"How far can you swim before\n"
+"the shark gets you?"
+msgstr ""
+"Jusqu'où nageras-tu avant\n"
+"que le requin t'attrape ?"
+
+#: scripts/ui/hud.gd:40
+msgid "It gets ahead, then charges"
+msgstr "Il te dépasse, puis il charge"
+
+#: scripts/ui/hud.gd:41
+msgid "It rams junk at you"
+msgstr "Il te lance des débris"
+
+#: scripts/ui/hud.gd:454 scripts/ui/hud.gd:764
+msgid "NEW BEST!"
+msgstr "NOUVEAU RECORD !"
+
+#: scripts/ui/hud.gd:483
+msgid "SWIM AGAIN"
+msgstr "REJOUER"
+
+#: scripts/ui/hud.gd:514 scripts/ui/hud.gd:638
+msgid "Paused"
+msgstr "Pause"
+
+#: scripts/ui/hud.gd:518
+msgid "Sound"
+msgstr "Son"
+
+#: scripts/ui/hud.gd:519
+msgid "Haptics"
+msgstr "Vibrations"
+
+#: scripts/ui/hud.gd:522
+msgid "Back to the beach"
+msgstr "Retour à la plage"
+
+#: scripts/ui/hud.gd:525
+msgid "More settings"
+msgstr "Plus de réglages"
+
+#: scripts/ui/hud.gd:528
+msgid ""
+"Hold to swim, point any way.\n"
+"Push further to sprint, lift to float."
+msgstr ""
+"Maintiens pour nager, dans tous les sens.\n"
+"Pousse plus loin pour sprinter, lâche pour flotter."
+
+#: scripts/ui/hud.gd:553
+msgid "Off"
+msgstr "Non"
+
+#: scripts/ui/hud.gd:553
+msgid "On"
+msgstr "Oui"
+
+#: scripts/ui/hud.gd:638
+msgid "Settings"
+msgstr "Réglages"
+
+#: scripts/ui/hud.gd:641
+msgid "DONE"
+msgstr "OK"
+
+#: scripts/ui/hud.gd:641
+msgid "RESUME"
+msgstr "REPRENDRE"
+
+#: scripts/ui/hud.gd:651
+msgid "CHOMP!"
+msgstr "CROC !"
+
+#: scripts/ui/hud.gd:651
+msgid "GULP!"
+msgstr "GLOUPS !"
+
+#: scripts/ui/hud.gd:651
+msgid "NOM!"
+msgstr "MIAM !"
+
+#: scripts/ui/hud.gd:651
+msgid "SNACK TIME!"
+msgstr "À TABLE !"
+
+#: scripts/ui/hud.gd:654 scripts/ui/hud.gd:837 scripts/ui/hud.gd:1074
+msgid "%s m"
+msgstr "%s m"
+
+#: scripts/ui/hud.gd:655 scripts/ui/hud.gd:719
+msgid "Best %s m"
+msgstr "Record %s m"
+
+#: scripts/ui/hud.gd:726
+msgid "Hold to swim!"
+msgstr "Maintiens pour nager !"
+
+#: scripts/ui/hud.gd:747
+msgid "Safe!"
+msgstr "Sauvé !"
+
+#: scripts/ui/hud.gd:756
+msgid "Point any way, even back"
+msgstr "Dans tous les sens, même en arrière"
+
+#: scripts/ui/hud.gd:756
+msgid "Push further to sprint · Lift to float"
+msgstr "Pousse plus loin : sprint · Lâche : flotter"
+
+#: scripts/ui/hud.gd:758
+msgid "Next up: %s"
+msgstr "À suivre : %s"
+
+#: scripts/ui/hud.gd:767
+msgid "+STAMINA"
+msgstr "+ÉNERGIE"
+
+#: scripts/ui/hud.gd:768
+msgid "INNER TUBE!"
+msgstr "BOUÉE !"
+
+#: scripts/ui/hud.gd:769
+msgid "INK CLOUD!"
+msgstr "NUAGE D'ENCRE !"
+
+#: scripts/ui/hud.gd:770
+msgid "SURF'S UP!"
+msgstr "SURF !"
+
+#: scripts/ui/hud.gd:772
+msgid "CLOSE CALL!"
+msgstr "C'ÉTAIT JUSTE !"
+
+#: scripts/ui/hud.gd:772
+msgid "PHEW!"
+msgstr "OUF !"
+
+#: scripts/ui/hud.gd:772
+msgid "TOO CLOSE!"
+msgstr "TROP PRÈS !"
+
+#: scripts/ui/hud.gd:772
+msgid "WHOA!"
+msgstr "WAOUH !"
+
+#: scripts/ui/hud.gd:775
+msgid "+%d shells"
+msgstr "+%d coquillages"
+
+#: scripts/ui/hud.gd:777 scripts/ui/hud.gd:780
+msgid "PERFECT!"
+msgstr "PARFAIT !"
+
+#: scripts/ui/hud.gd:780
+msgid "Near misses give you stamina"
+msgstr "Esquiver de justesse rend de l'énergie"
+
+#: scripts/ui/hud.gd:782
+msgid "Too tired!"
+msgstr "Trop fatigué !"
+
+#: scripts/ui/hud.gd:786
+msgid "Turn hard when the red lane locks!"
+msgstr "Vire à fond quand la bande rouge se fige !"
+
+#: scripts/ui/hud.gd:788
+msgid "SAVED BY THE TUBE!"
+msgstr "SAUVÉ PAR LA BOUÉE !"
+
+#: scripts/ui/hud.gd:790
+msgid "Ouch! Jelly!"
+msgstr "Aïe ! Méduse !"
+
+#: scripts/ui/hud.gd:792
+msgid "BONK!"
+msgstr "BONG !"
+
+#: scripts/ui/hud.gd:794
+msgid "Find an island or a coconut"
+msgstr "Trouve une île ou une noix de coco"
+
+#: scripts/ui/hud.gd:794
+msgid "Out of breath!"
+msgstr "À bout de souffle !"
+
+#: scripts/ui/hud.gd:796
+msgid "THE SEA IS DIPPING..."
+msgstr "LA MER SE CREUSE..."
+
+#: scripts/ui/hud.gd:798
+msgid "MEGALODON WAVE!"
+msgstr "VAGUE DU MÉGALODON !"
+
+#: scripts/ui/hud.gd:798
+msgid "Sprint as it reaches you"
+msgstr "Sprinte quand elle t'atteint"
+
+#: scripts/ui/hud.gd:800
+msgid "WAVE RIDER!"
+msgstr "ROI DE LA VAGUE !"
+
+#: scripts/ui/hud.gd:802
+msgid "SWAMPED!"
+msgstr "SUBMERGÉ !"
+
+#: scripts/ui/hud.gd:804
+msgid "Boat!"
+msgstr "Bateau !"
+
+#: scripts/ui/hud.gd:804
+msgid "Swim behind it, or sprint past first"
+msgstr "Passe derrière, ou sprinte devant"
+
+#: scripts/ui/hud.gd:806
+msgid "WHAM!"
+msgstr "VLAN !"
+
+#: scripts/ui/hud.gd:808
+msgid "BOAT BONK!"
+msgstr "BING, LE BATEAU !"
+
+#: scripts/ui/hud.gd:810
+msgid "Buoy line!"
+msgstr "Ligne de bouées !"
+
+#: scripts/ui/hud.gd:810
+msgid "Swim through a green gap"
+msgstr "Passe entre les bouées vertes"
+
+#: scripts/ui/hud.gd:812
+msgid "NET!"
+msgstr "FILET !"
+
+#: scripts/ui/hud.gd:813
+msgid "Caught in a net!"
+msgstr "Pris dans un filet !"
+
+#: scripts/ui/hud.gd:813
+msgid "Push hard to tear free"
+msgstr "Pousse fort pour te libérer"
+
+#: scripts/ui/hud.gd:815
+msgid "Free!"
+msgstr "Libre !"
+
+#: scripts/ui/hud.gd:817
+msgid "Shark in the net!"
+msgstr "Requin dans le filet !"
+
+#: scripts/ui/hud.gd:819
+msgid "WHIRLPOOL!"
+msgstr "TOURBILLON !"
+
+#: scripts/ui/hud.gd:821
+msgid "Dizzy shark!"
+msgstr "Requin étourdi !"
+
+#: scripts/ui/hud.gd:851
+msgid "SPRINT NOW!"
+msgstr "SPRINTE !"
+
+#: scripts/ui/hud.gd:924
+msgid "TIRED!"
+msgstr "FATIGUE !"
+
+#: scripts/ui/hud.gd:958
+msgid "BEST IN %s m"
+msgstr "RECORD À %s m"
+
+#: scripts/ui/wardrobe.gd:236
+msgid "Nothing"
+msgstr "Rien"
+
+#: scripts/ui/wardrobe.gd:238
+msgid "Skin"
+msgstr "Peau"
+
+#: scripts/ui/wardrobe.gd:242
+msgid "ALL BARE"
+msgstr "SANS RIEN"
+
+#: scripts/ui/wardrobe.gd:242
+msgid "WEARING IT"
+msgstr "DÉJÀ PORTÉ"
+
+#: scripts/ui/wardrobe.gd:245
+msgid "TAKE IT OFF"
+msgstr "ENLEVER"
+
+#: scripts/ui/wardrobe.gd:247
+msgid "WEAR IT"
+msgstr "PORTER"
+
+#: scripts/ui/wardrobe.gd:250
+msgid "BUY"
+msgstr "ACHETER"
+
+#: scripts/ui/wardrobe.gd:252
+msgid "STILL NEED"
+msgstr "IL MANQUE"
+
+#: scripts/ui/wardrobe.gd:298
+msgid "Wearing"
+msgstr "Porté"
+
+#: scripts/ui/wardrobe.gd:300
+msgid "Yours"
+msgstr "À toi"
+
+#: scripts/view/ocean_view.gd:674
+msgid "BEST"
+msgstr "RECORD"

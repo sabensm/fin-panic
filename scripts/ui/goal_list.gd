@@ -1,14 +1,13 @@
 class_name GoalList
 extends VBoxContainer
-## The three goals: what to do, how far along, and what it pays. On a dark panel (over the water) or a cream card.
+## The three goals on a cream card: what to do, how far along, and what it pays.
 
 const INK := Color("13324a")
-var on_dark := true
+const GOOD := Color("14804a")
 
 
-func _init(dark := true) -> void:
-	on_dark = dark
-	add_theme_constant_override("separation", 10)
+func _init() -> void:
+	add_theme_constant_override("separation", 14)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -21,35 +20,36 @@ func show_goals(goals: Array[Dictionary]) -> void:
 
 
 func _row(g: Dictionary) -> Control:
-	var ink := Color.WHITE if on_dark else INK
-	var good := Color("7ff0b2") if on_dark else Color("1fa564")
 	var v := Slip3Ui.vbox(4)
-	var top := Slip3Ui.hbox(8)
-	var words := Slip3Ui.label(Goals.text(g), 26, good if g.done else ink, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var top := Slip3Ui.hbox(6)
+	var words := Slip3Ui.label(Goals.text(g), 27, GOOD if g.done else INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	top.add_child(words)
-	var pay := Slip3Ui.label("+%d" % int(g.pay), 26, good if g.done else (Color("ffd23f") if on_dark else Color("d98a00")))
-	top.add_child(pay)
-	top.add_child(ShellIcon.new(30.0))
+	top.add_child(Slip3Ui.label("%d" % int(g.pay), 28, GOOD if g.done else INK))
+	top.add_child(ShellIcon.new(40.0))
 	v.add_child(top)
 	var under := Slip3Ui.hbox(12)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = maxf(1.0, float(g.need))
-	bar.value = float(g.have)
-	bar.custom_minimum_size.y = 12
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for st: Array in [["background", Color(1, 1, 1, 0.2) if on_dark else Color("e6dccb")], ["fill", Color("2fc97e")]]:
-		var b := StyleBoxFlat.new()
-		b.bg_color = st[1]
-		b.set_corner_radius_all(6)
-		bar.add_theme_stylebox_override(st[0], b)
-	under.add_child(bar)
-	var count := Slip3Ui.label(tr("DONE!") if g.done else "%s/%s" % [Slip3Ui.fmt_int(int(g.have)), Slip3Ui.fmt_int(int(g.need))], 20,
-		good if g.done else Color(ink, 0.7), HORIZONTAL_ALIGNMENT_RIGHT)
-	count.custom_minimum_size.x = 96
+	under.add_child(make_bar(float(g.have), float(g.need)))
+	var count := Slip3Ui.label(tr("DONE!") if g.done else "%s/%s" % [Slip3Ui.fmt_int(int(g.have)), Slip3Ui.fmt_int(int(g.need))], 23,
+		GOOD if g.done else Color(INK, 0.75), HORIZONTAL_ALIGNMENT_RIGHT)
+	count.custom_minimum_size.x = 104
 	under.add_child(count)
 	v.add_child(under)
 	return v
+
+
+static func make_bar(have: float, need: float, c := Color("2fc97e")) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = maxf(1.0, need)
+	bar.value = have
+	bar.custom_minimum_size.y = 18
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for st: Array in [["background", Color("e0d3bd")], ["fill", c]]:
+		var b := StyleBoxFlat.new()
+		b.bg_color = st[1]
+		b.set_corner_radius_all(9)
+		bar.add_theme_stylebox_override(st[0], b)
+	return bar

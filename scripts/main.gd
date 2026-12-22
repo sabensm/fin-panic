@@ -10,6 +10,8 @@ enum State { TITLE, OPENING, PLAY, PAUSE, OVER, SHOP }
 
 const STEP := 1.0 / 60.0
 const LAND_WAIT := 0.35  ## s on an island before a touch can push off again (a panicky tap mustn't)
+const CAUGHT_WAIT := 1.6  ## s from the bite to the results
+const SKIP_FROM := 0.35  ## s after the bite before a fresh touch skips that wait
 const HURRY_FROM := 0.25  ## s into the opening before another touch hurries it (a double tap mustn't)
 const SLOW := 0.25  ## speed of the game at a perfect dodge
 const SLOW_HOLD := 0.16  ## s (real time) it stays there
@@ -154,6 +156,7 @@ func _close_shop() -> void:
 	view.wear(Cosmetics.outfit())
 	view.show_slot(&"", {})
 	hud.visible = true
+	hud.refresh_shop()
 	state = State.TITLE
 
 
@@ -188,6 +191,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if t.pressed and _finger == -1:
 			_finger = t.index
 			_thumb.press(t.position)
+			if sim.mode == RunSim.Mode.CAUGHT and _over_t > SKIP_FROM:
+				_over_t = CAUGHT_WAIT
 			if state == State.OPENING and view.opening_t > HURRY_FROM:
 				view.hurry = true
 			if sim.mode == RunSim.Mode.REST and _rest_t > LAND_WAIT:
@@ -269,7 +274,7 @@ func _process(scaled_dt: float) -> void:
 			_pay(goals.on_run(sim))
 	if state == State.PLAY and sim.mode == RunSim.Mode.CAUGHT:
 		_over_t = maxf(_over_t, 0.0) + dt
-		if _over_t > 1.6:
+		if _over_t >= CAUGHT_WAIT:
 			_finish_run()
 	if state == State.OVER and autoplay and _over_t > 0.0:
 		_over_t += dt
