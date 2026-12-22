@@ -69,16 +69,16 @@ def ring(k):
 def ink(k):
     """A small squid who has had enough of today. Navy: purple means sting (CV-13)."""
     c, pale, INK = P["ink"], P["floor_4"], "#18202C"
-    k.tube([((0, 1.02, .16), .07), ((0, .72, .20), .30), ((0, .28, .22), .42), ((0, -.10, .20), .36)], c, W, sides=9, levels=1)
+    k.tube([((0, 1.02, .16), .07), ((0, .72, .20), .30), ((0, .28, .22), .42), ((0, -.10, .20), .36)], c, W, sides=7, levels=1)
     for s in (-1, 1):
         k.ball((s * .40, .66, .18), (.30, .20, .07), c, W, seg=10, rings=6)
-        k.ball((s * .22, -.22, .46), .20, WHITE, W, seg=11, rings=7)
-        k.ball((s * .20, -.31, .58), (.10, .08, .09), INK, W, seg=8, rings=5)
+        k.ball((s * .22, -.22, .46), .20, WHITE, W, seg=9, rings=6)
+        k.ball((s * .20, -.31, .58), (.10, .08, .09), INK, W, seg=7, rings=4)
     for x, y, q in ((-.14, .55, .08), (.12, .38, .10), (-.08, .18, .07)):
         k.ball((x, y, .60 if y < .5 else .52), (q, q, .04), pale, W, seg=7, rings=4)
     for i in range(6):
         x = (i - 2.5) * .15
-        k.tube([((x, -.28, .10), .10), ((x * 1.7 + .05, -.58, .06), .09), ((x * 2.0 - .06, -.82, .05), .08), ((x * 2.5 + .05, -1.02, .06), .06)], c, W, sides=5, levels=1)
+        k.tube([((x, -.28, .10), .10), ((x * 1.7 + .05, -.58, .06), .09), ((x * 2.0 - .06, -.82, .05), .08), ((x * 2.5 + .05, -1.02, .06), .06)], c, W, sides=4, levels=1)
     ring(k)
 
 

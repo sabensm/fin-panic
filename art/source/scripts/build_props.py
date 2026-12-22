@@ -32,13 +32,13 @@ def boat(stripe):
         col, cream = P[stripe], P["cream"]
         side = [(.70, -2.28), (1.00, -1.95), (1.08, -.80), (1.02, .45), (.72, 1.45), (.28, 2.15)]
         hull = side + [(-x, y) for x, y in side[::-1]]
-        k.plate(hull, [(-.40, .72, cream), (-.05, .95, col), (.24, 1.0, cream), (.52, 1.03, cream), (.64, .98, cream), (.62, .84, cream), (.34, .78, P["wood"])], P["wood"], W, levels=2)
+        k.plate(hull, [(-.40, .72, cream), (-.05, .95, col), (.24, 1.0, cream), (.52, 1.03, cream), (.64, .98, cream), (.62, .84, cream), (.34, .78, P["wood"])], P["wood"], W, levels=1)
         nose = [(.86, .55), (.66, 1.30), (.24, 1.86), (-.24, 1.86), (-.66, 1.30), (-.86, .55)]
-        k.plate(nose, [(.40, 1.0, cream), (.66, 1.0, cream), (.78, .82, col), (.82, .55, col)], col, W, levels=2)
+        k.plate(nose, [(.40, 1.0, cream), (.66, 1.0, cream), (.78, .82, col), (.82, .55, col)], col, W, levels=1)
         k.tube([((-.84, .42, .70), (.07, .16)), ((-.50, .66, .98), (.07, .24)), ((.50, .66, .98), (.07, .24)), ((.84, .42, .70), (.07, .16))], P["water_pale"], W, sides=6, levels=1, up=(0, 1, 0))
         k.ring((0, 1.22, .84), .27, (.10, .08), lambda i: P["coral"] if (i // 3) % 2 else cream, W, seg=18, tube=6)  # life ring
         for y in (-.35, -1.35):
-            k.plate([(-.70, y - .24), (.70, y - .24), (.70, y + .24), (-.70, y + .24)], [(.34, 1, None), (.62, 1.02, None), (.70, .86, None)], col, W, levels=2)
+            k.plate([(-.70, y - .24), (.70, y - .24), (.70, y + .24), (-.70, y + .24)], [(.34, 1, None), (.62, 1.02, None), (.70, .86, None)], col, W, levels=1)
         k.plate(disc((.36, .30), 10, 0, -2.38), [(-.20, .7, None), (.30, 1.0, None), (.85, 1.0, None), (1.0, .7, None)], P["navy"], W, levels=1)
         x, y = .18, -.42  # the captain
         k.ball((x, y, .95), (.36, .30, .40), P["cream"], W, seg=12, rings=8)
@@ -84,21 +84,21 @@ def log(k):
 def seaweed(k):
     """A slick of it, all combed one way by the sea. Built 2.6 m in radius."""
     rng, r = random.Random(7), 2.6
-    for i in range(30):
-        a, d = i * 2.39996, math.sqrt((i + .5) / 30) * r * .78
+    for i in range(22):
+        a, d = i * 2.39996, math.sqrt((i + .5) / 22) * r * .78
         x, y = math.cos(a) * d, math.sin(a) * d
         yaw, n = .5 + rng.uniform(-.45, .45), rng.uniform(1.1, 1.7)
         ahead = Vector((math.cos(yaw), math.sin(yaw), 0))
         across = Vector((-ahead.y, ahead.x, 0))
         c = Vector((x, y, rng.uniform(.03, .14)))
         amp = rng.choice((-1, 1)) * rng.uniform(.16, .26)
-        pts = [(c + ahead * n * (t - .5) + across * amp * math.sin(t * 5.2), (w, .05)) for t, w in ((0, .10), (.3, .20), (.65, .19), (1, .06))]
+        pts = [(c + ahead * n * (t - .5) + across * amp * math.sin(t * 5.2), (w, .05)) for t, w in ((0, .12), (.3, .24), (.65, .23), (1, .07))]
         start = c - ahead * n * .5
         give = lambda p, s=start, h=ahead, n=n: {"loose": min(1.0, max(0.0, (p - s).dot(h) / n)), W: 1.0}
-        k.tube(pts, P["seaweed"] if i % 3 else P["floor_1"], give, sides=6, levels=1, up=across)
+        k.tube(pts, P["seaweed"] if i % 3 else P["floor_1"], give, sides=5, levels=1, up=across)
         if i % 3 == 0:
             for t in (-.25, .1, .4):
-                k.ball(c + ahead * n * t + across * (amp * math.sin((t + .5) * 5.2) + .16), .10, P["seaweed"], W, seg=7, rings=5)
+                k.ball(c + ahead * n * t + across * (amp * math.sin((t + .5) * 5.2) + .16), .10, P["seaweed"], W, seg=6, rings=4)
 
 
 def best_line(k):

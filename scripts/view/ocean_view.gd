@@ -182,12 +182,12 @@ func _warm_up() -> void:
 	for kind: StringName in SharkView.MODELS:
 		n.add_child(_make_shark(kind))
 	for key: StringName in SHEETS:
-		n.add_child(_sheet(key, Vector2.ONE, 2))
+		n.add_child(_overlay(key, Vector2.ONE, 2))
 	for key: StringName in BOATS:
 		n.add_child(model(key))
 	for key: StringName in [&"island_sandbar", &"island_lighthouse", &"island_raft"]:
 		n.add_child(model(key, ISLAND))
-	var lane := _sheet(&"", Vector2.ONE, 3)
+	var lane := _overlay(&"", Vector2.ONE, 3)
 	(lane.material_override as ShaderMaterial).shader = _lane_shader
 	n.add_child(lane)
 	n.add_child(_make_wave())
@@ -196,7 +196,7 @@ func _warm_up() -> void:
 
 
 ## A flat square on the water with one of the SHEETS on it.
-func _sheet(key: StringName, size: Vector2, layer: int) -> MeshInstance3D:
+func _overlay(key: StringName, size: Vector2, layer: int) -> MeshInstance3D:
 	var pm := PlaneMesh.new()
 	pm.size = size
 	var m := ShaderMaterial.new()
@@ -823,13 +823,13 @@ func _make_item(it: Dictionary) -> Node3D:
 			board.position.y = 0.1
 			n.add_child(board)
 		&"current":
-			var q := _sheet(&"flow", Vector2(Tune.CURRENT_HALF_W * 2.0, float(it.len)), 1)
+			var q := _overlay(&"flow", Vector2(Tune.CURRENT_HALF_W * 2.0, float(it.len)), 1)
 			q.position = Vector3(0, 0.03, -float(it.len) * 0.5)
 			q.rotation.y = 0.0 if float(it.dir) > 0.0 else PI
 			n.add_child(q)
 		&"rip":
 			n.position = w(Vector2(0.0, it.y))
-			var q := _sheet(&"flow", Vector2(float(it.len), Tune.LANE_HALF * 2.0 + 6.0), 1)
+			var q := _overlay(&"flow", Vector2(float(it.len), Tune.LANE_HALF * 2.0 + 6.0), 1)
 			(q.material_override as ShaderMaterial).set_shader_parameter("speed", 5.0)
 			q.position = Vector3(0, 0.03, -float(it.len) * 0.5)
 			q.rotation.y = -PI * 0.5 * float(it.dir)
@@ -837,11 +837,11 @@ func _make_item(it: Dictionary) -> Node3D:
 		&"boat":
 			_make_boat(it, n)
 		&"net":
-			var q := _sheet(&"net", Vector2(it.w, it.h), 2)
+			var q := _overlay(&"net", Vector2(it.w, it.h), 2)
 			q.position.y = 0.06
 			n.add_child(q)
 		&"whirl":
-			var q := _sheet(&"whirl", Vector2.ONE * float(it.r) * 2.0 / 0.90, 1)
+			var q := _overlay(&"whirl", Vector2.ONE * float(it.r) * 2.0 / 0.90, 1)
 			(q.material_override as ShaderMaterial).set_shader_parameter("spin", float(it.spin))
 			q.position.y = 0.04
 			n.add_child(q)
@@ -856,10 +856,10 @@ func _make_boat(it: Dictionary, n: Node3D) -> void:
 	b.name = "Boat"
 	n.add_child(b)
 	b.rotation.y = -float(it.dir) * PI * 0.5
-	var wake := _sheet(&"wake", Vector2.ONE, 2)
+	var wake := _overlay(&"wake", Vector2.ONE, 2)
 	wake.name = "Wake"
 	n.add_child(wake)
-	var lane := _sheet(&"", Vector2.ONE, 3)
+	var lane := _overlay(&"", Vector2.ONE, 3)
 	lane.name = "Lane"
 	(lane.material_override as ShaderMaterial).shader = _lane_shader
 	n.add_child(lane)
@@ -1127,8 +1127,12 @@ func _sync_meg(dt: float) -> void:
 			meg.position.x = clampf(sim.pos.x - cam_x, -7.0, 7.0)
 			# It dives as the wave reaches you: it never bites, and it must not hide the swimmer.
 			var up := smoothstep(1.5, 7.0, sim.pos.y - float(m.wave_y))
-			meg.position.y = 0.35 - 6.0 * (1.0 - up)
-			meg.visible = up > 0.01
+			# From above, deeper = smaller; it stays over the painted floor or its eyes would be left behind.
+			meg.position.y = 0.35 - 1.6 * (1.0 - up)
+			meg.position.z = 5.6 + 2.5 * (1.0 - up)
+			meg.rotation.x = -0.35 * (1.0 - up)
+			meg.scale = Vector3.ONE * 2.6 * maxf(up, 0.02)
+			meg.visible = up > 0.03
 	WATER.set_shader_parameter("dip", dip)
 
 
@@ -1155,7 +1159,7 @@ static var _wave_mesh: ArrayMesh
 static func _cut_wave() -> ArrayMesh:
 	# Profile from the front foot, up the face, over the lip and down the back: [z, y, colour of the strip that follows].
 	var cut := [[-1.6, -0.25, Color("1f86c9")], [-0.95, 0.35, Color("2eb3f0")], [-1.0, 1.0, Color("ffffff")], [-0.35, 1.5, Color("ffffff")],
-		[0.45, 1.15, Color("42c4f5")], [1.4, 0.45, Color("2eb3f0")], [2.5, -0.3, Color.WHITE]]
+		[0.45, 1.15, Color("42c4f5")], [1.4, 0.50, Color("2eb3f0")], [2.3, 0.10, Color.WHITE], [2.6, -0.12, Color.WHITE]]
 	var fine := 5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1172,12 +1176,18 @@ static func _cut_wave() -> ArrayMesh:
 				var z := cubic_interpolate(q[1][0], q[2][0], q[0][0], q[3][0], t)
 				var y := cubic_interpolate(q[1][1], q[2][1], q[0][1], q[3][1], t)
 				var lip := exp(-pow((c + t - 2.0) / 0.55, 2.0))
-				row.append(Vector3(x, y * swell - lip * curl * 0.22, z - lip * curl * 0.42))
+				var tail := smoothstep(0.4, 2.3, z) * (0.22 * sin(x * 0.8 + 2.0) + 0.13 * sin(x * 1.9))  # a ragged end, not a ruled one
+				row.append(Vector3(x, y * swell - lip * curl * 0.22, z - lip * curl * 0.42 + tail))
 		if not last.is_empty():
 			for j in row.size() - 1:
-				st.set_color((cut[mini(j / fine, cut.size() - 2)][2] as Color).srgb_to_linear())
-				for v: Vector3 in [last[j], row[j], row[j + 1], last[j], row[j + 1], last[j + 1]]:
-					st.add_vertex(v)
+				var strip := mini(j / fine, cut.size() - 2)
+				var c0: Color = cut[strip][2]
+				var c1: Color = cut[strip + 1][2] if strip == 4 else c0  # the back deepens softly; foam edges stay crisp
+				var near := c0.lerp(c1, float(j % fine) / fine).srgb_to_linear()
+				var far := c0.lerp(c1, float(j % fine + 1) / fine).srgb_to_linear()
+				for v: Array in [[last[j], near], [row[j], near], [row[j + 1], far], [last[j], near], [row[j + 1], far], [last[j + 1], far]]:
+					st.set_color(v[1])
+					st.add_vertex(v[0])
 		last = row
 	st.generate_normals()
 	return st.commit()

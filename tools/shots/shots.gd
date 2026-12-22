@@ -5,6 +5,7 @@ extends Node
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
 ## POSE=surf|tube|tired|ride|stun|behind|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
 ## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
+## SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best puts the first one of those just ahead (with --autoplay --far=...).
 ## ISLAND=raft makes the first island that kind (palm|sandbar|lighthouse|raft).
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
@@ -17,6 +18,7 @@ var _next := 1.5
 var _when := ""  ## WHEN=caught: from the bite. WHEN=rest: wait until the swimmer rests on an island (not the beach), then start
 var _main: Node
 var _dir := "res://tools/out"
+var _show := ""
 var _touches: PackedFloat64Array = []
 
 
@@ -28,6 +30,7 @@ func _ready() -> void:
 		_dir = OS.get_environment("OUT_DIR")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	_when = OS.get_environment("WHEN")
+	_show = OS.get_environment("SHOW")
 	_main = load("res://scenes/main.tscn").instantiate()
 	if OS.get_environment("SHELLS") != "":
 		Save.add("shells", int(OS.get_environment("SHELLS")))
@@ -60,6 +63,19 @@ func _process(dt: float) -> void:
 	var held: RunSim = _main.get("sim")
 	if _main.get("state") == _main.State.PAUSE:  # another window took the focus: the game pauses itself, the shots go on
 		_main.call("_set_paused", false)
+	if _show != "" and held and held.mode == RunSim.Mode.SWIM:
+		var found := Vector2(0, held.best) if _show == "best" else Vector2.INF
+		for it in held.items:
+			if String(it.kind) == _show and float(it.y) > held.pos.y + 6.0 and found == Vector2.INF:
+				found = Vector2(0.0 if _show in ["rip", "boat"] else float(it.x), it.y)
+		if found != Vector2.INF:
+			held.pos = found + Vector2(2.5, -9.0)
+			held.stamina = 1.0
+			held.dist = maxf(held.dist, held.pos.y)
+			_main.view.cam_x = held.pos.x * 0.55
+			_main.view.cam_y = held.pos.y
+			_next = _t + float(OS.get_environment("LAG") if OS.get_environment("LAG") != "" else "0.4")
+			_show = ""
 	if held and held.mode == RunSim.Mode.SWIM:
 		match OS.get_environment("POSE"):
 			"surf": held.surf_t = 1.0
