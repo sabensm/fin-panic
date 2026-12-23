@@ -121,6 +121,8 @@ var hurry := false  ## a second touch: get on with it
 var card: Postcard  ## the title's beach, sky, light and camera; hidden during a swim
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
+var shop_beach := false  ## choosing a beach: the title's picture, with them back on their seat
+var _beach_k := 0.0
 var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
@@ -264,19 +266,10 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
-	var seat: Array = Beaches.line(Beaches.current()).seat
-	_swimmer.seat = seat[0]
-	_swimmer.seat_yaw = seat[1]
-	_swimmer.seat_lean = seat[2]
 	add_child(_swimmer)
 	opening_t = -1.0
 	hurry = false
-	if card == null or card.id != Beaches.current():
-		if card:
-			card.queue_free()
-		card = Postcard.new()
-		add_child(card)
-		card.setup(Beaches.current())
+	_set_beach(Beaches.current())
 	if title_mode:
 		card.rest()
 	else:
@@ -305,10 +298,34 @@ func opening_done() -> bool:
 ## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
 func wear(outfit: Dictionary) -> void:
 	_swimmer.wear(outfit)
+	if not _set_beach(Beaches.current(outfit)):
+		return
+	card.rest()
+	for isl in sim.islands:
+		if isl.kind == &"beach" and _nodes.has(isl.id):
+			_nodes[isl.id].queue_free()
+			_nodes.erase(isl.id)
+
+
+## The title's beach, and how they lie there. False if it's that one already.
+func _set_beach(id: StringName) -> bool:
+	var seat: Array = Beaches.line(id).seat
+	_swimmer.seat = seat[0]
+	_swimmer.seat_yaw = seat[1]
+	_swimmer.seat_lean = seat[2]
+	if card and card.id == id:
+		return false
+	if card:
+		card.queue_free()
+	card = Postcard.new()
+	add_child(card)
+	card.setup(id)
+	return true
 
 
 ## The wardrobe is open on this slot: the tube goes round their waist, the board stands beside them.
 func show_slot(slot: StringName, outfit: Dictionary) -> void:
+	shop_beach = shop_mode and slot == &"beach"
 	_swimmer.show_tube = shop_mode and slot == &"tube"
 	if _prop:
 		_prop.queue_free()
@@ -437,7 +454,9 @@ func _update_camera(dt: float, snap := false) -> void:
 		card.pose_camera(cam, cam.transform, _swimmer.hips())
 		shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
 		if shop_k > 0.0:
-			cam.transform = cam.transform.interpolate_with(card.shop_camera(cam), smoothstep(0.0, 1.0, shop_k))
+			_beach_k = move_toward(_beach_k, 1.0 if shop_beach else 0.0, dt * 2.5)
+			var spot := card.shop_camera(cam).interpolate_with(card.shop_camera(cam, true), smoothstep(0.0, 1.0, _beach_k))
+			cam.transform = cam.transform.interpolate_with(spot, smoothstep(0.0, 1.0, shop_k))
 		card.follow(cam)
 	if _finale:
 		_finale.pose_camera(cam)
@@ -839,7 +858,7 @@ func _make_island(isl: Dictionary) -> Node3D:
 	var r := float(isl.r)
 	n.position = w(Vector2(isl.x, isl.y))
 	if isl.kind == &"beach":
-		var beach := Postcard.near(Beaches.current())
+		var beach := Postcard.near(card.id)
 		beach.position.z = BEACH_BACK
 		n.add_child(beach)
 		return n
@@ -1054,7 +1073,7 @@ func _rope_row(it: Dictionary) -> void:
 # --- Swimmer ---------------------------------------------------------------------------------------------------
 
 func _in_opening() -> bool:
-	return sim.mode == RunSim.Mode.REST and not shop_mode and (title_mode or opening_t >= 0.0)
+	return sim.mode == RunSim.Mode.REST and (not shop_mode or shop_beach) and (title_mode or opening_t >= 0.0)
 
 
 func _sync_swimmer(dt: float) -> void:

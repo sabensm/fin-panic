@@ -31,7 +31,7 @@ func _initialize() -> void:
 		check(maxf(key.x, maxf(key.y, key.z)) <= 1.081, "%s: no blown-out light (LT-4) %s" % [id, key])
 		var names := {}
 		for half: String in ["near", "vista"]:
-			var path := "res://art/export/beaches/%s_%s.glb" % [id, half]
+			var path := "res://art/export/beaches/%s_%s.glb" % [b.get("vista", id) if half == "vista" else id, half]
 			check(ResourceLoader.exists(path), path)
 			var scene: Node = (load(path) as PackedScene).instantiate()
 			for n in scene.find_children("*", "MeshInstance3D", true, false):

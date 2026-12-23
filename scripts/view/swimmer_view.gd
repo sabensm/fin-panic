@@ -1,6 +1,6 @@
 class_name SwimmerView
 extends Character
-## The bather (art/source/scripts/build_swimmer.py): front crawl, doggy paddle when tired, surfing, standing about on
+## The bather, either of them (art/source/scripts/build_swimmer.py, build_her.py, build_bodies.py): front crawl, doggy paddle when tired, surfing, standing about on
 ## islands, flailing when stunned, and worried looks over the shoulder when a shark is about to strike.
 
 const MODEL := preload("res://art/export/swimmer.glb")
@@ -35,6 +35,10 @@ var stroked := false  ## an arm went in this frame (ocean_view.gd plays it)
 var _stroke := 0.0
 var _worn := {}  ## slot -> MeshInstance3D
 var _outfit := {}
+var _tags := {}  ## slot -> what its mesh was made from
+var _body := ""  ## whose body, and which type
+var _bare := {}  ## the parts this model came with (his Mighty body)
+var _brows: MeshInstance3D  ## hers take her hair's colour; his are part of his face
 var _eyes := Vector2.ZERO  ## where the pupils point, -1..1 each way
 var _yell := 0.0  ## 0 smile .. 1 screaming
 var _blink := 0.0
@@ -48,6 +52,9 @@ func _init() -> void:
 	add_child(_hold)
 	_hold.add_child(model)
 	model.position.y = -CHEST
+	for part: String in ["Skin", "Face"]:
+		var m := _part(part)
+		_bare[part] = {"mesh": m.mesh, "skin": m.skin}
 	_tube = _take(self, "Tube")
 	_board = _take(self, "Board")
 	_foam = make_foam([[-0.95, 0.12], [-0.6, 0.42], [-0.1, 0.5], [0.5, 0.36], [1.1, 0.3], [1.5, 0.42], [2.1, 0.2], [2.6, 0.0]], 0.13, 0.7)
@@ -67,15 +74,53 @@ func _take(to: Node3D, part_name: String) -> MeshInstance3D:
 	return m
 
 
+func _part(part_name: String) -> MeshInstance3D:
+	return model.find_children(part_name, "MeshInstance3D", true, false)[0]
+
+
+## Whose body it is, and which type: skin and face, height, and the size of the head.
+func _become(outfit: Dictionary) -> void:
+	var who: StringName = outfit.get(&"who", &"who_him")
+	var shape: StringName = outfit.get(&"body", &"body_mighty")
+	if _body == who + shape:
+		return
+	_body = who + shape
+	var parts: Dictionary = _bare if who == &"who_him" and shape == &"body_mighty" else Cosmetics.body(outfit)
+	for part: String in ["Skin", "Face"]:
+		var m := _part(part)
+		m.mesh = parts[part].mesh
+		m.skin = parts[part].skin
+	if _brows:
+		_brows.queue_free()
+		_brows = null
+	if parts.has("Brows"):
+		_brows = MeshInstance3D.new()
+		_brows.name = "Brows"
+		_brows.mesh = parts.Brows.mesh
+		_brows.skin = parts.Brows.skin
+		skel.add_child(_brows)
+		_brows.skeleton = NodePath("..")
+	model.scale = Vector3.ONE * float(Cosmetics.BUILDS[shape][0])
+	stretch(&"head", Vector3.ONE * float(Cosmetics.BUILDS[shape][1]))
+
+
 ## Put on an outfit: {slot: item id} (Cosmetics.outfit()). Anything already worn stays as it is.
 func wear(outfit: Dictionary) -> void:
+	_become(outfit)
+	if _brows:
+		_brows.material_override = Cosmetics.material(outfit.get(&"hair", &"hair_pony"))
 	for slot: StringName in Cosmetics.SLOTS:
 		var id: StringName = outfit.get(slot, &"")
-		if _outfit.get(slot, &"-") == id:
+		# The same item can need another mesh: a suit on another body, hair under a hat, a hat on top of hair.
+		var tag := "%s %s %.3f" % [id, Cosmetics.mesh_for(id, outfit), Cosmetics.lift_for(id, outfit)] if id != &"" else ""
+		if _tags.get(slot, "-") == tag:
 			continue
+		_tags[slot] = tag
 		match slot:
+			&"who", &"body", &"beach":
+				pass
 			&"skin":
-				(model.find_children("Skin", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = Cosmetics.material(id)
+				_part("Skin").material_override = Cosmetics.material(id)
 			&"tube":
 				_tube.material_override = Cosmetics.material(id)
 			&"board":
@@ -84,25 +129,27 @@ func wear(outfit: Dictionary) -> void:
 				if _worn.has(slot):
 					_worn[slot].queue_free()
 					_worn.erase(slot)
-				if id != &"":
-					var mi := Cosmetics.make(id)
+				var mi := Cosmetics.make(id, outfit) if id != &"" else null
+				if mi:
 					skel.add_child(mi)
 					mi.skeleton = NodePath("..")
 					_worn[slot] = mi
 		_outfit[slot] = id
 
 
-## What the shark burps up and wears: [slot, node on its own origin]. The hat; with only their own three hairs, the
-## moustache or the goggles; failing those, the hairs.
+## What the shark burps up and wears: [slot, node on its own origin]. The hat; without one, the moustache or the goggles;
+## failing those, their hair, or the three hairs.
 func keepsake() -> Array:
 	var slot := &"hat"
-	if _outfit.get(&"hat", &"hat_none") == &"hat_none":
-		for other: StringName in [&"face", &"eyes"]:
+	var id: StringName = _outfit.get(&"hat", &"hat_none")
+	if id == &"hat_none":
+		for other: StringName in [&"face", &"eyes", &"hair"]:
 			if _worn.has(other):
-				slot = other
+				id = _outfit[other]
+				slot = other if other != &"hair" else &"hat"  # hair goes where a hat would
 				break
 	var n := Node3D.new()
-	var mi := Cosmetics.make(_outfit.get(slot, &"hat_none"))
+	var mi := Cosmetics.make(id)
 	mi.skin = null
 	var box := mi.mesh.get_aabb()
 	mi.position = Vector3(0, -HAT_Y, 0) if slot == &"hat" else -box.get_center()

@@ -1,9 +1,10 @@
 class_name Beaches
 extends RefCounted
-## The title screens: one beach = one line here plus its models (art/source/scripts/build_beaches.py). Looks only: every
+## The title screens: one beach = one line here plus its models (art/source/scripts/build_beaches.py, build_starters.py). Looks only: every
 ## beach has the same outline, the same start and the same course. scripts/view/postcard.gd stages them.
 ## Debug: -- --beach=<id> shows one without owning it.
 ##
+## vista: another beach's backdrop, borrowed (Tiki Bar and Snow Day, until they have their own)
 ## near: the sand you start from (also drawn at the start of a swim)   vista: what's behind it, gone once you swim
 ## sun: towards the sun, from the title camera: degrees round from behind it (+ = right), degrees up
 ## key, fill, bounce, air: light colours (linear)   haze: m at which a third of a colour has gone   mood: tints the sea
@@ -38,6 +39,25 @@ const LIST := {
 			{"part": "penguin", "kind": &"waddle", "at": Vector3(-3.2, 2.61, 6.4), "yaw": 3.5, "size": 1.05},
 			{"part": "penguin", "kind": &"waddle", "at": Vector3(-4.5, 2.32, 6.7), "yaw": 3.0, "size": 0.85},
 			{"part": "penguin", "kind": &"waddle", "at": Vector3(2.05, 0.66, 3.7), "yaw": 2.5, "size": 0.75}]},
+	&"tiki": {"name": "Tiki Bar", "gag": &"crab", "vista": &"home", "sun": Vector2(50, 42),
+		"key": Vector3(0.68, 0.56, 0.36), "fill": Vector3(0.38, 0.47, 0.68), "bounce": Vector3(0.40, 0.40, 0.46),
+		"air": Vector3(0.60, 0.88, 0.98), "haze": 190.0, "mood": Vector3.ONE,
+		"sky": [Color("d6f5fb"), Color("4cb7f1"), Color("bde3f7"), Color("aadff6")],
+		"clouds": [Vector3(-13, 12, 12), Vector3(14, 20, 16), Vector3(-9, 30, 10), Vector3(30, 9, 12), Vector3(-34, 16, 15), Vector3(8, 38, 9)],
+		"seat": [Vector3(0, 1.60, 4.45), PI + 0.22, 0.62],
+		"life": [{"part": "sail", "kind": &"sail", "from": 14.0, "to": 3.0, "far": 96.0, "speed": 0.011, "at": 0.12, "size": 2.7},
+			{"part": "sail2", "kind": &"sail", "from": -17.0, "to": -7.0, "far": 47.0, "speed": 0.013, "at": 0.3, "size": 1.0},
+			{"part": "bird", "kind": &"glide", "deg": 8.0, "wide": 3.5, "far": 60.0, "up": 13.5, "speed": 0.5, "at": 0.0, "size": 1.3}]},
+	&"snow": {"name": "Snow Day", "gag": &"penguin", "vista": &"cape", "sun": Vector2(46, 32),
+		"key": Vector3(0.56, 0.50, 0.42), "fill": Vector3(0.42, 0.50, 0.66), "bounce": Vector3(0.44, 0.46, 0.56),
+		"air": Vector3(0.80, 0.90, 1.0), "haze": 160.0, "mood": Vector3(0.95, 0.99, 1.0),
+		"sky": [Color("eaf4fb"), Color("6fbdec"), Color("d3e6f4"), Color("c4e4f6")],
+		"clouds": [Vector3(17, 21, 11), Vector3(-15, 25, 9), Vector3(30, 14, 12), Vector3(-34, 18, 15), Vector3(9, 37, 9)],
+		"seat": [Vector3(0, 1.60, 4.45), PI + 0.22, 0.62],
+		"life": [{"part": "cloth", "kind": &"flow"},
+			{"part": "sail", "kind": &"sail", "from": -11.0, "to": 9.0, "far": 78.0, "speed": 0.009, "at": 0.1, "size": 1.9},
+			{"part": "bird", "kind": &"glide", "deg": 12.0, "wide": 3.5, "far": 60.0, "up": 13.5, "speed": 0.5, "at": 0.0, "size": 1.3},
+			{"part": "penguin", "kind": &"waddle", "at": Vector3(2.05, 0.66, 3.7), "yaw": 2.5, "size": 0.8}]},
 }
 
 
@@ -50,6 +70,7 @@ static func line(id: StringName) -> Dictionary:
 	return LIST[id] if LIST.has(id) else extra[id]
 
 
-static func current() -> StringName:
+## The one an outfit has on (Cosmetics; nothing given: what the player has chosen).
+static func current(outfit := {}) -> StringName:
 	var forced := StringName(Slip3.arg("--beach"))
-	return forced if LIST.has(forced) or extra.has(forced) else HOME
+	return forced if LIST.has(forced) or extra.has(forced) else Cosmetics.ITEMS[(outfit if outfit.has(&"beach") else Cosmetics.outfit())[&"beach"]].place

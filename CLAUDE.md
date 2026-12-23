@@ -56,7 +56,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   (one recipe, a `SPECS` entry per shark) on `lib_character.py`; rebuild with `blender -b --factory-startup -P <script>`,
   then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
-  textures, 10-19k triangles each (iPhone 17 Pro: 59-60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
+  textures, sharks up to 19k triangles, a dressed swimmer 19-30k, 40k with every slot filled (iPhone 17 Pro: 60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
 - **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, no underbite, big eyes that bulge from the sides and look ahead at the prey, never up at the camera:
   outline, fins and back pattern tell them apart. A full rebuild takes about 4 minutes. Poses: `ONLY=tiger VIEW=game|low|side|three OPEN=1 LICK=1 ROLL=1` with characters.tscn.
   The jaw is a hinge (`_gape`); to bite, the shark rolls on its side (`_roll`, from `ROLL_FROM` m) so the camera sees the jaws. The Megalodon doesn't roll.
@@ -68,11 +68,19 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   Crabs are their own model (`CRABS`, `_crab` in `ocean_view.gd`).
 - Cosmetics: `scripts/cosmetics.gd` is the catalogue and the API (`outfit`, `equip`, `take_off`, `unlock`, `owned`);
   saved as `wardrobe` (owned) and `outfit` (worn). A recolour or new print = one line there. A new shape = one function in
-  `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: skin, suit, hat, eyes, face, arms,
-  feet, tube, board. Prices live in `scripts/shop.gd`; item names are marked `# i18n`.
+  `build_swimmer.py`'s `ITEMS` (paint it in zones A, B, C) plus that line. Swimmer slots: who, body, skin, hair, suit, hat, eyes, face,
+  arms, feet, tube, board, plus the beach. Prices live in `scripts/shop.gd`; item names are marked `# i18n`.
   Try on in the game: `-- --wear=hat_duck,suit_palm,no_face`.
   Line-ups: `VIEW=row godot --path . res://tools/shots/characters.tscn --resolution 2600x700` (sharks), with `OUTFITS=1
   VIEW=island` (outfits), or `ONLY=swimmer WEAR=... VIEW=island` (one).
+- **Two swimmers, three bodies, starter beaches (Mike, 2026-12-23: "1 - yes, 2 - A, 3 - yes"):** slots `who` (him / her), `body` (Swift, Classic, Mighty = the
+  original; free), `hair` (either swimmer; hers can't come off) and `beach`. Each swimmer keeps an outfit (`outfit`, `outfit_her` in the save; `who` and `beach` are shared, in `outfit`);
+  bought once, owned by both, unless the item says `for`: trunks, Optimist and beards are his, racer, bikini and swim dress hers. She must never be offered bare-chested wear.
+  `Cosmetics.mesh_for` picks the cut: `<suit>__<m|f>_<body>.glb`, `<hair>_hat.glb` under a hat that `COVERS`; other hats are lifted by the hair (`LIFT`). A new suit: also add it to
+  `SUITS` in `build_bodies.py` and build its body cuts. A new hair: also its `_hat` version. Bodies are one reshaping (`Shape.move`) of the Mighty one, so bones and poses are shared.
+  Scripts: `build_her.py`, `build_bodies.py` (one Blender per part, 5-6 at once). `beach` items name a title screen (`place` = its line in `scripts/beaches.gd`). Tiki Bar and Snow Day: `build_starters.py` (sand only);
+  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. Waddle Cove (`cape`) has no shop item or price yet: `--beach=cape` only.
+  Wardrobe rooms sit top left (swimmer, beaches); Seas will be the third. Look: `SHOP=beach TRY=beach_tiki SHELLS=1000 DO=1 DONE=1` with shots.tscn; `-- --wear=who_her,body_swift,beach_snow`.
 - `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
   time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
   edge markers stay clear of the slot; shark how-tos live on the island's "Next up" card; low stamina also shows as an arc by the swimmer.
@@ -90,7 +98,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
   `scripts/ui/wardrobe.gd`: try on for free, buy, wear. main.gd pays goals at once and banks shells at the end, on quit and when the
   app goes away (`_bank`). Bots that chase shells earn about 16-26 a run. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn; also `PAUSE=1`, `BEST=640`, `NOHUD=1`.
-  Kept free for later: Seas at the wardrobe's top left (and the title's left side), a "+" for shell packs by the wallet.
+  Kept free for later: Seas as the third button at the wardrobe's top left (and the title's left side), a "+" for shell packs by the wallet.
 - **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
   he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
   thumb down swims, it points any way round (even back), further = faster for more stamina (he likes this), lifted =
@@ -113,7 +121,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   Rough versions of the other eight: `tools/shots/blockouts.gd`, `build_blockouts.py` (never shipped); ladder sheet and picker mockup: `tools/shots/ladder.tscn`.
 - **The ending, "Popcorn" (Mike, 2026-12-23: "a more exciting and cinematic ending", "not gore or horror", "make your call"):** `scripts/view/finale.gd`, view only, 2.7 s from bite
   to results: bopped out of the sea, paddling in thin air, the shark leaps up under them, CHOMP, slurps, a gulp you see go down (`swell` in `character.gdshader`), belly flop, then it burps
-  up their hat and wears it on the results (no hat: moustache, then goggles; `PERCH`, `SNOUT` = where each shark wears it). Timing constants on top, `CUES` = sounds. A touch skips to the
+  up their hat and wears it on the results (no hat: moustache, then goggles, then their hair; `PERCH`, `SNOUT` = where each shark wears it). Timing constants on top, `CUES` = sounds. A touch skips to the
   flop. It hides props in the shot (`hides`) and stands clear of islands (`stand`, `tools/tests/finale_test.gd`). The painted sky is only seen here.
   Look: `WHEN=caught EVERY=0.1 COUNT=40` with shots.tscn and `--autoplay --lazy --shark=...`; `BITE=0,-5.5` = beside the first island, `SKIP=0.7` = touched.
 - **Music (Mike, 2026-12-22: all three songs, "letting people pick, or set to random"):** `scripts/songs.gd` (list, picker order, random), `scripts/tunes.gd` (plays

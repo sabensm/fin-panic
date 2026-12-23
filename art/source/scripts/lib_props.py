@@ -75,7 +75,7 @@ def frond(k, length, width, droop, lobes=5, under=False):
         k.c[-1] = k.c[-1] * .35 + np.array(C.rgb(P["leaf_rib"])) * .75
 
 
-def palm(k, at, size, lean, yaw, leaves, under=False):
+def palm(k, at, size, lean, yaw, leaves, under=False, nuts=3):
     """under: seen from below too (the title screens)."""
     at = Vector(at)
     turn = Matrix.Rotation(yaw, 3, "Z")
@@ -95,7 +95,7 @@ def palm(k, at, size, lean, yaw, leaves, under=False):
         with k.at(top + Vector((0, 0, .05 * (i % 2))), a):
             frond(k, 1.95 * size * (1.06 if i % 2 else .92), .92 * size, rng.uniform(.80, 1.10) * size, under=under)
     k.dot(top + Vector((0, 0, .30 * size)), (.17 * size, .17 * size, .20 * size), P["leaf_light"], None, seg=9, rings=6, wet=WAXY)
-    for i in range(3):
+    for i in range(nuts):
         a = 2.1 * i + .5
         nut_(k, top + Vector((math.cos(a) * .27, math.sin(a) * .27, -.17)), .19 * size)
     k.sway(first, lambda p: np.ones(len(p)))
@@ -172,7 +172,7 @@ def drink(k, at, size=1.0):
         k.pipe([((.05, .02, .08), .036), ((.10, .04, .40), .036), ((.13, .05, .50), .036), ((.27, .08, .56), .036)], lambda t: P["coral"] if int(t * 9) % 2 else WHITE, None, sides=6, n=10, wet=.6)
 
 
-def lounger(k, x, y, z, yaw):
+def lounger(k, x, y, z, yaw, refreshed=True):
     """A fat striped sun lounger, its back up so you can see who's in it, with a coconut drink beside it. The swimmer lies here on the
     title screen: seat height and hinge must match `seat` in scripts/beaches.gd."""
     with k.at((x, y, z), yaw):
@@ -188,7 +188,8 @@ def lounger(k, x, y, z, yaw):
             k.pipe([((s * .73, -1.40, .41), .080), ((s * .73, -.08, .42), .080), ((s * .73, .42, .88), .080), ((s * .73, 1.10, 1.76), .080)], P["wood"], None, sides=7, n=7, wet=DRY)
             for dy, h, out in ((-1.08, .40, -.10), (.12, .46, .05)):
                 k.pipe([((s * .73, dy, h), .080), ((s * .77, dy + out, -.12), .095)], P["wood_dark"], None, sides=7, n=2, wet=DRY, caps=False)
-        drink(k, (-1.14, -.35, .22))
+        if refreshed:
+            drink(k, (-1.14, -.35, .22))
 
 
 def castle(k, x, y, z):

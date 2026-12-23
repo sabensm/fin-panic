@@ -10,6 +10,9 @@ const PRICES := {
 	&"face_captain": 110, &"face_ginger": 110, &"suit_palm": 120, &"suit_picnic": 120, &"hat_bucket": 120,
 	&"suit_lagoon": 140, &"eyes_snorkel": 140, &"board_shark": 150, &"eyes_star": 170, &"suit_frog": 180, &"suit_mint": 180,
 	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350,
+	&"suit_tangerine": 90, &"suit_bikini": 140, &"suit_gingham": 140, &"suit_dress": 160, &"suit_cherry": 160, &"suit_rash": 160,
+	&"hair_curls": 150, &"hair_curls_red": 150, &"hair_waves": 170, &"hair_waves_red": 170,
+	&"beach_tiki": 1000, &"beach_snow": 2500,  # the big things to save for
 }
 
 
@@ -43,13 +46,14 @@ static func wish(id: StringName) -> void:
 
 
 ## What they're saving for: the last thing they tried on and couldn't afford, else the cheapest they don't have.
-## &"" once they own everything.
+## &"" once they own everything this swimmer can wear.
 static func saving_for() -> StringName:
 	var w := StringName(str(_save().local("wish", "")))
-	if PRICES.has(w) and not Cosmetics.owned(w):
+	var on := Cosmetics.who()
+	if PRICES.has(w) and not Cosmetics.owned(w) and Cosmetics.fits(w, on):
 		return w
 	var best: StringName = &""
 	for id: StringName in PRICES:
-		if not Cosmetics.owned(id) and (best == &"" or price(id) < price(best)):
+		if not Cosmetics.owned(id) and Cosmetics.fits(id, on) and (best == &"" or price(id) < price(best)):
 			best = id
 	return best

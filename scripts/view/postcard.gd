@@ -173,9 +173,9 @@ func pose_camera(cam: Camera3D, swim: Transform3D, him: Vector3) -> void:
 		cam.transform = swim
 
 
-## Trying things on: the same picture from a step closer.
-func shop_camera(cam: Camera3D) -> Transform3D:
-	return _eye(cam, SHOP_EYE, 0.30)
+## Trying things on: the same picture from a step closer. Choosing a beach: all of it.
+func shop_camera(cam: Camera3D, beach := false) -> Transform3D:
+	return _eye(cam, EYE if beach else SHOP_EYE, 0.30)
 
 
 func follow(cam: Camera3D) -> void:
@@ -253,7 +253,7 @@ static func _dress(mi: MeshInstance3D, m: Material) -> MeshInstance3D:
 
 
 func _build_vista() -> void:
-	var scene: Node = (load("%s%s_vista.glb" % [data.get("dir", Beaches.DIR), id]) as PackedScene).instantiate()
+	var scene: Node = (load("%s%s_vista.glb" % [data.get("dir", Beaches.DIR), data.get("vista", id)]) as PackedScene).instantiate()
 	var parts := {}
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		parts[String(mi.name)] = _dress(mi, VISTA)

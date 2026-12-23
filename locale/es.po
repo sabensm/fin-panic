@@ -7,127 +7,199 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: scripts/cosmetics.gd:33
-msgid "Old-Timer"
-msgstr "Clásico"
-
-#: scripts/cosmetics.gd:34
-msgid "Sailor"
-msgstr "Marinero"
-
-#: scripts/cosmetics.gd:35
-msgid "Polka"
-msgstr "Lunares"
-
-#: scripts/cosmetics.gd:36
-msgid "Beach Bum"
-msgstr "Playero"
-
-#: scripts/cosmetics.gd:37
-msgid "Picnic"
-msgstr "Pícnic"
-
-#: scripts/cosmetics.gd:38
-msgid "Lagoon"
-msgstr "Laguna"
-
-#: scripts/cosmetics.gd:39
-msgid "Frogman"
-msgstr "Hombre rana"
-
-#: scripts/cosmetics.gd:40
-msgid "Reef Diver"
-msgstr "Buzo de arrecife"
-
-#: scripts/cosmetics.gd:41
-msgid "Optimist"
-msgstr "Optimista"
-
-#: scripts/cosmetics.gd:43
-msgid "Club Cap"
-msgstr "Gorro del club"
-
-#: scripts/cosmetics.gd:44
-msgid "Melon Cap"
-msgstr "Gorro sandía"
-
-#: scripts/cosmetics.gd:45
-msgid "Petal Cap"
-msgstr "Gorro de pétalos"
-
-#: scripts/cosmetics.gd:46
-msgid "Shark Bait"
-msgstr "Carnada"
-
-#: scripts/cosmetics.gd:47
-msgid "Quackers"
-msgstr "Cuacuá"
-
-#: scripts/cosmetics.gd:48
-msgid "Bucket Hat"
-msgstr "Gorro pescador"
-
-#: scripts/cosmetics.gd:49
-msgid "Three Hairs"
-msgstr "Tres pelos"
-
-#: scripts/cosmetics.gd:51
-msgid "Goggles"
-msgstr "Gafas de nadar"
-
-#: scripts/cosmetics.gd:52
-msgid "Lime Goggles"
-msgstr "Gafas lima"
-
-#: scripts/cosmetics.gd:53
-msgid "Snorkel"
-msgstr "Esnórquel"
-
-#: scripts/cosmetics.gd:54
-msgid "Film Star"
-msgstr "Estrella de cine"
-
-#: scripts/cosmetics.gd:56
-msgid "Walrus"
-msgstr "Morsa"
-
-#: scripts/cosmetics.gd:57
-msgid "Silver Fox"
-msgstr "Zorro plateado"
-
-#: scripts/cosmetics.gd:58
-msgid "Sea Captain"
-msgstr "Capitán"
-
-#: scripts/cosmetics.gd:59
-msgid "Ginger Beard"
-msgstr "Barba pelirroja"
-
-#: scripts/cosmetics.gd:61
+#: scripts/cosmetics.gd:100
 msgid "Floaties"
 msgstr "Manguitos"
 
-#: scripts/cosmetics.gd:62
+#: scripts/cosmetics.gd:101
 msgid "Flippers"
 msgstr "Aletas"
 
-#: scripts/cosmetics.gd:64
+#: scripts/cosmetics.gd:103
 msgid "Lifebuoy"
 msgstr "Salvavidas"
 
-#: scripts/cosmetics.gd:65
+#: scripts/cosmetics.gd:104
 msgid "Donut"
 msgstr "Dona"
 
-#: scripts/cosmetics.gd:66
+#: scripts/cosmetics.gd:105
 msgid "Sunset"
 msgstr "Atardecer"
 
-#: scripts/cosmetics.gd:67
+#: scripts/cosmetics.gd:106
 msgid "Shark Board"
 msgstr "Tabla tiburón"
 
-#: scripts/game_services.gd:148
+#: scripts/cosmetics.gd:108
+msgid "Home Beach"
+msgstr "Playa de casa"
+
+#: scripts/cosmetics.gd:109
+msgid "Tiki Bar"
+msgstr "Bar tiki"
+
+#: scripts/cosmetics.gd:110
+msgid "Snow Day"
+msgstr "Día de nieve"
+
+#: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
+msgid "Who's Swimming?"
+msgstr "¿Quién nada?"
+
+#: scripts/cosmetics.gd:45
+msgid "Swift"
+msgstr "Ágil"
+
+#: scripts/cosmetics.gd:46
+msgid "Classic"
+msgstr "Clásico"
+
+#: scripts/cosmetics.gd:47
+msgid "Mighty"
+msgstr "Imponente"
+
+#: scripts/cosmetics.gd:56 scripts/cosmetics.gd:57 scripts/cosmetics.gd:58 scripts/cosmetics.gd:59
+msgid "Ponytail"
+msgstr "Coleta"
+
+#: scripts/cosmetics.gd:60 scripts/cosmetics.gd:61
+msgid "Big Curls"
+msgstr "Rizos"
+
+#: scripts/cosmetics.gd:62
+msgid "Silver Screen"
+msgstr "Cine clásico"
+
+#: scripts/cosmetics.gd:63
+msgid "Red Carpet"
+msgstr "Alfombra roja"
+
+#: scripts/cosmetics.gd:65
+msgid "Racer"
+msgstr "De carreras"
+
+#: scripts/cosmetics.gd:66
+msgid "Tangerine"
+msgstr "Mandarina"
+
+#: scripts/cosmetics.gd:67
+msgid "Dotty"
+msgstr "Lunares"
+
+#: scripts/cosmetics.gd:68
+msgid "Gingham"
+msgstr "Cuadritos"
+
+#: scripts/cosmetics.gd:69
+msgid "Swim Dress"
+msgstr "Vestido de baño"
+
+#: scripts/cosmetics.gd:70
+msgid "Cherry"
+msgstr "Cereza"
+
+#: scripts/cosmetics.gd:71
+msgid "Surf Top"
+msgstr "Camiseta de surf"
+
+#: scripts/cosmetics.gd:72
+msgid "Old-Timer"
+msgstr "Clásico"
+
+#: scripts/cosmetics.gd:73
+msgid "Sailor"
+msgstr "Marinero"
+
+#: scripts/cosmetics.gd:74
+msgid "Polka"
+msgstr "Lunares"
+
+#: scripts/cosmetics.gd:75
+msgid "Beach Bum"
+msgstr "Playero"
+
+#: scripts/cosmetics.gd:76
+msgid "Picnic"
+msgstr "Pícnic"
+
+#: scripts/cosmetics.gd:77
+msgid "Lagoon"
+msgstr "Laguna"
+
+#: scripts/cosmetics.gd:78
+msgid "Frogman"
+msgstr "Hombre rana"
+
+#: scripts/cosmetics.gd:79
+msgid "Reef Diver"
+msgstr "Buzo de arrecife"
+
+#: scripts/cosmetics.gd:80
+msgid "Optimist"
+msgstr "Optimista"
+
+#: scripts/cosmetics.gd:82
+msgid "Club Cap"
+msgstr "Gorro del club"
+
+#: scripts/cosmetics.gd:83
+msgid "Melon Cap"
+msgstr "Gorro sandía"
+
+#: scripts/cosmetics.gd:84
+msgid "Petal Cap"
+msgstr "Gorro de pétalos"
+
+#: scripts/cosmetics.gd:85
+msgid "Shark Bait"
+msgstr "Carnada"
+
+#: scripts/cosmetics.gd:86
+msgid "Quackers"
+msgstr "Cuacuá"
+
+#: scripts/cosmetics.gd:87
+msgid "Bucket Hat"
+msgstr "Gorro pescador"
+
+#: scripts/cosmetics.gd:88
+msgid "Three Hairs"
+msgstr "Tres pelos"
+
+#: scripts/cosmetics.gd:90
+msgid "Goggles"
+msgstr "Gafas de nadar"
+
+#: scripts/cosmetics.gd:91
+msgid "Lime Goggles"
+msgstr "Gafas lima"
+
+#: scripts/cosmetics.gd:92
+msgid "Snorkel"
+msgstr "Esnórquel"
+
+#: scripts/cosmetics.gd:93
+msgid "Film Star"
+msgstr "Estrella de cine"
+
+#: scripts/cosmetics.gd:95
+msgid "Walrus"
+msgstr "Morsa"
+
+#: scripts/cosmetics.gd:96
+msgid "Silver Fox"
+msgstr "Zorro plateado"
+
+#: scripts/cosmetics.gd:97
+msgid "Sea Captain"
+msgstr "Capitán"
+
+#: scripts/cosmetics.gd:98
+msgid "Ginger Beard"
+msgstr "Barba pelirroja"
+
+#: scripts/game_services.gd:150
 msgid ""
 "Getting things ready.\n"
 "This only happens once."
@@ -215,35 +287,35 @@ msgstr "Marea a un tiburón en un remolino"
 msgid "Ride a Megalodon wave"
 msgstr "Surfea una ola del Megalodón"
 
-#: scripts/sim/tune.gd:78
+#: scripts/sim/tune.gd:85
 msgid "Great White"
 msgstr "Gran Blanco"
 
-#: scripts/sim/tune.gd:78
+#: scripts/sim/tune.gd:85
 msgid "Swerve when its fin sinks!"
 msgstr "¡Gira cuando se hunda su aleta!"
 
-#: scripts/sim/tune.gd:79
+#: scripts/sim/tune.gd:86
 msgid "Hammerhead"
 msgstr "Tiburón Martillo"
 
-#: scripts/sim/tune.gd:79
+#: scripts/sim/tune.gd:86
 msgid "Slip behind the head when it pauses!"
 msgstr "¡Pasa por detrás de su cabeza cuando se pare!"
 
-#: scripts/sim/tune.gd:80
+#: scripts/sim/tune.gd:87
 msgid "Stripes flash: it cuts you off. Turn away as it charges!"
 msgstr "Si brillan sus rayas, te corta el paso. ¡Gira cuando embista!"
 
-#: scripts/sim/tune.gd:80
+#: scripts/sim/tune.gd:87
 msgid "Tiger Shark"
 msgstr "Tiburón Tigre"
 
-#: scripts/sim/tune.gd:81
+#: scripts/sim/tune.gd:88
 msgid "Bull Shark"
 msgstr "Tiburón Toro"
 
-#: scripts/sim/tune.gd:81
+#: scripts/sim/tune.gd:88
 msgid "It rams junk at you. Watch the wobble!"
 msgstr "Te lanza trastos. ¡Ojo cuando tiemblen!"
 
@@ -263,7 +335,7 @@ msgstr "Te pilló el Tiburón Martillo"
 msgid "The Tiger Shark got you"
 msgstr "Te pilló el Tiburón Tigre"
 
-#: scripts/ui/hud.gd:313
+#: scripts/ui/hud.gd:314
 msgid "Wardrobe"
 msgstr "Vestuario"
 
@@ -279,7 +351,7 @@ msgstr "Te pilló un tiburón"
 msgid "Swerve when its fin sinks"
 msgstr "Gira cuando se hunda su aleta"
 
-#: scripts/ui/hud.gd:394
+#: scripts/ui/hud.gd:395
 msgid ""
 "How far can you swim before\n"
 "the shark gets you?"
@@ -299,35 +371,35 @@ msgstr "Te adelanta y luego embiste"
 msgid "It rams junk at you"
 msgstr "Te lanza trastos"
 
-#: scripts/ui/hud.gd:457 scripts/ui/hud.gd:800
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
 msgid "NEW BEST!"
 msgstr "¡NUEVO RÉCORD!"
 
-#: scripts/ui/hud.gd:486
+#: scripts/ui/hud.gd:487
 msgid "SWIM AGAIN"
 msgstr "OTRA VEZ"
 
-#: scripts/ui/hud.gd:517 scripts/ui/hud.gd:674
+#: scripts/ui/hud.gd:518 scripts/ui/hud.gd:675
 msgid "Paused"
 msgstr "Pausa"
 
-#: scripts/ui/hud.gd:521
+#: scripts/ui/hud.gd:522
 msgid "Sound"
 msgstr "Sonido"
 
-#: scripts/ui/hud.gd:522
+#: scripts/ui/hud.gd:523
 msgid "Haptics"
 msgstr "Vibración"
 
-#: scripts/ui/hud.gd:526
+#: scripts/ui/hud.gd:527
 msgid "Back to the beach"
 msgstr "Volver a la playa"
 
-#: scripts/ui/hud.gd:529
+#: scripts/ui/hud.gd:530
 msgid "More settings"
 msgstr "Más ajustes"
 
-#: scripts/ui/hud.gd:532
+#: scripts/ui/hud.gd:533
 msgid ""
 "Hold to swim, point any way.\n"
 "Push further to sprint, lift to float."
@@ -335,274 +407,290 @@ msgstr ""
 "Mantén pulsado para nadar a cualquier lado.\n"
 "Aleja el dedo para acelerar, suelta para flotar."
 
-#: scripts/ui/hud.gd:557 scripts/ui/hud.gd:578
+#: scripts/ui/hud.gd:558 scripts/ui/hud.gd:579
 msgid "Off"
 msgstr "No"
 
-#: scripts/ui/hud.gd:557
+#: scripts/ui/hud.gd:558
 msgid "On"
 msgstr "Sí"
 
-#: scripts/ui/hud.gd:572
+#: scripts/ui/hud.gd:573
 msgid "Music"
 msgstr "Música"
 
-#: scripts/ui/hud.gd:578
+#: scripts/ui/hud.gd:579
 msgid "Random"
 msgstr "Aleatorio"
 
-#: scripts/ui/hud.gd:674
+#: scripts/ui/hud.gd:675
 msgid "Settings"
 msgstr "Ajustes"
 
-#: scripts/ui/hud.gd:677
+#: scripts/ui/hud.gd:678
 msgid "DONE"
 msgstr "LISTO"
 
-#: scripts/ui/hud.gd:677
+#: scripts/ui/hud.gd:678
 msgid "RESUME"
 msgstr "SEGUIR"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "CHOMP!"
 msgstr "¡ÑAM!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "GULP!"
 msgstr "¡GLUP!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "NOM!"
 msgstr "¡ÑACA!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "SNACK TIME!"
 msgstr "¡A MERENDAR!"
 
-#: scripts/ui/hud.gd:690 scripts/ui/hud.gd:873 scripts/ui/hud.gd:1110
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:755
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
 msgid "Best %s m"
 msgstr "Récord %s m"
 
-#: scripts/ui/hud.gd:762
+#: scripts/ui/hud.gd:763
 msgid "Hold to swim!"
 msgstr "¡Mantén para nadar!"
 
-#: scripts/ui/hud.gd:783
+#: scripts/ui/hud.gd:784
 msgid "Safe!"
 msgstr "¡A salvo!"
 
-#: scripts/ui/hud.gd:792
+#: scripts/ui/hud.gd:793
 msgid "Point any way, even back"
 msgstr "Hacia cualquier lado, incluso atrás"
 
-#: scripts/ui/hud.gd:792
+#: scripts/ui/hud.gd:793
 msgid "Push further to sprint · Lift to float"
 msgstr "Aleja el dedo: acelerar · Suelta: flotar"
 
-#: scripts/ui/hud.gd:794
+#: scripts/ui/hud.gd:795
 msgid "Next up: %s"
 msgstr "Ahora viene: %s"
 
-#: scripts/ui/hud.gd:803
+#: scripts/ui/hud.gd:804
 msgid "+STAMINA"
 msgstr "+ENERGÍA"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:805
 msgid "INNER TUBE!"
 msgstr "¡FLOTADOR!"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:806
 msgid "INK CLOUD!"
 msgstr "¡NUBE DE TINTA!"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:807
 msgid "SURF'S UP!"
 msgstr "¡A SURFEAR!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "CLOSE CALL!"
 msgstr "¡POR POCO!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "PHEW!"
 msgstr "¡UF!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "TOO CLOSE!"
 msgstr "¡MUY CERCA!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "WHOA!"
 msgstr "¡GUAU!"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:812
 msgid "+%d shells"
 msgstr "+%d conchas"
 
-#: scripts/ui/hud.gd:813 scripts/ui/hud.gd:816
+#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
 msgid "PERFECT!"
 msgstr "¡PERFECTO!"
 
-#: scripts/ui/hud.gd:816
+#: scripts/ui/hud.gd:817
 msgid "Near misses give you stamina"
 msgstr "Esquivar por poco te da energía"
 
-#: scripts/ui/hud.gd:818
+#: scripts/ui/hud.gd:819
 msgid "Too tired!"
 msgstr "¡Sin fuerzas!"
 
-#: scripts/ui/hud.gd:822
+#: scripts/ui/hud.gd:823
 msgid "Turn hard when the red lane locks!"
 msgstr "¡Gira fuerte cuando se fije la franja roja!"
 
-#: scripts/ui/hud.gd:824
+#: scripts/ui/hud.gd:825
 msgid "SAVED BY THE TUBE!"
 msgstr "¡TE SALVÓ EL FLOTADOR!"
 
-#: scripts/ui/hud.gd:826
+#: scripts/ui/hud.gd:827
 msgid "Ouch! Jelly!"
 msgstr "¡Ay! ¡Medusa!"
 
-#: scripts/ui/hud.gd:828
+#: scripts/ui/hud.gd:829
 msgid "BONK!"
 msgstr "¡PUM!"
 
-#: scripts/ui/hud.gd:830
+#: scripts/ui/hud.gd:831
 msgid "Find an island or a coconut"
 msgstr "Busca una isla o un coco"
 
-#: scripts/ui/hud.gd:830
+#: scripts/ui/hud.gd:831
 msgid "Out of breath!"
 msgstr "¡Sin aliento!"
 
-#: scripts/ui/hud.gd:832
+#: scripts/ui/hud.gd:833
 msgid "THE SEA IS DIPPING..."
 msgstr "EL MAR SE HUNDE..."
 
-#: scripts/ui/hud.gd:834
+#: scripts/ui/hud.gd:835
 msgid "MEGALODON WAVE!"
 msgstr "¡OLA DEL MEGALODÓN!"
 
-#: scripts/ui/hud.gd:834
+#: scripts/ui/hud.gd:835
 msgid "Sprint as it reaches you"
 msgstr "Acelera cuando te alcance"
 
-#: scripts/ui/hud.gd:836
+#: scripts/ui/hud.gd:837
 msgid "WAVE RIDER!"
 msgstr "¡A LA CRESTA!"
 
-#: scripts/ui/hud.gd:838
+#: scripts/ui/hud.gd:839
 msgid "SWAMPED!"
 msgstr "¡REVOLCÓN!"
 
-#: scripts/ui/hud.gd:840
+#: scripts/ui/hud.gd:841
 msgid "Boat!"
 msgstr "¡Barco!"
 
-#: scripts/ui/hud.gd:840
+#: scripts/ui/hud.gd:841
 msgid "Swim behind it, or sprint past first"
 msgstr "Pasa por detrás o acelera y gánale"
 
-#: scripts/ui/hud.gd:842
+#: scripts/ui/hud.gd:844
 msgid "WHAM!"
 msgstr "¡ZAS!"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:846
 msgid "BOAT BONK!"
 msgstr "¡GOLPE DE BARCO!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:848
 msgid "Buoy line!"
 msgstr "¡Línea de boyas!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:848
 msgid "Swim through a green gap"
 msgstr "Pasa por un hueco verde"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:850
 msgid "NET!"
 msgstr "¡RED!"
 
-#: scripts/ui/hud.gd:849
+#: scripts/ui/hud.gd:851
 msgid "Caught in a net!"
 msgstr "¡Atrapado en la red!"
 
-#: scripts/ui/hud.gd:849
+#: scripts/ui/hud.gd:851
 msgid "Push hard to tear free"
 msgstr "Empuja fuerte para soltarte"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:853
 msgid "Free!"
 msgstr "¡Libre!"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:855
 msgid "Shark in the net!"
 msgstr "¡Tiburón en la red!"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:857
 msgid "WHIRLPOOL!"
 msgstr "¡REMOLINO!"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:859
 msgid "Dizzy shark!"
 msgstr "¡Tiburón mareado!"
 
-#: scripts/ui/hud.gd:887
+#: scripts/ui/hud.gd:890
 msgid "SPRINT NOW!"
 msgstr "¡ACELERA YA!"
 
-#: scripts/ui/hud.gd:960
+#: scripts/ui/hud.gd:965
 msgid "TIRED!"
 msgstr "¡AGOTADO!"
 
-#: scripts/ui/hud.gd:994
+#: scripts/ui/hud.gd:999
 msgid "BEST IN %s m"
 msgstr "RÉCORD EN %s m"
 
-#: scripts/ui/wardrobe.gd:236
+#: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
 msgstr "Nada"
 
-#: scripts/ui/wardrobe.gd:238
+#: scripts/ui/wardrobe.gd:275
+msgid "No Hat"
+msgstr "Sin gorro"
+
+#: scripts/ui/wardrobe.gd:275
 msgid "Skin"
 msgstr "Piel"
 
-#: scripts/ui/wardrobe.gd:242
+#: scripts/ui/wardrobe.gd:279
 msgid "ALL BARE"
 msgstr "SIN NADA"
 
-#: scripts/ui/wardrobe.gd:242
+#: scripts/ui/wardrobe.gd:279
+msgid "CHOSEN"
+msgstr "ELEGIDO"
+
+#: scripts/ui/wardrobe.gd:279
 msgid "WEARING IT"
 msgstr "PUESTO"
 
-#: scripts/ui/wardrobe.gd:245
+#: scripts/ui/wardrobe.gd:282
 msgid "TAKE IT OFF"
 msgstr "QUITAR"
 
-#: scripts/ui/wardrobe.gd:247
+#: scripts/ui/wardrobe.gd:284
+msgid "CHOOSE"
+msgstr "ELEGIR"
+
+#: scripts/ui/wardrobe.gd:284
 msgid "WEAR IT"
 msgstr "PONER"
 
-#: scripts/ui/wardrobe.gd:250
+#: scripts/ui/wardrobe.gd:287
 msgid "BUY"
 msgstr "COMPRAR"
 
-#: scripts/ui/wardrobe.gd:252
+#: scripts/ui/wardrobe.gd:289
 msgid "STILL NEED"
 msgstr "FALTAN"
 
-#: scripts/ui/wardrobe.gd:298
+#: scripts/ui/wardrobe.gd:341
+msgid "Chosen"
+msgstr "Elegido"
+
+#: scripts/ui/wardrobe.gd:341
 msgid "Wearing"
 msgstr "Puesto"
 
-#: scripts/ui/wardrobe.gd:300
+#: scripts/ui/wardrobe.gd:343
 msgid "Yours"
 msgstr "Tuyo"
 
-#: scripts/view/ocean_view.gd:688
+#: scripts/view/ocean_view.gd:706
 msgid "BEST"
 msgstr "RÉCORD"
