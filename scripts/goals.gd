@@ -4,10 +4,12 @@ extends RefCounted
 ## Pure rules: main.gd feeds it the run and saves to_dict().
 ##
 ## "run" goals must be done within one run (`have` starts over each time); the others add up across runs. There is always
-## at least one that adds up, so every run gets closer to something. A run goal nobody manages in GIVE_UP runs is swapped.
+## at least one that adds up, so every run gets closer to something. A goal that gets nowhere for GIVE_UP runs is swapped, and
+## comes back a step easier, so that goals keep paying (about 5 shells a run) however good somebody is.
 
 const SLOTS := 3
-const GIVE_UP := 8
+const GIVE_UP := 5
+const REST := 5  ## how many other kinds are offered before one comes back
 
 ## kind -> text, steps (how many, getting harder; the last one repeats), pay per step, from = best distance (m) needed
 ## before it's offered. `one` = the wording when the step is 1.
@@ -37,8 +39,9 @@ const ONE := {
 }
 const STARTERS: Array[StringName] = [&"dist", &"shells", &"perfects"]
 
-var active: Array[Dictionary] = []  ## {id, need, pay, have, done, runs}
+var active: Array[Dictionary] = []  ## {id, need, pay, have, done, runs (since it was offered; one that adds up: since it last moved), was}
 var steps := {}  ## kind -> how many of its steps are done
+var recent: Array[StringName] = []  ## the last kinds to go
 var _shells_seen := 0
 
 
@@ -48,6 +51,11 @@ func _init(saved := {}, best := 0.0) -> void:
 		for k: Variant in s:
 			if POOL.has(StringName(str(k))):
 				steps[StringName(str(k))] = int(s[k])
+	var gone: Variant = saved.get("recent", [])
+	if gone is Array:
+		for k: Variant in gone:
+			if POOL.has(StringName(str(k))) and recent.size() < REST:
+				recent.append(StringName(str(k)))
 	var list: Variant = saved.get("active", [])
 	if list is Array:
 		for g: Variant in list:
@@ -55,6 +63,7 @@ func _init(saved := {}, best := 0.0) -> void:
 					and not _has(StringName(str(g.id))) and active.size() < SLOTS:
 				var made := _make(StringName(str(g.id)))
 				made.have = clampi(int(g.get("have", 0)), 0, int(made.need) - 1)
+				made.was = made.have
 				made.runs = int(g.get("runs", 0))
 				active.append(made)
 	if active.is_empty() and steps.is_empty():
@@ -70,7 +79,7 @@ func to_dict() -> Dictionary:
 	var st := {}
 	for k: StringName in steps:
 		st[String(k)] = steps[k]
-	return {"active": list, "steps": st}
+	return {"active": list, "steps": st, "recent": recent.map(func(k: StringName) -> String: return String(k))}
 
 
 static func is_run(id: StringName) -> bool:
@@ -130,16 +139,19 @@ func on_run(sim: RunSim) -> Array[Dictionary]:
 func end_run(best: float) -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
 	var keep: Array[Dictionary] = []
-	var skip: Array[StringName] = []
 	for g in active:
 		shown.append(g.duplicate())
-		g.runs = int(g.runs) + 1
-		if g.done or (is_run(g.id) and g.runs >= GIVE_UP):
-			skip.append(g.id)
-		else:
+		g.runs = 0 if not is_run(g.id) and int(g.have) > int(g.was) else int(g.runs) + 1
+		g.was = g.have
+		if not g.done and g.runs < GIVE_UP:
 			keep.append(g)
+			continue
+		if not g.done:
+			steps[g.id] = maxi(0, int(steps.get(g.id, 0)) - 1)
+		recent.append(g.id)
+	recent = recent.slice(-REST)
 	active = keep
-	_refill(best, skip)
+	_refill(best)
 	return shown
 
 
@@ -151,30 +163,25 @@ func _has(id: StringName) -> bool:
 
 func _make(id: StringName) -> Dictionary:
 	var p: Dictionary = POOL[id]
-	var i := mini(int(steps.get(id, 0)), (p.steps as Array).size() - 1)
-	return {"id": id, "need": int(p.steps[i]), "pay": int(p.pay[i]), "have": 0, "done": false, "runs": 0}
+	var i := clampi(int(steps.get(id, 0)), 0, (p.steps as Array).size() - 1)
+	return {"id": id, "need": int(p.steps[i]), "pay": int(p.pay[i]), "have": 0, "was": 0, "done": false, "runs": 0}
 
 
-## Fills the empty slots with the kinds they've done least, never the ones just finished.
-func _refill(best: float, skip: Array[StringName] = []) -> void:
+## Fills the empty slots with any kind they've swum far enough for, never the last few to go.
+func _refill(best: float) -> void:
+	var skip := recent.duplicate()
 	while active.size() < SLOTS:
 		var adds_up := active.any(func(g: Dictionary) -> bool: return not is_run(g.id))
 		var last := active.size() == SLOTS - 1
 		var pool: Array[StringName] = []
-		var least := 999
 		for id: StringName in POOL:
 			if _has(id) or id in skip or best < float(POOL[id].from) or (last and not adds_up and is_run(id)):
 				continue
-			var n := int(steps.get(id, 0))
-			if n < least:
-				least = n
-				pool.clear()
-			if n == least:
-				pool.append(id)
+			pool.append(id)
 		if pool.is_empty():  # nothing else fits a new swimmer yet: take one back
 			if skip.is_empty():
 				return
-			skip = []
+			skip.pop_front()
 			continue
 		active.append(_make(pool.pick_random()))
 

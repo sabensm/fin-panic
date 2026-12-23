@@ -40,10 +40,14 @@ msgid "Waddle Cove"
 msgstr "Watschelbucht"
 
 #: scripts/cosmetics.gd:110
+msgid "Cabana Cove"
+msgstr "Cabana-Bucht"
+
+#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Tiki-Bar"
 
-#: scripts/cosmetics.gd:111
+#: scripts/cosmetics.gd:112
 msgid "Snow Day"
 msgstr "Schneetag"
 
@@ -211,83 +215,83 @@ msgstr ""
 "Alles wird vorbereitet.\n"
 "Das passiert nur einmal."
 
-#: scripts/goals.gd:15
+#: scripts/goals.gd:17
 msgid "Swim %d m in one run"
 msgstr "Schwimm %d m am Stück"
 
-#: scripts/goals.gd:16
+#: scripts/goals.gd:18
 msgid "Collect %d shells"
 msgstr "Sammle %d Muscheln"
 
-#: scripts/goals.gd:17
+#: scripts/goals.gd:19
 msgid "Make %d perfect dodges"
 msgstr "Weiche %d-mal perfekt aus"
 
-#: scripts/goals.gd:18
+#: scripts/goals.gd:20
 msgid "Reach %d islands"
 msgstr "Erreiche %d Inseln"
 
-#: scripts/goals.gd:19
+#: scripts/goals.gd:21
 msgid "Reach %d islands in one run"
 msgstr "Erreiche %d Inseln am Stück"
 
-#: scripts/goals.gd:20
+#: scripts/goals.gd:22
 msgid "%d perfect dodges in one run"
 msgstr "%d-mal perfekt ausweichen am Stück"
 
-#: scripts/goals.gd:21
+#: scripts/goals.gd:23
 msgid "Collect %d shells in one run"
 msgstr "Sammle %d Muscheln am Stück"
 
-#: scripts/goals.gd:22
+#: scripts/goals.gd:24
 msgid "Swim %d m without an island"
 msgstr "Schwimm %d m ohne Insel"
 
-#: scripts/goals.gd:23
+#: scripts/goals.gd:25
 msgid "Ride %d surfboards"
 msgstr "Reite %d Surfbretter"
 
-#: scripts/goals.gd:24
+#: scripts/goals.gd:26
 msgid "Get %d sharks hit by a boat"
 msgstr "Lass %d Haie vom Boot rammen"
 
-#: scripts/goals.gd:25
+#: scripts/goals.gd:27
 msgid "Trap %d sharks in nets"
 msgstr "Fang %d Haie in Netzen"
 
-#: scripts/goals.gd:26
+#: scripts/goals.gd:28
 msgid "Spin %d sharks in whirlpools"
 msgstr "Dreh %d Haie im Strudel"
 
-#: scripts/goals.gd:27
+#: scripts/goals.gd:29
 msgid "Perfect-dodge the Hammerhead %d times"
 msgstr "Weiche dem Hammerhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:28
+#: scripts/goals.gd:30
 msgid "Perfect-dodge the Tiger Shark %d times"
 msgstr "Weiche dem Tigerhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:29
+#: scripts/goals.gd:31
 msgid "Perfect-dodge the Bull Shark %d times"
 msgstr "Weiche dem Bullenhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:30
+#: scripts/goals.gd:32
 msgid "Ride %d Megalodon waves"
 msgstr "Reite %d Megalodon-Wellen"
 
-#: scripts/goals.gd:33
+#: scripts/goals.gd:35
 msgid "Get a shark hit by a boat"
 msgstr "Lass einen Hai vom Boot rammen"
 
-#: scripts/goals.gd:34
+#: scripts/goals.gd:36
 msgid "Trap a shark in a net"
 msgstr "Fang einen Hai im Netz"
 
-#: scripts/goals.gd:35
+#: scripts/goals.gd:37
 msgid "Spin a shark in a whirlpool"
 msgstr "Dreh einen Hai im Strudel"
 
-#: scripts/goals.gd:36
+#: scripts/goals.gd:38
 msgid "Ride a Megalodon wave"
 msgstr "Reite eine Megalodon-Welle"
 

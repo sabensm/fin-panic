@@ -106,9 +106,10 @@ const ITEMS := {
 	&"board_shark": {"slot": &"board", "name": "Shark Board", "a": "5d88b3", "b": "fffdf5", "c": "ef4e7b"},  # i18n
 	# Starter beaches (place: its line in scripts/beaches.gd)
 	&"beach_home": {"slot": &"beach", "name": "Home Beach", "place": &"home", "free": true, "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
-	&"beach_cape": {"slot": &"beach", "name": "Waddle Cove", "place": &"cape", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 	&"beach_tiki": {"slot": &"beach", "name": "Tiki Bar", "place": &"tiki", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 	&"beach_snow": {"slot": &"beach", "name": "Snow Day", "place": &"snow", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_cape": {"slot": &"beach", "name": "Waddle Cove", "place": &"cape", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_cabana": {"slot": &"beach", "name": "Cabana Cove", "place": &"cabana", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 }
 
 const SHADER := preload("res://assets/shaders/character.gdshader")

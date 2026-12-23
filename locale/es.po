@@ -40,10 +40,14 @@ msgid "Waddle Cove"
 msgstr "Cala Pingüina"
 
 #: scripts/cosmetics.gd:110
+msgid "Cabana Cove"
+msgstr "Cala Cabaña"
+
+#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Bar tiki"
 
-#: scripts/cosmetics.gd:111
+#: scripts/cosmetics.gd:112
 msgid "Snow Day"
 msgstr "Día de nieve"
 
@@ -211,83 +215,83 @@ msgstr ""
 "Preparando todo.\n"
 "Esto solo pasa una vez."
 
-#: scripts/goals.gd:15
+#: scripts/goals.gd:17
 msgid "Swim %d m in one run"
 msgstr "Nada %d m en una partida"
 
-#: scripts/goals.gd:16
+#: scripts/goals.gd:18
 msgid "Collect %d shells"
 msgstr "Recoge %d conchas"
 
-#: scripts/goals.gd:17
+#: scripts/goals.gd:19
 msgid "Make %d perfect dodges"
 msgstr "Haz %d esquives perfectos"
 
-#: scripts/goals.gd:18
+#: scripts/goals.gd:20
 msgid "Reach %d islands"
 msgstr "Llega a %d islas"
 
-#: scripts/goals.gd:19
+#: scripts/goals.gd:21
 msgid "Reach %d islands in one run"
 msgstr "Llega a %d islas en una partida"
 
-#: scripts/goals.gd:20
+#: scripts/goals.gd:22
 msgid "%d perfect dodges in one run"
 msgstr "%d esquives perfectos en una partida"
 
-#: scripts/goals.gd:21
+#: scripts/goals.gd:23
 msgid "Collect %d shells in one run"
 msgstr "Recoge %d conchas en una partida"
 
-#: scripts/goals.gd:22
+#: scripts/goals.gd:24
 msgid "Swim %d m without an island"
 msgstr "Nada %d m sin pisar una isla"
 
-#: scripts/goals.gd:23
+#: scripts/goals.gd:25
 msgid "Ride %d surfboards"
 msgstr "Súbete a %d tablas de surf"
 
-#: scripts/goals.gd:24
+#: scripts/goals.gd:26
 msgid "Get %d sharks hit by a boat"
 msgstr "Haz que un barco golpee a %d tiburones"
 
-#: scripts/goals.gd:25
+#: scripts/goals.gd:27
 msgid "Trap %d sharks in nets"
 msgstr "Atrapa %d tiburones en redes"
 
-#: scripts/goals.gd:26
+#: scripts/goals.gd:28
 msgid "Spin %d sharks in whirlpools"
 msgstr "Marea a %d tiburones en remolinos"
 
-#: scripts/goals.gd:27
+#: scripts/goals.gd:29
 msgid "Perfect-dodge the Hammerhead %d times"
 msgstr "Esquiva perfecto al Martillo %d veces"
 
-#: scripts/goals.gd:28
+#: scripts/goals.gd:30
 msgid "Perfect-dodge the Tiger Shark %d times"
 msgstr "Esquiva perfecto al Tigre %d veces"
 
-#: scripts/goals.gd:29
+#: scripts/goals.gd:31
 msgid "Perfect-dodge the Bull Shark %d times"
 msgstr "Esquiva perfecto al Toro %d veces"
 
-#: scripts/goals.gd:30
+#: scripts/goals.gd:32
 msgid "Ride %d Megalodon waves"
 msgstr "Surfea %d olas del Megalodón"
 
-#: scripts/goals.gd:33
+#: scripts/goals.gd:35
 msgid "Get a shark hit by a boat"
 msgstr "Haz que un barco golpee a un tiburón"
 
-#: scripts/goals.gd:34
+#: scripts/goals.gd:36
 msgid "Trap a shark in a net"
 msgstr "Atrapa un tiburón en una red"
 
-#: scripts/goals.gd:35
+#: scripts/goals.gd:37
 msgid "Spin a shark in a whirlpool"
 msgstr "Marea a un tiburón en un remolino"
 
-#: scripts/goals.gd:36
+#: scripts/goals.gd:38
 msgid "Ride a Megalodon wave"
 msgstr "Surfea una ola del Megalodón"
 
