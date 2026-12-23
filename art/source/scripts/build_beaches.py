@@ -179,7 +179,7 @@ def home_vista():
 
 def cape_near():
     """A flat granite slab to lie on with a round one behind it, and boulders the size of cars where the locals sit."""
-    b = Near("#F7E1BA", "#DDBB92", "#F9E8CB")
+    b = Near("#F7E1BA", "#DDBB92", "#F7E1BA")
     k, on, pool = b.k, b.on, b.pool
     # The seat: hips at the height of the lounger's.
     f = C.blend(C.trunk([(-1.45, .62, .30, -.4), (-1.0, 1.05, .47, -.4), (0, 1.30, .50, -.4), (.8, 1.45, .52, -.4), (1.5, 1.2, .4, -.4)], "y", 2.6, (.25, .3)),

@@ -1,6 +1,6 @@
 shader_type spatial;
 // What stands behind a title screen's beach (build_beaches.py, scripts/view/postcard.gd): the same light and air as
-// everything else, a slow sway for what grows (UV.x), and windows and lamps that are lit from inside (1 - UV.y).
+// everything else, a slow sway for what grows (UV.x), and windows and lamps that are lit from inside (UV.y).
 render_mode unshaded, cull_back, shadows_disabled;
 #include "res://assets/shaders/light.gdshaderinc"
 
@@ -18,5 +18,5 @@ void vertex() {
 
 void fragment() {
 	vec3 col = shaded(COLOR.rgb, normalize(NORMAL), VIEW, VIEW_MATRIX, -VERTEX.z, wetness(COLOR.a), 0.0);
-	ALBEDO = mix(col, LAMP * 1.05, (1.0 - UV.y) * lamps);
+	ALBEDO = mix(col, LAMP * 1.05, UV.y * lamps);
 }

@@ -103,11 +103,14 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
   (`tools/tests/controls_test.gd` checks both).
-- **The opening (Mike, 2026-12-21: "relaxing on a lounge chair, and then getting up and jumping into the water"):** on the title the
-  swimmer sunbathes, seen from close by; the first touch plays 1.8 s (startled, over the lounger, run, dive) and the swim starts at the
-  splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
-  match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
-  Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
+- **Title screens = postcards (Mike, 2026-12-23: "a postcard from the world's most beautiful beaches", each unlockable; ladder and prices not picked yet):** a low camera in the
+  shallows looks back at the swimmer and a landmark; the first touch sets off a wordless joke that makes them run and dive (1.8 s) while the camera swings round into the swim's.
+  One line per beach in `scripts/beaches.gd` (light, sky, seat, idle life), one joke in `scripts/view/gags.gd` (`CAST`), staged by `scripts/view/postcard.gd`. Finished: `home` (Lazy Crab Bay), `cape` (Waddle Cove);
+  `-- --beach=cape` shows one. Models: `build_beaches.py` + `lib_vista.py` -> `art/export/beaches/<id>_near.glb` (the sand, stays for the start of a swim; same outline as `OceanView.SHORES`) and `<id>_vista.glb`
+  (behind it, gone after the turn; keep it within 190 m, the sky dome is at 200). Only the beach in use is loaded. Each beach's own light goes back to the swim's by the end of the turn: `Postcard.SWIM` must match
+  `[shader_globals]` (`tools/tests/postcard_test.gd`). Swimmer timing: `SwimmerView.opening()`; `State.OPENING` in main.gd. A second touch hurries it; "Swim again" skips it.
+  Look: `BUILD=1 tools/shots/title.sh cape` (still), `tools/shots/opening.sh cape` (film with sound and a frame sheet). Screen right is -X.
+  Rough versions of the other eight: `tools/shots/blockouts.gd`, `build_blockouts.py` (never shipped); ladder sheet and picker mockup: `tools/shots/ladder.tscn`.
 - **The ending, "Popcorn" (Mike, 2026-12-23: "a more exciting and cinematic ending", "not gore or horror", "make your call"):** `scripts/view/finale.gd`, view only, 2.7 s from bite
   to results: bopped out of the sea, paddling in thin air, the shark leaps up under them, CHOMP, slurps, a gulp you see go down (`swell` in `character.gdshader`), belly flop, then it burps
   up their hat and wears it on the results (no hat: moustache, then goggles; `PERCH`, `SNOUT` = where each shark wears it). Timing constants on top, `CUES` = sounds. A touch skips to the

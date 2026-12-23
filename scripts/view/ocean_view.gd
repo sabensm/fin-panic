@@ -180,7 +180,7 @@ func _ready() -> void:
 func _warm_up() -> void:
 	var n := Node3D.new()
 	n.position = WARM_AT
-	n.scale = Vector3.ONE * 0.004
+	n.scale = Vector3.ONE * 0.001
 	add_child(n)
 	_warm_node = n
 	for kind: StringName in SharkView.MODELS:

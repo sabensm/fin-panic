@@ -36,6 +36,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	_when = OS.get_environment("WHEN")
 	_show = OS.get_environment("SHOW")
+	Beaches.extra = Blockouts.LIST
 	_main = load("res://scenes/main.tscn").instantiate()
 	if OS.get_environment("SHELLS") != "":
 		Save.add("shells", int(OS.get_environment("SHELLS")))

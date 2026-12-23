@@ -63,15 +63,15 @@ def board(k, at, h, col, stripe, lean=.1):
 def crater():
     b = B.Near()
     lounger(b)
-    for x, y, h, c, s in ((-2.5, 2.2, 3.1, P["coral"], WHITE), (-3.3, 2.0, 3.4, P["cream"], P["boat_teal"]), (-4.1, 2.2, 2.9, P["boat_teal"], P["cream"])):
+    for x, y, h, c, s in ((-3.05, 2.6, 2.3, P["coral"], WHITE), (-3.75, 2.4, 2.6, P["cream"], P["boat_teal"]), (-4.5, 2.6, 2.2, P["boat_teal"], P["cream"])):
         board(b.k, b.on(x, y), h, c, s)
         b.pool(x, y, .5, .8, .6)
     K.palm(b.k, (4.9, .4, .5), 1.45, -2.2, .1, 9, True)
     K.palm(b.k, (6.9, 1.4, .5), 1.2, -1.4, .3, 8, True)
     near = b.done("near")
     k = K.Props()
-    V.ridge(k, [(-40, 9), (-30, 9.4), (-22, 11), (-10, 9), (0, 6), (12, 3), (30, 2)], 190, 40, folds("#6FAE8E", "#8DBBA4", 3, 8, 34), 60, 8, 5, .10, 26, .9)
-    V.ridge(k, [(-7, 0), (-2, 2.6), (3, 6.4), (6, 8.4), (8, 8.8), (10, 9.4), (12.4, 13.0), (14.2, 14.8), (16, 13.6), (20, 9.4), (26, 8.4), (32, 7), (40, 4)], 120, 26, folds("#7FA65A", "#D8AF7C", 7, 4, 16, 9), 110, 16, 9, .22, 7, .62)
+    V.ridge(k, [(-40, 9), (-30, 9.4), (-22, 11), (-10, 9), (0, 6), (12, 3), (30, 2)], 150, 30, folds("#6FAE8E", "#8DBBA4", 3, 8, 34), 60, 8, 5, .10, 26, .9)
+    V.ridge(k, [(-7, 0), (-2, 2.4), (2, 5.8), (5, 9.6), (7, 12.6), (8.8, 14.6), (10.4, 14.0), (12, 11.2), (14, 9.8), (18, 9.2), (22, 9.6), (26, 7.4), (32, 5), (40, 3)], 120, 26, folds("#7FA65A", "#D8AF7C", 7, 4, 16, 9), 110, 16, 9, .22, 7, .62)
     town(k, -24, -6, 15, 74, 2, [WHITE, WHITE, P["cream"], "#FFD9C2", "#CDEBF2"], (5, 13))
     V.ridge(k, [(-40, 1.0), (-20, 1.0), (4, .7), (10, .4), (13, 0)], 66, 7, two(P["sand_top"], P["sand"], 3), 50, 4, 3, 0, 9, .8)
     r = random.Random(2)
@@ -126,7 +126,6 @@ def towers():
     for i, c in enumerate((P["coral"], P["shell_light"], P["boat_teal"])):  # bands of cloth on the prow: to be done with respect, or left out
         k.dot((2.62 + .04 * i, 2.62, 2.55 - .22 * i), (.16, .16, .12), c, None, seg=10, rings=6)
     pool(4.3, 2.0, 1.2, 2.4, .5)
-    K.palm(k, (-5.6, .2, .5), 1.5, 2.3, .1, 9, True)
     near = b.done("near")
     k = K.Props()
     rock, band, G = "#EBD9BC", "#B7A596", ("#3E8E4C", "#7FBE58")
@@ -137,7 +136,7 @@ def towers():
         with k.at(spot(d, f), 0, 10):
             V.blobs(k, [(q * .16 * w, r.uniform(-.1, .2), h + r.uniform(-.02, .10), r.uniform(.12, .20)) for q in (-2, -1, 0, 1, 2)] + [(.40 * w, .2, h * .74, .16), (-.38 * w, .1, h * .54, .15)], *G, s)
         V.surf(k, spot(d, f - 3), 6.5 * w, 3, s)
-    V.ridge(k, [(-40, 5), (-20, 4), (-5, 2.8), (8, 3.6), (24, 4.4), (40, 3)], 190, 20, two("#A9C7A4", "#C9DBB0", 3), 50, 6, 4, .2, 14, .8)
+    V.ridge(k, [(-40, 5), (-20, 4), (-5, 2.8), (8, 3.6), (24, 4.4), (40, 3)], 160, 20, two("#A9C7A4", "#C9DBB0", 3), 50, 6, 4, .2, 14, .8)
     return near, k
 
 
@@ -145,16 +144,16 @@ def loaf():
     b = B.Near("#FBE2C4", "#D9AF8C", "#FFEBD2")
     k, on, pool = b.k, b.on, b.pool
     lounger(b)
-    K.umbrella(k, *on(-1.9, 2.6), P["boat_teal"], (.10, .05))
-    pool(-1.8, 2.6, 1.3, 1.5, 1.3)
-    K.umbrella(k, *on(5.2, 1.0), P["coral"], (-.1, .05))
-    pool(5.3, 1.0, 1.3, 1.5, 1.3)
-    K.beach_ball(k, *on(2.6, 3.6), .45)
-    pool(2.6, 3.6, .5, .6, .3)
+    K.umbrella(k, *on(2.9, 1.9), P["boat_teal"], (.10, .05))
+    pool(3.0, 1.9, 1.3, 1.5, 1.3)
+    K.umbrella(k, *on(-6.6, .4), P["coral"], (-.1, .05))
+    pool(-6.5, .4, 1.3, 1.5, 1.3)
+    K.beach_ball(k, *on(-2.7, 3.4), .45)
+    pool(-2.7, 3.4, .5, .6, .3)
     near = b.done("near")
     k = K.Props()
     rock, band, G = "#C98F7C", "#A87580", ("#3F7F58", "#7DAE58")
-    V.ridge(k, [(-40, 9), (-30, 12), (-24, 8), (-18, 11.5), (-13.5, 6), (-8, 9.6), (-3, 5), (3, 7), (9, 4), (20, 6), (30, 5), (40, 7)], 210, 40, two("#7E8FA8", "#A595A8", 3, 14), 80, 9, 5, .14, 20, .75)
+    V.ridge(k, [(-40, 9), (-30, 12), (-24, 8), (-18, 11.5), (-13.5, 6), (-8, 9.6), (-3, 5), (3, 7), (9, 4), (20, 6), (30, 5), (40, 7)], 150, 30, two("#7E8FA8", "#A595A8", 3, 14), 80, 9, 5, .14, 20, .75)
     V.cliff(k, [C.trunk([(-.4, .62, .56, 0), (.4, .66, .58, 0), (1.0, .56, .50, 0), (1.45, .38, .36, .03), (1.72, .16, .16, .04)], "z", 2.2, (0, .2)), C.ball((.95, .1, 0), (.75, .6, .62)), C.ball((-.85, .1, -.05), (.7, .5, .42))], spot(12.4, 118), 18, rock, band, G, 2600, .05, ((-1.7, -1, -.1), (1.8, 1, 2.0)), layers=1.6, seed=3, cap=.55, band=.85)
     V.surf(k, spot(12.4, 112), 28, 6)
     town(k, -26, -3, 30, 84, 3, [P["cream"], "#FFD9C2", "#F5B7A0", WHITE], (4, 12), .3, True)
@@ -180,18 +179,18 @@ def steps():
     near = b.done("near")
     k = K.Props()
     for sgn, a in ((1, 7.0), (-1, 9.5)):  # the town pours down both sides, leaving sea between
-        prof = lambda d, sgn=sgn, a=a: max(0, (sgn * d - a + 2)) ** .72 * (4.6 if sgn > 0 else 3.4)
+        prof = lambda d, sgn=sgn, a=a: (12.5 if sgn > 0 else 8.5) * (1 - math.exp(-max(0, sgn * d - a + 2) / 5.5))
         crest = [(sgn * (a - 2 + q), math.degrees(math.atan2(prof(sgn * (a - 2 + q)) * 1.6, 84))) for q in (0, 1.5, 3, 5, 8, 12, 18, 26)]
         V.ridge(k, crest, 70, 26, two("#C99A78", "#E3BE98", 3, 5), 50, 9, 4, .12, 7, .55)
         r = random.Random(4 + sgn)
-        for row in range(5):
-            for i in range(9 if sgn > 0 else 8):
-                d = sgn * (a + .5 * row * .4 + i * 1.75 + r.uniform(-.3, .3))
-                f = 69 + row * 5
-                z = prof(d) * 1.6 * math.sin(min(1, (row * 5 + 1) / 26) * math.pi / 2) ** 1.1 - .4
+        for row in range(6):
+            for i in range(11 if sgn > 0 else 9):
+                d = sgn * (a - .8 + .45 * row + i * 1.62 + r.uniform(-.25, .25))
+                f = 69 + row * 4.4
+                z = prof(d) * 1.6 * math.sin(min(1, (row * 4.4 + 1) / 26) * math.pi / 2) ** 1.1 - .4
                 if z < .3:
                     continue
-                w, h = r.uniform(2.3, 3.2), r.uniform(2.2, 3.2)
+                w, h = r.uniform(2.5, 3.5), r.uniform(2.3, 3.6)
                 V.block(k, spot(d, f, z - .9), w, w, h + .9, WHITE, r.uniform(-.15, .15), .12, 12)
                 if r.random() < .22:
                     o = spot(d, f, z + h)
@@ -200,7 +199,7 @@ def steps():
                 else:
                     o = spot(d, f - w * .5 - .05, z + h * .45)
                     k.dot((o.x, o.y, o.z), (.30, .10, .52), "#3B7DD0", None, seg=7, rings=5)
-    o = spot(11.2, 98, 21.5)  # the mill
+    o = spot(11.6, 97, 15.5)  # the mill
     with k.at(o, 0, 1.9):
         k.turned([(0, 0), (1.3, 0), (1.05, 2.6), (0, 2.6)], WHITE, None, seg=14)
         k.turned([(1.25, 2.5), (.7, 3.2), (0, 3.7)], "#C98F5E", None, seg=14)
@@ -208,7 +207,7 @@ def steps():
             q = i * math.pi / 3 + .2
             k.pipe([((0, 1.35, 2.5), .07), ((math.cos(q) * 2.3, 1.4, 2.5 + math.sin(q) * 2.3), .05)], P["wood"], None, sides=5, n=2)
             k.dot((math.cos(q + .16) * 1.6, 1.42, 2.5 + math.sin(q + .16) * 1.6), (.62, .04, .26), P["cream"], None, seg=8, rings=4, rot=C.v3 and __import__("mathutils").Matrix.Rotation(-q, 3, "Y"))
-    V.ridge(k, [(-12, 0), (-8, 2.0), (-4, 3.4), (0, 2.4), (5, 2.8), (9, 0)], 230, 20, two("#8FA6D0", "#A9BADC", 3, 14), 40, 6, 4, .1, 20, .8)
+    V.ridge(k, [(-12, 0), (-8, 2.0), (-4, 3.4), (0, 2.4), (5, 2.8), (9, 0)], 160, 20, two("#8FA6D0", "#A9BADC", 3, 14), 40, 6, 4, .1, 20, .8)
     return near, k
 
 
@@ -235,8 +234,8 @@ def puffin():
     columns(-7.0, 7, lambda i: .5 + .40 * (6 - i), 2)
     near = b.done("near")
     k = K.Props()
-    snow = lambda p, n: mix("#6F6A92", "#FFF4F2", smooth(9, 13, p[:, 2] + 6 * V.waves(p[:, 0], p[:, 2] * .4, 4, 4)))
-    V.ridge(k, [(-40, 5), (-26, 7), (-18, 5), (-9, 6.0), (-2, 9.8), (3, 13.2), (5.5, 14.8), (8, 14.4), (12, 11.8), (19, 7), (28, 5), (40, 4)], 190, 30, snow, 100, 12, 6, .10, 12, .85)
+    snow = lambda p, n: mix("#4E4F7C", "#FFFFFF", smooth(20, 24, p[:, 2] + 9 * V.waves(p[:, 0], p[:, 2] * .3, 4, 4)))
+    V.ridge(k, [(-40, 5), (-26, 7), (-18, 5), (-9, 6.0), (-2, 7.6), (3, 10.8), (6.5, 14.8), (8.4, 17.0), (10.2, 17.0), (12.4, 14.2), (16, 10), (21, 7), (28, 5), (40, 4)], 145, 30, snow, 100, 12, 6, .10, 12, .85)
     for d, f, h, s in ((-13.5, 62, 2.3, 1), (-11.0, 66, 1.5, 2), (-16.6, 70, 1.3, 3)):
         V.cliff(k, [V.stack(0, 0, .34, h, s, taper=.62, soft=.08, lumps=.2)], spot(d, f), 6, "#5C5F78", "#474A62", ("#6F8F62", "#9DB56C"), 600, .05, ((-1, -1, -.1), (1, 1, 2.8)), layers=2, seed=s, cap=.75)
         V.surf(k, spot(d, f - 1), 3.2, 1.8, s)
@@ -253,8 +252,8 @@ def jade():
     b = B.Near("#FFF1DA", "#EBD0A6", "#FFFAEE")
     k, on, pool = b.k, b.on, b.pool
     # A hammock between two palms.
-    K.palm(k, (3.4, 1.9, .5), 1.55, -1.0, .1, 10, True)
-    K.palm(k, (-3.3, 2.4, .5), 1.45, 1.1, .4, 9, True)
+    K.palm(k, (3.5, 1.9, .5), 1.25, 1.5, .1, 8, True)
+    K.palm(k, (-3.5, 2.4, .5), 1.15, -1.5, .4, 8, True)
 
     def cloth(u, v):
         s = u * 2 - 1
@@ -267,7 +266,7 @@ def jade():
     pool(-3.3, 2.4, .6)
     near = b.done("near")
     k = K.Props()
-    V.ridge(k, [(-40, 4), (-24, 7), (-17, 5), (-11, 7.6), (-7.5, 8.0), (-4.5, 12.4), (-2.6, 17.4), (-.8, 18.2), (.6, 17.0), (2.0, 18.8), (3.4, 14.6), (5.6, 9.4), (10, 8.2), (15, 5), (22, 6.4), (30, 4), (40, 2)], 150, 30,
+    V.ridge(k, [(-40, 4), (-24, 7), (-17, 5), (-11, 7.6), (-7.5, 8.0), (-3.0, 9.4), (1.2, 12.4), (3.6, 17.6), (5.0, 18.6), (6.2, 17.4), (7.6, 19.2), (9.0, 15.4), (11.0, 10.4), (13, 8.6), (15, 5), (22, 6.4), (30, 4), (40, 2)], 150, 30,
             folds("#3FA05A", "#4E7F62", 5, 16, 52, 14), 140, 18, 8, .22, 9, 1.05)
     r = random.Random(6)
     V.blobs(k, [(*spot(d, 140, .6), r.uniform(1.6, 3.0)) for d in np.linspace(-26, 24, 38)], "#2F9455", "#7CCB5E", 3)
