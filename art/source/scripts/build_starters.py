@@ -16,6 +16,7 @@ import lib_props as K  # noqa: E402
 import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 from export_glb import export_glb  # noqa: E402
+from lib_resort import thatch  # noqa: E402
 from lib_sculpt import Paint, ball, blend  # noqa: E402
 
 P, WHITE = S.PALETTE, "#FFFFFF"
@@ -32,26 +33,6 @@ FRONT = math.pi
 
 
 # -- Tiki Bar ----------------------------------------------------------------------------------------------------------------
-def thatch(k, at, half, tall, rows=3):
-    """A shaggy straw roof: skirts of thatch, each lapping over the one below."""
-    first = len(k.v)
-    with k.at(at):
-        for r in range(rows):
-            t0, t1 = r / rows, (r + 1.28) / rows
-
-            def f(u, v, t0=t0, t1=t1, r=r):
-                a = u * 2 * np.pi
-                t = C.lerp(max(t0 - .04, .02), t1, v)
-                sq = 1 / (np.abs(np.cos(a)) ** 5 + np.abs(np.sin(a)) ** 5) ** .2  # a square with soft corners
-                shag = 1 + .035 * np.sin(a * 19 + r * 2) * v ** 2
-                w = (.10 + .90 * t ** .92) * sq * shag
-                z = tall * (1 - t) + .10 * (1 - v) * (r > 0) + .075 * np.sin(v * np.pi) - .05 * np.abs(np.sin(a * 9.5 + r)) * v ** 3
-                return np.stack([np.cos(a) * w * half[0], np.sin(a) * w * half[1], z], 1)
-            k.sheet(f, 32, 3, lambda u, v: P["sand_wet"] if v < .27 else (P["sand_top"] if v > .74 else P["sand"]), None, wet=K.DRY, loop=True, back=False, flip=(0, 0, -2))
-        k.dot((0, 0, tall + .02), (.34, .30, .17), P["wood"], None, seg=10, rings=6, wet=K.DRY)
-    k.sway(first, lambda p: np.clip((at[2] + .25 - p[:, 2]) / .5, 0, 1) * .10)
-
-
 def cane(k, a, b, r, joints=3):
     """Bamboo: pale, with a dark ring at each joint."""
     a, b = Vector(a), Vector(b)

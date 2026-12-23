@@ -344,6 +344,47 @@ def penguin(k, back=False):
             k.v[i], k.n[i] = (k.v[i] - [0, 0, .1]) @ M.T + [0, 0, .1], k.n[i] @ M.T
 
 
+IGUANA = "#6CC24A", "#3C9440", "#E9F2A8", "#FF9A3D"
+IGUANA_EYES, IGUANA_EYE = [(-.125, -.70, .475), (.125, -.70, .475)], .098
+
+
+def iguana(k):
+    """A fat iguana lying flat with its legs all over the place, 1.1 m without the tail, facing -Y. Its belly is at z = 0."""
+    skin, dark, belly, frill = IGUANA
+    body = blend(limb([((0, .46, .17), .13), ((0, .15, .22), .225), ((0, -.20, .23), .225), ((0, -.50, .27), .15)], n=16), ball((0, -.70, .32), (.185, .20, .145)), ball((0, -.90, .29), (.135, .15, .095)), k=.07)
+    under = lambda p: p[:, 2] - .135 - .06 * C.smooth(-.45, -.75, p[:, 1])
+    saddle = lambda p: np.maximum(np.abs(np.mod(p[:, 1] + .60, .24) - .12) - .045, .245 - p[:, 2] + .35 * np.abs(p[:, 0]))
+    k.add(body, .028, skin, 1000, [Paint(dark, lambda p: np.maximum(saddle(p), -.46 - p[:, 1]), 0.0), Paint(belly, under, 0.0)], None, wet=.5, box_=((-.5, -1.2, -.1), (.5, .8, .7)))
+    for i in range(9):  # the frill down its back
+        y = -.52 + .118 * i
+        h = .15 - .006 * abs(i - 2) ** 1.5
+        top = .40 + .045 * math.sin(i / 8 * math.pi) - (.10 if i > 7 else 0)
+        k.pipe([((0, y, top - .05), .050), ((0, y + .05, top + h), .014)], frill, None, sides=6, n=3, wet=.4, flat=.6, up=(1, 0, 0))
+    k.pipe([((0, -.66, .20), .10), ((0, -.60, .09), .085), ((0, -.54, .02), .03)], frill, None, sides=8, n=5, wet=.4, flat=.35, up=(1, 0, 0))  # and under its chin
+    for s in (-1, 1):
+        for y, fwd, r in ((-.33, -.20, .062), (.30, .16, .078)):
+            foot = (s * .62, y + fwd * 1.1, .05)
+            k.pipe([((s * .15, y, .20), r * 1.1), ((s * .42, y - fwd * .25, .25), r), (foot, r * .72)], skin, None, sides=8, n=8, wet=.5)
+            for j in (-1, 0, 1):
+                k.pipe([(foot, r * .6), ((foot[0] + s * .13 * math.cos(j * .6), foot[1] - .10 * s * math.sin(j * .6) * s + math.copysign(.03, fwd), .03), .022)], dark, None, sides=5, n=2, wet=.5)
+        k.dot((s * .165, -.72, .27), (.03, .055, .055), dark, None, seg=9, rings=5, wet=.4)
+        k.dot((s * .045, -1.035, .325), (.016, .012, .016), dark, None, seg=6, rings=4, wet=.4)
+    k.pipe([((-.12, -.93, .275), .013), ((-.07, -1.02, .255), .015), ((0, -1.045, .262), .015), ((.07, -1.02, .255), .015), ((.12, -.93, .275), .013)], "#22602C", None, sides=5, n=9, wet=.3)
+    eyes(k, IGUANA_EYES, IGUANA_EYE, (0, -.85, .22), .52)
+
+
+def iguana_lids(k):
+    """Fast asleep: goes over its eyes."""
+    for at in IGUANA_EYES:
+        k.dot(at, IGUANA_EYE * 1.20, IGUANA[1], None, seg=12, rings=8, wet=.4, keep=lambda d: d[:, 2] * .80 - d[:, 1] * .20 > -.32)
+
+
+def iguana_tail(k):
+    """Hinged at its own origin, along +Y."""
+    skin, dark, _belly, _frill = IGUANA
+    k.pipe([((0, -.05, 0), .125), ((.02, .30, -.03), .098), ((.10, .65, -.06), .066), ((.28, .98, -.05), .036), ((.48, 1.18, -.02), .012)], lambda t: dark if int(t * 11) % 2 else skin, None, sides=9, n=23, wet=.5)
+
+
 def boulder(k, x, y, z, r, seed, tris=700, flat=1.0, pale="#EADDCB", stone="#CDBBA9", dark="#A08F8E"):
     """A granite whaleback: huge, round, darker where the tide gets to it."""
     g = random.Random(seed)

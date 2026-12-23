@@ -7,14 +7,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
 
 import build_beaches as B  # noqa: E402
-import build_starters as T  # noqa: E402
 import lib_props as K  # noqa: E402
 import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 import lib_vista as V  # noqa: E402
+from lib_resort import cupola, falls, grove, lawn, parasols, slide, strand, two, wing  # noqa: E402
 from export_glb import export_glb  # noqa: E402
 from lib_sculpt import smooth  # noqa: E402
 from lib_vista import mix, spot  # noqa: E402
@@ -22,10 +21,6 @@ from lib_vista import mix, spot  # noqa: E402
 P, WHITE = S.PALETTE, "#FFFFFF"
 OUT = "../../tools/shots/blockouts/"  # from art/export
 SEAT = math.pi + .22
-
-
-def two(a, b, seed, size=9):
-    return lambda p, n: mix(a, b, .5 + .5 * V.waves(p[:, 0], p[:, 1], seed, size))
 
 
 def folds(low, high, seed, z0, z1, a=5.0):
@@ -343,131 +338,7 @@ def palace():
 
 
 
-# -- resorts, after Mike's photos (2026-12-23). Our own buildings: no twin towers joined by an arch, nobody's real hotel ----------
-
-GLASS, GLASS2 = "#4FA9BC", "#8FD6DC"
-
-
-def wing(k, at, yaw, w, d, h, wall, trim, floors, bays, roof=None, rise=.35, win=(GLASS, GLASS2), seed=0):
-    """A block of hotel: soft corners, a grid of windows with a pale sill under each, a cornice, and a roof or a parapet.
-    Only the front and the sides: the camera never goes round."""
-    r = random.Random(seed)
-    c = min(w, d) * .10
-    front = [(-w / 2 + c, d / 2)] + [(-w / 2 + c + (w - 2 * c) * q / (2 * bays + 1), d / 2) for q in range(1, 2 * bays + 1)] + [(w / 2 - c, d / 2)]
-    path = [(-w / 2, -d / 2), (-w / 2, d / 2 - c), (-w / 2 + c * .3, d / 2 - c * .3)] + front + [(w / 2 - c * .3, d / 2 - c * .3), (w / 2, d / 2 - c), (w / 2, -d / 2)]
-    path = np.array(path)
-    n, m = len(path) - 1, 2 * floors + 2
-    lights = {(i, j): r.random() for i in range(n) for j in range(m)}
-
-    def f(u, v):
-        q = np.clip(u, 0, 1) * n
-        return np.stack([np.interp(q, range(n + 1), path[:, 0]), np.interp(q, range(n + 1), path[:, 1]), v * h], 1)
-
-    def col(u, v):
-        i, j = int(u * n), int(v * m)
-        if 3 < i < n - 3 and i % 2 == 0 and 0 < j < m - 1 and j % 2 == 1:
-            return win[0] if lights[i, j] < .62 else win[1]
-        if j == m - 1 or (3 <= i < n - 3 and j % 2 == 0 and j > 0 and i % 2 == 0):
-            return trim
-        return wall
-    with k.at(at, yaw):
-        k.sheet(f, n, m, col, None, wet=.15, flip=(0, -d, h * .5))
-        lip = np.concatenate([path, path[::-1][:0]])
-        k.pipe([((x * 1.03, y * 1.03, h), .035 * h ** .7 + .22) for x, y in lip[1:-1]], trim, None, sides=6, n=len(lip), wet=.2)
-        if roof:  # hipped, with eaves
-            def hip(u, v):
-                a = u * 2 * np.pi + np.pi / 4
-                x, y = (np.abs(g) ** .28 * np.sign(g) for g in (np.cos(a), np.sin(a)))
-                t = 1 - v
-                return np.stack([x * (w * .5 * 1.08 * t + max(w - d, 0) * .5 * v), y * d * .5 * 1.12 * t, h + .1 + d * rise * v], 1)
-            k.sheet(hip, 24, 3, roof, None, wet=.25, loop=True, flip=(0, 0, h - 3))
-        else:
-            k.sheet(lambda u, v: np.stack([(u - .5) * w * .96, (v - .5) * d * .96, np.full(len(u), h)], 1), 2, 1, trim, None, wet=.1, flip=(0, 0, 0))
-
-
-def cupola(k, x, y, z, r, col, gold=True):
-    k.turned([(r * .82, 0), (r * .82, r * .8), (r * 1.05, r * .86), (r * 1.05, r * 1.0), (r * .98, r * 1.05), (r * .90, r * 1.45), (r * .62, r * 1.85), (r * .22, r * 2.12), (0, r * 2.16)],
-             [WHITE, WHITE, WHITE, col, col, col, col, col], None, seg=16, at=(x, y, z), wet=.4)
-    if gold:
-        k.pipe([((x, y, z + r * 2.0), r * .10), ((x, y, z + r * 2.9), r * .03)], P["shell_light"], None, sides=6, n=2, wet=.5)
-
-
-def far_palm(k, at, tall_, seed, leaves=8, dark="#2F8F45", light="#77C95A"):
-    """A palm for the crowd: a couple of hundred triangles."""
-    r = random.Random(seed)
-    x, y, z = at
-    lean, way = r.uniform(.05, .20) * tall_, r.uniform(0, 6.28)
-    tx, ty = x + math.cos(way) * lean, y + math.sin(way) * lean * .4
-    k.pipe([((x, y, z - .5), .055 * tall_), ((x + (tx - x) * .35, y, z + tall_ * .5), .038 * tall_), ((tx, ty, z + tall_), .030 * tall_)], P["wood"], None, sides=5, n=4, wet=.1)
-    first = len(k.v)
-    for i in range(leaves):
-        a, L, up = 6.28 * i / leaves + r.uniform(-.2, .2), tall_ * r.uniform(.42, .54), r.uniform(.15, .55)
-
-        def f(u, v, a=a, L=L, up=up):
-            q, s = np.clip(u, 0, 1), v * 2 - 1
-            w = L * .19 * np.sin(np.pi * (.10 + .88 * q)) ** .8
-            out = L * q * (1 - .12 * q)
-            zz = tall_ + L * (up * q - (up + .62) * q ** 2.2) - np.abs(s) * w * .55
-            return np.stack([tx + np.cos(a) * out - np.sin(a) * s * w, ty + np.sin(a) * out + np.cos(a) * s * w, z + zz], 1)
-        k.sheet(f, 5, 2, lambda u, v, i=i: light if (i + int(v * 2)) % 2 else dark, None, wet=.35, back=True, flip=(tx, ty, z - 9))
-    k.sway(first, lambda p: np.full(len(p), .25))
-
-
-def grove(k, a, b, n, f0, f1, high, seed, z=0.0):
-    r = random.Random(seed)
-    for i in range(n):
-        d = a + (b - a) * (i + r.uniform(.1, .9)) / n
-        far_palm(k, spot(d, r.uniform(f0, f1), z), high * r.uniform(.8, 1.2), seed * 100 + i)
-
-
-def parasols(k, a, b, n, far, z, tops, size=1.0, straw=False):
-    for i in range(n):
-        o = spot(a + (b - a) * (i + .5) / n, far + (i % 2) * 2.5, z)
-        with k.at(o, .4 * i, size):
-            k.pipe([((0, 0, -.2), .09), ((0, 0, 2.3), .07)], P["wood"] if straw else WHITE, None, sides=5, n=2, wet=.2)
-            c = tops[i % len(tops)]
-            k.sheet(lambda u, v: np.stack([np.cos(u * 6.2832) * 1.75 * v, np.sin(u * 6.2832) * 1.75 * v, 3.1 - 1.15 * v ** 1.3], 1), 16, 3,
-                    (lambda u, v: P["wood"] if v > .67 and int(u * 16) % 2 else "#E3BC74" if v < .67 else "#CFA05C") if straw else (lambda u, v, c=c: WHITE if int(u * 8) % 2 else c), None, wet=.15, loop=True, back=True, flip=(0, 0, 0))
-
-
-def slide(k, pts, r, col, rim):
-    """A waterslide: a fat half pipe with water running down it."""
-    path = C.curve(pts, 34)
-    d = np.gradient(path, axis=0)
-    d /= np.linalg.norm(d, axis=1, keepdims=True)
-    side = np.cross(d, [0, 0, 1.0])
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    up = np.cross(side, d)
-
-    def at(u, v, rr):
-        q = np.clip(u, 0, 1) * (len(path) - 1)
-        g = lambda m: np.stack([np.interp(q, range(len(path)), m[:, i]) for i in range(3)], 1)
-        a = np.pi * (v * 1.1 - .05)
-        return g(path) - g(side) * (np.cos(a) * rr)[:, None] - g(up) * (np.sin(a) * rr)[:, None]
-    k.sheet(lambda u, v: at(u, v, r), 33, 8, lambda u, v: rim if v < .13 or v > .87 else col, None, wet=.7, back=True, flip=(0, 0, 60))
-    k.sheet(lambda u, v: at(u, .28 + .44 * v, r * .90), 33, 2, lambda u, v: WHITE if (int(u * 33) * 7) % 5 == 0 else "#8FE6F2", None, wet=.95, flip=(0, 0, -60))
-    for i in range(5, 33, 7):
-        x, y, z = path[i]
-        k.pipe([((x, y, z - r), r * .20), ((x, y, -1), r * .22)], WHITE, None, sides=6, n=2, wet=.2)
-
-
-def falls(k, at, wide, steps, high, deep, stone="#FFE9D6"):
-    """Pools stepping down to the beach, each spilling into the next."""
-    x, y, z = at
-    for i in range(steps):
-        y1, z1, w = y - i * deep, z + i * high, wide * (1 - .07 * i)
-        k.sheet(lambda u, v: np.stack([x + (u - .5) * w * 1.12, y1 + .25 + .2 * np.cos((u - .5) * 3), z1 + (v - 1) * high + .25], 1), 12, 1, stone, None, wet=.3, flip=(x, y1 - 5, z1))
-        k.sheet(lambda u, v: np.stack([x + (u - .5) * w * .86, y1 + .55 + .2 * np.cos((u - .5) * 3), z1 + (v - 1) * high + .30], 1), 17, 1, lambda u, v: WHITE if int(u * 17) % 3 == 0 else "#7FE0EE", None, wet=.9, flip=(x, y1 - 5, z1))
-        k.sheet(lambda u, v: np.stack([x + (u - .5) * w, y1 + .3 - v * deep, np.full(len(u), z1 + .28)], 1), 4, 1, "#49CFE3", None, wet=.95, flip=(x, y1, z1 - 9))
-
-
-def lawn(k, a, b, far, deep, deg, seed, green=("#3FA050", "#7CCB4E")):
-    V.ridge(k, [(a, deg), ((a + b) / 2, deg * 1.05), (b, deg)], far, deep, two(green[0], green[1], seed, 4), 44, 5, seed, .05, 6, .5)
-
-
-def strand(k, far, deep, tone=("#FFF3DA", "#FBE3BA")):
-    V.ridge(k, [(-40, .75), (0, .7), (40, .75)], far, deep, two(tone[0], tone[1], 3, 7), 44, 5, 4, .0, 9, .7)
-
+# Resorts after Mike's photos (2026-12-23), waiting for his go; the kit is lib_resort.py
 
 def grand():
     """The coral grand hotel: one crescent with its arms round the beach, stepping up to a single domed tower."""
@@ -553,70 +424,7 @@ def riviera():
     return near, k
 
 
-def cabana():
-    """Your own thatched cabana under two enormous green peaks, blue villas in the jungle."""
-    b = B.Near("#FFF0D2", "#E4C79C", "#FFF8E6")
-    k, on, pool = b.k, b.on, b.pool
-    # A deck and the lounger on the sand before it.
-    lounger(b)
-    x, y, z = on(0, 1.35)
-    for i in range(9):
-        q = -2.1 + 4.2 * i / 8
-        k.band(np.array([(q, .25, z + .10), (q, 1.2, z + .10), (q, 2.35, z + .10)]), np.tile([0, 0, 1.0], (3, 1)), "#D9A871" if i % 2 else "#CC9861", None, .235, .07, sides=6, square=4, wet=.25)
-    for q in (-1.95, 1.95):
-        for yy in (.35, 2.15):
-            k.pipe([((q, yy, z - .2), .15), ((q, yy, 4.15), .13)], "#FFF6E8", None, sides=8, n=3, wet=.2)
-        # A curtain, tied back.
-
-        def cloth(u, v, q=q):
-            s = 1 if q > 0 else -1
-            w = .30 + .55 * np.abs(v - .42) ** 1.1
-            return np.stack([q - s * (.10 + u * w), 2.32 + .10 * np.sin(u * 22), z + .15 + v * (4.0 - z)], 1)
-        k.sheet(cloth, 18, 10, "#FFE3D6", None, wet=.05, back=True, flip=(q, -9, 2))
-        k.pipe([((q + (.05 if q > 0 else -.05), 2.40, z + 2.0), .09), ((q - (.45 if q > 0 else -.45), 2.44, z + 2.0), .09)], P["coral"], None, sides=6, n=2, wet=.1)
-    T.thatch(k, Vector((0, 1.25, 3.95)), (2.5, 1.7), 1.15, 3)
-    pool(.1, 1.3, 2.9, 1.7, .2, .5)
-    for q, yy in ((-3.1, 3.0), (3.2, 2.6)):  # big glossy leaves in pots
-        px, py, pz = on(q, yy)
-        k.turned([(0, 0), (.36, 0), (.48, .62), (.42, .68), (0, .6)], WHITE, None, seg=14, at=(px, py, pz), wet=.5)
-        for i in range(7):
-            with k.at((px, py, pz + .6), 6.28 * i / 7 + .3):
-                g = 1.5 + .35 * (i % 3)
-                k.sheet(lambda u, v: np.stack([.2 + u * g * .75, (v - .5) * 2 * .30 * np.sin(np.pi * (.06 + .9 * np.clip(u, 0, 1))), g * (1.25 * u - .62 * u ** 2.4) - .10 * np.abs(v - .5)], 1), 8, 4, lambda u, v: "#9BE06A" if .25 < v < .75 else "#4FB64C", None, wet=.6, back=True, flip=(1, 0, -5))
-        pool(q, yy, .7, .9, .5)
-    near = b.done("near")
-    k = K.Props()
-    leaf, leaf2, rock = "#1F7A44", "#5DB24C", "#6F6470"
-
-    def jungle(seed, cut):
-        def f(p, n):
-            c = mix(leaf, leaf2, .5 + .6 * V.waves(p[:, 0], p[:, 2] * 1.3, seed, 3.2))
-            bare = smooth(cut - .10, cut + .10, (1 - np.abs(n[:, 2])) + .30 * V.waves(p[:, 0] * 1.6, p[:, 2] * .45, seed + 3, 4))
-            return c * (1 - bare[:, None]) + mix(rock, "#A8968F", .5 + .6 * V.waves(p[:, 0] * 2, p[:, 2] * .3, seed + 5, 3)) * bare[:, None]
-        return f
-    V.ridge(k, [(-40, 8), (-28, 7), (-16, 5.5), (-4, 4), (6, 5), (16, 7), (28, 9), (40, 8)], 158, 24, two("#7DB6A6", "#93C9A4", 3, 12), 70, 8, 5, .10, 18, .8)
-    V.ridge(k, [(3, 0), (7, 4), (10, 8.5), (12.8, 13.5), (14.6, 15.8), (16.4, 14.4), (19, 9.5), (23, 5.5), (28, 3), (34, 1)], 132, 18, jungle(7, .66), 90, 26, 9, .10, 7, 1.05)
-    V.ridge(k, [(-34, 7), (-27, 12), (-21, 18), (-17, 22.4), (-14.6, 24.0), (-12.8, 22.8), (-10.6, 17.5), (-8.6, 11), (-5.5, 5), (-1, 2), (3, 0)], 104, 20, jungle(4, .62), 110, 30, 6, .09, 6, 1.0)
-    # The foot of the hills, thick with trees.
-    V.ridge(k, [(-40, 3.6), (-20, 3.4), (-8, 2.6), (0, 2.2), (8, 2.8), (16, 4.4), (26, 5.2), (40, 5)], 66, 18, two(leaf, leaf2, 6, 2.6), 70, 9, 7, .16, 5, .7)
-    r = random.Random(5)
-    V.blobs(k, [(*spot(d, r.uniform(66, 74), r.uniform(.8, 2.4)), r.uniform(1.2, 2.1)) for d in np.linspace(-26, 26, 46)], "#2A8548", "#74C258", 5)
-    # The villas: pale blue, white lace, grey roofs.
-    for i, (d, f, zz, w) in enumerate(((13.8, 70, 4.0, 6.5), (18.6, 67, 2.8, 6.0), (9.2, 74, 2.6, 5.0))):
-        o = spot(d, f, zz)
-        wing(k, o, math.radians(d) * .5, w, 5, 3.0, "#BFE6F4", WHITE, 1, 3, "#8C94A8", .55, seed=i)
-        with k.at(o, math.radians(d) * .5):
-            for q in np.linspace(-.5, .5, 5):
-                k.pipe([((q * w * 1.1, 4.3, -3), .14), ((q * w * 1.1, 4.3, 2.5), .12)], WHITE, None, sides=5, n=2, wet=.2)
-            k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.3, 2.3 + v * 2.6, 3.3 - .9 * v], 1), 6, 1, "#A3ABBD", None, wet=.2, back=True, flip=(0, 0, -5))
-            k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.25, 4.7 + 0 * u, -2.0 + v * 2.2], 1), 15, 1, lambda u, v: WHITE if int(u * 15) % 2 else "#DCEBF5", None, wet=.2, flip=(0, -5, 0))
-    strand(k, 48, 12, ("#FFF7E4", "#FFECC8"))
-    parasols(k, -24, 24, 15, 52, .5, [WHITE], 1.15, True)
-    grove(k, -25, -7, 10, 56, 64, 8.0, 3, .8)
-    grove(k, 6, 25, 8, 56, 64, 7.0, 4, .8)
-    return near, k
-
-ALL = dict(crater=crater, tortoise=tortoise, towers=towers, loaf=loaf, steps=steps, puffin=puffin, jade=jade, palace=palace, grand=grand, riviera=riviera, cabana=cabana)
+ALL = dict(crater=crater, tortoise=tortoise, towers=towers, loaf=loaf, steps=steps, puffin=puffin, jade=jade, palace=palace, grand=grand, riviera=riviera)
 
 if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(ALL)
