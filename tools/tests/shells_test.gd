@@ -87,6 +87,15 @@ func _goals() -> void:
 		fine = fine and ids.size() == 3 and g.active.any(func(a: Dictionary) -> bool: return not Goals.is_run(a.id))
 	check(fine, "always three different goals, one of them adding up across runs")
 
+	# One that gets nowhere makes room, comes back a step easier, and not straight away.
+	var h := Goals.new({"active": [{"id": "net_shark"}, {"id": "islands", "have": 1}, {"id": "dist"}], "steps": {"net_shark": 2}}, 900.0)
+	for i in Goals.GIVE_UP:
+		check(h._has(&"net_shark"), "a stuck goal gets its %d runs" % Goals.GIVE_UP)
+		h.start_run()
+		h.on_event({"kind": &"island", "new": true})
+		h.end_run(900.0)
+	check(not h._has(&"net_shark") and int(h.steps[&"net_shark"]) == 1 and &"net_shark" in h.recent, "then it's swapped, and easier next time")
+
 
 func _shop() -> void:
 	var save: Node = root.get_node("Save")

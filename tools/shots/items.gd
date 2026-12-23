@@ -1,6 +1,6 @@
 extends Node
 ## A picture of every wardrobe item (and the shell, pickups, islands and sharks) on a clear background, from the real models:
-##   godot --path . res://tools/shots/items.tscn -- --debug-save=fresh     OUT_DIR (default res://assets/ui/items), PX (default 192). Then: godot --headless --path . --import
+##   godot --path . res://tools/shots/items.tscn -- --debug-save=fresh     OUT_DIR (default res://assets/ui/items), PX (default 192), ONLY=beach (names starting with that). Then: godot --headless --path . --import
 
 const HEAD := ["Skin", "Face"]
 const HEAD_SIZE := 1.42
@@ -21,7 +21,10 @@ func _ready() -> void:
 	if OS.get_environment("PX") != "":
 		_px = int(OS.get_environment("PX"))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
+	var only := OS.get_environment("ONLY")
 	for id: StringName in Cosmetics.ITEMS:
+		if not String(id).begins_with(only):
+			continue
 		var slot: StringName = Cosmetics.ITEMS[id].slot
 		var mi: MeshInstance3D
 		if slot == &"who":
@@ -53,11 +56,15 @@ func _ready() -> void:
 		var flat := slot == &"tube" or slot == &"board"
 		await _shoot(String(id), mi, Vector3(0, 1.0, 0.35) if flat else Vector3(0.45, 0.42, 1.0))
 	for n: String in ["pickup_shell", "pickup_coconut", "pickup_ink", "island_palm"]:
+		if not n.begins_with(only):
+			continue
 		var scene: Node3D = (load("res://art/export/%s.glb" % n) as PackedScene).instantiate()
 		for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			m.material_override = Character.PAINT
 		await _shoot(n, scene, Vector3(0, 1.0, 0.8))
 	for kind: StringName in [&"great_white", &"hammerhead", &"tiger", &"bull", &"megalodon"]:
+		if not ("shark_" + String(kind)).begins_with(only):
+			continue
 		var s := SharkView.new(kind)
 		await _shoot("shark_" + String(kind), s, Vector3(0.62, 0.34, 1.0))
 	get_tree().quit()
@@ -70,13 +77,13 @@ func _portrait(file: String, who: SwimmerView, size: float, up: float) -> void:
 	_still = false
 
 
-## A starter beach from above, where the lounger stands.
+## A starter beach as the title sees it, from a little higher.
 func _beach(id: String) -> void:
-	var scene: Node3D = (load("res://art/export/%s.glb" % Cosmetics.ITEMS[StringName(id)].model) as PackedScene).instantiate()
+	var scene: Node3D = (load("%s%s_near.glb" % [Beaches.DIR, Cosmetics.ITEMS[StringName(id)].place]) as PackedScene).instantiate()
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		m.material_override = OceanView.ISLAND
-	_crop = Rect2(-4.6, -4.4, 9.2, 9.2)
-	await _shoot(id, scene, Vector3(0, 1.0, 0.55))
+	_crop = Rect2(-3.9, -5.4, 7.4, 7.4)
+	await _shoot(id, scene, Vector3(0, 0.55, -1.0))
 	_crop = Rect2()
 
 

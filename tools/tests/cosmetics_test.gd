@@ -84,7 +84,7 @@ func _two_swimmers(save: Node, bather: SwimmerView) -> void:
 					ok(got[1].get_child_count() == 1, "%s %s %s: nothing for the shark to wear" % [who, body, bare])
 					got[1].free()
 	for id in Cosmetics.in_slot(&"beach"):
-		ok(ResourceLoader.exists("res://art/export/%s.glb" % Cosmetics.ITEMS[id].model), "%s: no beach" % id)
+		ok(Beaches.LIST.has(Cosmetics.ITEMS[id].place), "%s: no beach" % id)
 	for starter: Dictionary in [Cosmetics.STARTER, Cosmetics.STARTER_HER]:
 		for id: StringName in starter.values():
 			ok(Cosmetics.owned(id) and Cosmetics.fits(id, starter[&"who"]), "%s: a starter item must be free and fit" % id)

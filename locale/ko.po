@@ -36,10 +36,18 @@ msgid "Home Beach"
 msgstr "우리 해변"
 
 #: scripts/cosmetics.gd:109
+msgid "Waddle Cove"
+msgstr "뒤뚱뒤뚱 만"
+
+#: scripts/cosmetics.gd:110
+msgid "Cabana Cove"
+msgstr "카바나 만"
+
+#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "티키 바"
 
-#: scripts/cosmetics.gd:110
+#: scripts/cosmetics.gd:112
 msgid "Snow Day"
 msgstr "눈 오는 날"
 
@@ -207,83 +215,83 @@ msgstr ""
 "준비하는 중이에요.\n"
 "이 과정은 한 번만 진행돼요."
 
-#: scripts/goals.gd:15
+#: scripts/goals.gd:17
 msgid "Swim %d m in one run"
 msgstr "한 판에 %d m 헤엄치기"
 
-#: scripts/goals.gd:16
+#: scripts/goals.gd:18
 msgid "Collect %d shells"
 msgstr "조개 %d개 모으기"
 
-#: scripts/goals.gd:17
+#: scripts/goals.gd:19
 msgid "Make %d perfect dodges"
 msgstr "완벽 회피 %d번 하기"
 
-#: scripts/goals.gd:18
+#: scripts/goals.gd:20
 msgid "Reach %d islands"
 msgstr "섬 %d개 도착하기"
 
-#: scripts/goals.gd:19
+#: scripts/goals.gd:21
 msgid "Reach %d islands in one run"
 msgstr "한 판에 섬 %d개 도착하기"
 
-#: scripts/goals.gd:20
+#: scripts/goals.gd:22
 msgid "%d perfect dodges in one run"
 msgstr "한 판에 완벽 회피 %d번"
 
-#: scripts/goals.gd:21
+#: scripts/goals.gd:23
 msgid "Collect %d shells in one run"
 msgstr "한 판에 조개 %d개 모으기"
 
-#: scripts/goals.gd:22
+#: scripts/goals.gd:24
 msgid "Swim %d m without an island"
 msgstr "섬 없이 %d m 헤엄치기"
 
-#: scripts/goals.gd:23
+#: scripts/goals.gd:25
 msgid "Ride %d surfboards"
 msgstr "서핑보드 %d번 타기"
 
-#: scripts/goals.gd:24
+#: scripts/goals.gd:26
 msgid "Get %d sharks hit by a boat"
 msgstr "상어 %d마리 배에 부딪히게 하기"
 
-#: scripts/goals.gd:25
+#: scripts/goals.gd:27
 msgid "Trap %d sharks in nets"
 msgstr "상어 %d마리 그물에 가두기"
 
-#: scripts/goals.gd:26
+#: scripts/goals.gd:28
 msgid "Spin %d sharks in whirlpools"
 msgstr "상어 %d마리 소용돌이에 돌리기"
 
-#: scripts/goals.gd:27
+#: scripts/goals.gd:29
 msgid "Perfect-dodge the Hammerhead %d times"
 msgstr "귀상어 완벽 회피 %d번"
 
-#: scripts/goals.gd:28
+#: scripts/goals.gd:30
 msgid "Perfect-dodge the Tiger Shark %d times"
 msgstr "뱀상어 완벽 회피 %d번"
 
-#: scripts/goals.gd:29
+#: scripts/goals.gd:31
 msgid "Perfect-dodge the Bull Shark %d times"
 msgstr "황소상어 완벽 회피 %d번"
 
-#: scripts/goals.gd:30
+#: scripts/goals.gd:32
 msgid "Ride %d Megalodon waves"
 msgstr "메갈로돈 파도 %d번 타기"
 
-#: scripts/goals.gd:33
+#: scripts/goals.gd:35
 msgid "Get a shark hit by a boat"
 msgstr "상어를 배에 부딪히게 하기"
 
-#: scripts/goals.gd:34
+#: scripts/goals.gd:36
 msgid "Trap a shark in a net"
 msgstr "상어를 그물에 가두기"
 
-#: scripts/goals.gd:35
+#: scripts/goals.gd:37
 msgid "Spin a shark in a whirlpool"
 msgstr "상어를 소용돌이에 돌리기"
 
-#: scripts/goals.gd:36
+#: scripts/goals.gd:38
 msgid "Ride a Megalodon wave"
 msgstr "메갈로돈 파도 타기"
 
@@ -322,6 +330,10 @@ msgstr "잡동사니를 날려. 흔들리면 조심해!"
 #: scripts/ui/goal_list.gd:33
 msgid "DONE!"
 msgstr "완료!"
+
+#: scripts/ui/hud.gd:1004
+msgid "BEST IN %s m"
+msgstr "최고까지 %s m"
 
 #: scripts/ui/hud.gd:29
 msgid "The Great White got you"
@@ -371,7 +383,7 @@ msgstr "앞질러 가서 돌진해"
 msgid "It rams junk at you"
 msgstr "잡동사니를 날려"
 
-#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:806
 msgid "NEW BEST!"
 msgstr "신기록!"
 
@@ -451,189 +463,185 @@ msgstr "냠냠!"
 msgid "SNACK TIME!"
 msgstr "간식 시간!"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:880 scripts/ui/hud.gd:1120
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:761
 msgid "Best %s m"
 msgstr "최고 %s m"
 
-#: scripts/ui/hud.gd:763
+#: scripts/ui/hud.gd:768
 msgid "Hold to swim!"
 msgstr "길게 눌러 수영!"
 
-#: scripts/ui/hud.gd:784
+#: scripts/ui/hud.gd:789
 msgid "Safe!"
 msgstr "살았다!"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Point any way, even back"
 msgstr "어느 쪽이든, 뒤로도 가능"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Push further to sprint · Lift to float"
 msgstr "멀리 밀면 질주 · 떼면 둥둥"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:800
 msgid "Next up: %s"
 msgstr "다음 상대: %s"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:809
 msgid "+STAMINA"
 msgstr "+체력"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:810
 msgid "INNER TUBE!"
 msgstr "튜브!"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:811
 msgid "INK CLOUD!"
 msgstr "먹물 구름!"
 
-#: scripts/ui/hud.gd:807
+#: scripts/ui/hud.gd:812
 msgid "SURF'S UP!"
 msgstr "서핑 타임!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "CLOSE CALL!"
 msgstr "아슬아슬!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "PHEW!"
 msgstr "휴!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "TOO CLOSE!"
 msgstr "너무 가까워!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "WHOA!"
 msgstr "우와!"
 
-#: scripts/ui/hud.gd:812
+#: scripts/ui/hud.gd:817
 msgid "+%d shells"
 msgstr "조개 +%d"
 
-#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:819 scripts/ui/hud.gd:822
 msgid "PERFECT!"
 msgstr "완벽해!"
 
-#: scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:822
 msgid "Near misses give you stamina"
 msgstr "아슬아슬하게 피하면 체력 회복"
 
-#: scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:824
 msgid "Too tired!"
 msgstr "너무 지쳤어!"
 
-#: scripts/ui/hud.gd:823
+#: scripts/ui/hud.gd:828
 msgid "Turn hard when the red lane locks!"
 msgstr "빨간 길이 멈추면 확 꺾어!"
 
-#: scripts/ui/hud.gd:825
+#: scripts/ui/hud.gd:830
 msgid "SAVED BY THE TUBE!"
 msgstr "튜브 덕에 살았다!"
 
-#: scripts/ui/hud.gd:827
+#: scripts/ui/hud.gd:832
 msgid "Ouch! Jelly!"
 msgstr "앗! 해파리!"
 
-#: scripts/ui/hud.gd:829
+#: scripts/ui/hud.gd:834
 msgid "BONK!"
 msgstr "쿵!"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Find an island or a coconut"
 msgstr "섬이나 코코넛을 찾아"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Out of breath!"
 msgstr "숨이 차!"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:838
 msgid "THE SEA IS DIPPING..."
 msgstr "바다가 꺼진다..."
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "MEGALODON WAVE!"
 msgstr "메갈로돈 파도!"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "Sprint as it reaches you"
 msgstr "닿는 순간 질주해"
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:842
 msgid "WAVE RIDER!"
 msgstr "파도타기 성공!"
 
-#: scripts/ui/hud.gd:839
+#: scripts/ui/hud.gd:844
 msgid "SWAMPED!"
 msgstr "휩쓸렸다!"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Boat!"
 msgstr "배다!"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Swim behind it, or sprint past first"
 msgstr "뒤로 가거나 먼저 질주해"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:849
 msgid "WHAM!"
 msgstr "쾅!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:851
 msgid "BOAT BONK!"
 msgstr "배에 쿵!"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Buoy line!"
 msgstr "부표 줄!"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Swim through a green gap"
 msgstr "초록 틈으로 지나가"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:855
 msgid "NET!"
 msgstr "그물!"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Caught in a net!"
 msgstr "그물에 걸렸다!"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Push hard to tear free"
 msgstr "세게 밀어서 빠져나와"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:858
 msgid "Free!"
 msgstr "탈출!"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:860
 msgid "Shark in the net!"
 msgstr "상어가 그물에!"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:862
 msgid "WHIRLPOOL!"
 msgstr "소용돌이!"
 
-#: scripts/ui/hud.gd:859
+#: scripts/ui/hud.gd:864
 msgid "Dizzy shark!"
 msgstr "상어가 어질어질!"
 
-#: scripts/ui/hud.gd:890
+#: scripts/ui/hud.gd:895
 msgid "SPRINT NOW!"
 msgstr "지금 질주!"
 
-#: scripts/ui/hud.gd:965
+#: scripts/ui/hud.gd:970
 msgid "TIRED!"
 msgstr "지쳤다!"
-
-#: scripts/ui/hud.gd:999
-msgid "BEST IN %s m"
-msgstr "최고까지 %s m"
 
 #: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
@@ -691,6 +699,6 @@ msgstr "착용 중"
 msgid "Yours"
 msgstr "보유"
 
-#: scripts/view/ocean_view.gd:706
+#: scripts/view/ocean_view.gd:769
 msgid "BEST"
 msgstr "최고"

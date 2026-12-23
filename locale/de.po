@@ -36,10 +36,18 @@ msgid "Home Beach"
 msgstr "Heimatstrand"
 
 #: scripts/cosmetics.gd:109
+msgid "Waddle Cove"
+msgstr "Watschelbucht"
+
+#: scripts/cosmetics.gd:110
+msgid "Cabana Cove"
+msgstr "Cabana-Bucht"
+
+#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Tiki-Bar"
 
-#: scripts/cosmetics.gd:110
+#: scripts/cosmetics.gd:112
 msgid "Snow Day"
 msgstr "Schneetag"
 
@@ -207,83 +215,83 @@ msgstr ""
 "Alles wird vorbereitet.\n"
 "Das passiert nur einmal."
 
-#: scripts/goals.gd:15
+#: scripts/goals.gd:17
 msgid "Swim %d m in one run"
 msgstr "Schwimm %d m am Stück"
 
-#: scripts/goals.gd:16
+#: scripts/goals.gd:18
 msgid "Collect %d shells"
 msgstr "Sammle %d Muscheln"
 
-#: scripts/goals.gd:17
+#: scripts/goals.gd:19
 msgid "Make %d perfect dodges"
 msgstr "Weiche %d-mal perfekt aus"
 
-#: scripts/goals.gd:18
+#: scripts/goals.gd:20
 msgid "Reach %d islands"
 msgstr "Erreiche %d Inseln"
 
-#: scripts/goals.gd:19
+#: scripts/goals.gd:21
 msgid "Reach %d islands in one run"
 msgstr "Erreiche %d Inseln am Stück"
 
-#: scripts/goals.gd:20
+#: scripts/goals.gd:22
 msgid "%d perfect dodges in one run"
 msgstr "%d-mal perfekt ausweichen am Stück"
 
-#: scripts/goals.gd:21
+#: scripts/goals.gd:23
 msgid "Collect %d shells in one run"
 msgstr "Sammle %d Muscheln am Stück"
 
-#: scripts/goals.gd:22
+#: scripts/goals.gd:24
 msgid "Swim %d m without an island"
 msgstr "Schwimm %d m ohne Insel"
 
-#: scripts/goals.gd:23
+#: scripts/goals.gd:25
 msgid "Ride %d surfboards"
 msgstr "Reite %d Surfbretter"
 
-#: scripts/goals.gd:24
+#: scripts/goals.gd:26
 msgid "Get %d sharks hit by a boat"
 msgstr "Lass %d Haie vom Boot rammen"
 
-#: scripts/goals.gd:25
+#: scripts/goals.gd:27
 msgid "Trap %d sharks in nets"
 msgstr "Fang %d Haie in Netzen"
 
-#: scripts/goals.gd:26
+#: scripts/goals.gd:28
 msgid "Spin %d sharks in whirlpools"
 msgstr "Dreh %d Haie im Strudel"
 
-#: scripts/goals.gd:27
+#: scripts/goals.gd:29
 msgid "Perfect-dodge the Hammerhead %d times"
 msgstr "Weiche dem Hammerhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:28
+#: scripts/goals.gd:30
 msgid "Perfect-dodge the Tiger Shark %d times"
 msgstr "Weiche dem Tigerhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:29
+#: scripts/goals.gd:31
 msgid "Perfect-dodge the Bull Shark %d times"
 msgstr "Weiche dem Bullenhai %d-mal perfekt aus"
 
-#: scripts/goals.gd:30
+#: scripts/goals.gd:32
 msgid "Ride %d Megalodon waves"
 msgstr "Reite %d Megalodon-Wellen"
 
-#: scripts/goals.gd:33
+#: scripts/goals.gd:35
 msgid "Get a shark hit by a boat"
 msgstr "Lass einen Hai vom Boot rammen"
 
-#: scripts/goals.gd:34
+#: scripts/goals.gd:36
 msgid "Trap a shark in a net"
 msgstr "Fang einen Hai im Netz"
 
-#: scripts/goals.gd:35
+#: scripts/goals.gd:37
 msgid "Spin a shark in a whirlpool"
 msgstr "Dreh einen Hai im Strudel"
 
-#: scripts/goals.gd:36
+#: scripts/goals.gd:38
 msgid "Ride a Megalodon wave"
 msgstr "Reite eine Megalodon-Welle"
 
@@ -322,6 +330,10 @@ msgstr "Er rammt Treibgut auf dich. Achte aufs Wackeln!"
 #: scripts/ui/goal_list.gd:33
 msgid "DONE!"
 msgstr "GESCHAFFT!"
+
+#: scripts/ui/hud.gd:1004
+msgid "BEST IN %s m"
+msgstr "REKORD IN %s m"
 
 #: scripts/ui/hud.gd:29
 msgid "The Great White got you"
@@ -371,7 +383,7 @@ msgstr "Er überholt, dann greift er an"
 msgid "It rams junk at you"
 msgstr "Er rammt Treibgut auf dich"
 
-#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:806
 msgid "NEW BEST!"
 msgstr "NEUER REKORD!"
 
@@ -451,189 +463,185 @@ msgstr "MAMPF!"
 msgid "SNACK TIME!"
 msgstr "SNACKZEIT!"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:880 scripts/ui/hud.gd:1120
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:761
 msgid "Best %s m"
 msgstr "Rekord %s m"
 
-#: scripts/ui/hud.gd:763
+#: scripts/ui/hud.gd:768
 msgid "Hold to swim!"
 msgstr "Halten zum Schwimmen!"
 
-#: scripts/ui/hud.gd:784
+#: scripts/ui/hud.gd:789
 msgid "Safe!"
 msgstr "Sicher!"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Point any way, even back"
 msgstr "In jede Richtung, auch zurück"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Push further to sprint · Lift to float"
 msgstr "Weiter ziehen: Sprint · Loslassen: treiben"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:800
 msgid "Next up: %s"
 msgstr "Als Nächstes: %s"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:809
 msgid "+STAMINA"
 msgstr "+AUSDAUER"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:810
 msgid "INNER TUBE!"
 msgstr "SCHWIMMREIFEN!"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:811
 msgid "INK CLOUD!"
 msgstr "TINTENWOLKE!"
 
-#: scripts/ui/hud.gd:807
+#: scripts/ui/hud.gd:812
 msgid "SURF'S UP!"
 msgstr "AUFS BRETT!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "CLOSE CALL!"
 msgstr "KNAPP!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "PHEW!"
 msgstr "PUH!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "TOO CLOSE!"
 msgstr "ZU NAH!"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "WHOA!"
 msgstr "WOW!"
 
-#: scripts/ui/hud.gd:812
+#: scripts/ui/hud.gd:817
 msgid "+%d shells"
 msgstr "+%d Muscheln"
 
-#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:819 scripts/ui/hud.gd:822
 msgid "PERFECT!"
 msgstr "PERFEKT!"
 
-#: scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:822
 msgid "Near misses give you stamina"
 msgstr "Knappes Ausweichen gibt Ausdauer"
 
-#: scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:824
 msgid "Too tired!"
 msgstr "Zu müde!"
 
-#: scripts/ui/hud.gd:823
+#: scripts/ui/hud.gd:828
 msgid "Turn hard when the red lane locks!"
 msgstr "Dreh scharf ab, wenn die rote Bahn steht!"
 
-#: scripts/ui/hud.gd:825
+#: scripts/ui/hud.gd:830
 msgid "SAVED BY THE TUBE!"
 msgstr "REIFEN SEI DANK!"
 
-#: scripts/ui/hud.gd:827
+#: scripts/ui/hud.gd:832
 msgid "Ouch! Jelly!"
 msgstr "Autsch! Qualle!"
 
-#: scripts/ui/hud.gd:829
+#: scripts/ui/hud.gd:834
 msgid "BONK!"
 msgstr "BONK!"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Find an island or a coconut"
 msgstr "Such eine Insel oder Kokosnuss"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Out of breath!"
 msgstr "Außer Puste!"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:838
 msgid "THE SEA IS DIPPING..."
 msgstr "DAS MEER SINKT AB ..."
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "MEGALODON WAVE!"
 msgstr "MEGALODON-WELLE!"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "Sprint as it reaches you"
 msgstr "Sprinte, wenn sie dich erreicht"
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:842
 msgid "WAVE RIDER!"
 msgstr "WELLENREITER!"
 
-#: scripts/ui/hud.gd:839
+#: scripts/ui/hud.gd:844
 msgid "SWAMPED!"
 msgstr "ÜBERSPÜLT!"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Boat!"
 msgstr "Boot!"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Swim behind it, or sprint past first"
 msgstr "Dahinter durch oder vorher vorbeisprinten"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:849
 msgid "WHAM!"
 msgstr "RUMS!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:851
 msgid "BOAT BONK!"
 msgstr "VOM BOOT GERAMMT!"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Buoy line!"
 msgstr "Bojenkette!"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Swim through a green gap"
 msgstr "Schwimm durch eine grüne Lücke"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:855
 msgid "NET!"
 msgstr "NETZ!"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Caught in a net!"
 msgstr "Im Netz gefangen!"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Push hard to tear free"
 msgstr "Zieh kräftig, um dich loszureißen"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:858
 msgid "Free!"
 msgstr "Frei!"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:860
 msgid "Shark in the net!"
 msgstr "Hai im Netz!"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:862
 msgid "WHIRLPOOL!"
 msgstr "STRUDEL!"
 
-#: scripts/ui/hud.gd:859
+#: scripts/ui/hud.gd:864
 msgid "Dizzy shark!"
 msgstr "Schwindliger Hai!"
 
-#: scripts/ui/hud.gd:890
+#: scripts/ui/hud.gd:895
 msgid "SPRINT NOW!"
 msgstr "JETZT SPRINTEN!"
 
-#: scripts/ui/hud.gd:965
+#: scripts/ui/hud.gd:970
 msgid "TIRED!"
 msgstr "MÜDE!"
-
-#: scripts/ui/hud.gd:999
-msgid "BEST IN %s m"
-msgstr "REKORD IN %s m"
 
 #: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
@@ -691,6 +699,6 @@ msgstr "Angezogen"
 msgid "Yours"
 msgstr "Deins"
 
-#: scripts/view/ocean_view.gd:706
+#: scripts/view/ocean_view.gd:769
 msgid "BEST"
 msgstr "REKORD"

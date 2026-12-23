@@ -76,6 +76,6 @@ void fragment() {
 	}
 	col = mix(col, col * vec3(0.18, 0.22, 0.45), dip);
 	a = mix(a, max(a, 0.62), dip);
-	ALBEDO = airy(col, -VERTEX.z);
+	ALBEDO = airy(col * sea_mood, -VERTEX.z);
 	ALPHA = a;
 }

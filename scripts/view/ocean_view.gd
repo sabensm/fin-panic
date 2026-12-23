@@ -9,7 +9,6 @@ const SEA_FLOOR := preload("res://assets/materials/sea_floor.tres")
 const ISLAND := preload("res://assets/materials/island.tres")
 const MODELS := {
 	&"island_palm": preload("res://art/export/island_palm.glb"),
-	&"island_beach": preload("res://art/export/island_beach.glb"),
 	&"shell": preload("res://art/export/pickup_shell.glb"),
 	&"island_sandbar": preload("res://art/export/island_sandbar.glb"),
 	&"island_lighthouse": preload("res://art/export/island_lighthouse.glb"),
@@ -42,7 +41,7 @@ const BATCHES := {&"shell": 64, &"nut": 64, &"coconut": 16, &"jelly": 64, &"floa
 	&"ring": 16, &"ink": 8, &"barrel": 24, &"log": 24, &"seaweed": 24, &"floor_reef": 12, &"floor_kelp": 12, &"floor_anchor": 6, &"floor_star": 12,
 	&"crab": 6}
 ## The crabs that live on an island: where (x, height, z, as built) and which way they face.
-const CRABS := {&"beach": [[Vector3(-1.9, 0.645, -4.6), 0.5], [Vector3(1.5, 0.635, -4.5), -0.4]], &"palm": [[Vector3(1.75, 0.505, 1.35), 0.35]]}
+const CRABS := {&"beach": [[Vector3(4.6, 0.60, -3.6), 0.5]], &"palm": [[Vector3(1.75, 0.505, 1.35), 0.35]]}
 const SEAWEED_BUILT_AT := 2.6  ## m, its radius in build_props.py
 const BOATS := [&"boat_navy", &"boat_orange", &"boat_teal"]
 const NOISE := preload("res://assets/textures/water_noise.png")
@@ -61,6 +60,8 @@ const HALO := preload("res://assets/shaders/halo.gdshader")
 const LAMP := Vector3(-0.70, 3.65, -0.75)  ## the lighthouse's, as built
 const BEACH_HALF := Vector2(12.0, 7.0)  ## m, BEACH in build_islands.py
 const BEACH_BACK := 2.0  ## m the beach's middle lies behind its sim position
+const WARM_AT := Vector3(0, 1.6, 4.4)  ## in front of the title's camera
+const HURRY := 2.5  ## a second touch plays the opening this much faster
 const MAX_SHORES := 6  ## as in water.gdshader
 const FLOOR_Y := -2.6
 ## Half size (m) of the soft shadow under each floating thing (bible LT-7).
@@ -117,14 +118,11 @@ var rest_k := 1.0  ## 0 swimming view .. 1 close-up on the resting swimmer
 var title_mode := false  ## the title screen: the swimmer sunbathes, seen from close by
 var opening_t := -1.0  ## s into the opening (up off the lounger and into the sea); below 0 it isn't playing
 var hurry := false  ## a second touch: get on with it
-var _close := 0.0  ## 1 on the lounger .. 0 the usual camera
-var _close_at := Vector3.ZERO  ## what the close camera follows
-
+var card: Postcard  ## the title's beach, sky, light and camera; hidden during a swim
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
-var shop_beach := false  ## choosing a beach: the camera stands back
+var shop_beach := false  ## choosing a beach: the title's picture, with them back on their seat
 var _beach_k := 0.0
-var _beach: StringName = &"beach_home"  ## Cosmetics.ITEMS: which one every run starts on
 var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
@@ -183,8 +181,8 @@ func _ready() -> void:
 ## appearance uploads the mesh and builds the pipeline in the middle of a chase.
 func _warm_up() -> void:
 	var n := Node3D.new()
-	n.position = SwimmerView.LOUNGE
-	n.scale = Vector3.ONE * 0.004
+	n.position = WARM_AT
+	n.scale = Vector3.ONE * 0.001
 	add_child(n)
 	_warm_node = n
 	for kind: StringName in SharkView.MODELS:
@@ -268,12 +266,14 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
-	_beach = Cosmetics.outfit()[&"beach"]
 	add_child(_swimmer)
 	opening_t = -1.0
 	hurry = false
-	_close = 1.0 if title_mode else 0.0
-	_close_at = SwimmerView.LOUNGE
+	_set_beach(Beaches.current())
+	if title_mode:
+		card.rest()
+	else:
+		card.leave()
 	cam_x = sim.pos.x * 0.5
 	cam_y = sim.pos.y
 	_best_line.visible = sim.best > 1.0
@@ -286,7 +286,9 @@ func set_sim(s: RunSim) -> void:
 func play_opening() -> void:
 	opening_t = 0.0
 	hurry = false
+	card.start()
 	Feel.on_event({"kind": &"wake"})
+	Feel.on_event({"kind": StringName("gag_" + card.data.gag)})
 
 
 func opening_done() -> bool:
@@ -296,14 +298,29 @@ func opening_done() -> bool:
 ## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
 func wear(outfit: Dictionary) -> void:
 	_swimmer.wear(outfit)
-	var beach: StringName = outfit.get(&"beach", &"beach_home")
-	if beach == _beach:
+	if not _set_beach(Beaches.current(outfit)):
 		return
-	_beach = beach
+	card.rest()
 	for isl in sim.islands:
 		if isl.kind == &"beach" and _nodes.has(isl.id):
 			_nodes[isl.id].queue_free()
 			_nodes.erase(isl.id)
+
+
+## The title's beach, and how they lie there. False if it's that one already.
+func _set_beach(id: StringName) -> bool:
+	var seat: Array = Beaches.line(id).seat
+	_swimmer.seat = seat[0]
+	_swimmer.seat_yaw = seat[1]
+	_swimmer.seat_lean = seat[2]
+	if card and card.id == id:
+		return false
+	if card:
+		card.queue_free()
+	card = Postcard.new()
+	add_child(card)
+	card.setup(id)
+	return true
 
 
 ## The wardrobe is open on this slot: the tube goes round their waist, the board stands beside them.
@@ -317,8 +334,8 @@ func show_slot(slot: StringName, outfit: Dictionary) -> void:
 		_prop = SwimmerView.loose("Board", outfit[&"board"])
 		add_child(_prop)
 		_prop.scale = Vector3.ONE * SwimmerView.SIZE
-		_prop.position = w(sim.pos) + Vector3(1.9, 1.3, 0.0)
-		_prop.rotation_degrees = Vector3(62, 0, -6)
+		_prop.position = Postcard.SHOP_SPOT + Vector3(-1.9, 1.3, 0.0)
+		_prop.rotation_degrees = Vector3(62, 180, 6)
 
 
 func w(p: Vector2, h := 0.0) -> Vector3:
@@ -331,12 +348,13 @@ func _process(dt: float) -> void:
 	_begin_batches()
 	_sync_islands()
 	_sync_items(dt)
-	_sync_lanes()
+	if card.turn > 0.4:  # not behind the title's beach
+		_sync_lanes()
 	_sync_floor()
 	if _warm > 0 and dt > 0.0:
 		_warm -= 1
 		for key: StringName in BATCHES:
-			_put(key, SwimmerView.LOUNGE, Basis.from_scale(Vector3.ONE * 0.004))
+			_put(key, WARM_AT, Basis.from_scale(Vector3.ONE * 0.004))
 		if _warm == 0:
 			_warm_node.queue_free()
 	_sync_sharks(dt)
@@ -419,34 +437,27 @@ func _update_camera(dt: float, snap := false) -> void:
 	var sh := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * shake * 0.6
 	# Resting (Mike: "you can hardly see our swimmer on the island"): the camera comes down close to them.
 	var resting := sim.mode == RunSim.Mode.REST
-	var want := (0.45 if title_mode or opening_t >= 0.0 else 1.0) if resting else 0.0
+	var want := 1.0 if resting and card.turn >= 1.0 else 0.0
 	rest_k = want if snap else move_toward(rest_k, want, dt * (1.1 if resting else 1.8))
 	var k := smoothstep(0.0, 1.0, rest_k)
 	var rx := lerpf(cam_x, sim.pos.x, k)
 	var look := Vector3(rx, 0.0, -cam_y - lerpf(3.5, -0.6, k))
 	cam.position = Vector3(rx + k * 1.5, lerpf(26.0, 9.5, k), -cam_y + lerpf(11.0, 6.5, k)) + sh
-	# The opening (Mike: "a bit more zoomed in on the player"): close on the lounger, along down the sand, out as they dive.
+	cam.look_at(look + sh, Vector3.UP)
 	if sim.mode == RunSim.Mode.SWIM:
 		opening_t = -1.0
-	if not title_mode and (opening_t < 0.0 or opening_t > SwimmerView.RUN + 0.1):
-		_close = move_toward(_close, 0.0, dt / 1.3)
-	if _close > 0.0:
-		var c := smoothstep(0.0, 1.0, _close)
-		var at := _swimmer.hips() if opening_t >= 0.0 or sim.mode == RunSim.Mode.SWIM else SwimmerView.LOUNGE
-		_close_at = at if snap else _close_at.lerp(at, 1.0 - exp(-dt * 5.0))
-		var push := 0.6 * smoothstep(0.0, 0.3, opening_t)
-		cam.position = cam.position.lerp(Vector3(_close_at.x * 0.6 + 0.9, 9.8 - push, _close_at.z + 5.2 - push), c)
-		look = look.lerp(Vector3(_close_at.x * 0.6 + 0.1, 0.6, _close_at.z - 1.7), c)
-	shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
-	if shop_k > 0.0:
-		var s := smoothstep(0.0, 1.0, shop_k)
-		cam.position = cam.position.lerp(Vector3(rx, 4.9, -cam_y + 6.9), s)
-		look = look.lerp(Vector3(rx, 0.15, -cam_y + 0.6), s)
-		_beach_k = move_toward(_beach_k, 1.0 if shop_beach else 0.0, dt * 2.5)
-		var far := smoothstep(0.0, 1.0, _beach_k) * s
-		cam.position = cam.position.lerp(Vector3(0.6, 14.0, 13.6), far)
-		look = look.lerp(Vector3(0.3, 0.0, 5.6), far)
-	cam.look_at(look + sh, Vector3.UP)
+	if card.visible:
+		card.step(dt * (HURRY if hurry else 1.0), _swimmer, sim.t, cam_y)
+		for f in card.feet():
+			_shade_top_at(Vector3(f.x, f.y + 0.03, f.z), Vector2(f.w, f.w * 0.8))
+	if card.turn < 1.0:
+		card.pose_camera(cam, cam.transform, _swimmer.hips())
+		shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
+		if shop_k > 0.0:
+			_beach_k = move_toward(_beach_k, 1.0 if shop_beach else 0.0, dt * 2.5)
+			var spot := card.shop_camera(cam).interpolate_with(card.shop_camera(cam, true), smoothstep(0.0, 1.0, _beach_k))
+			cam.transform = cam.transform.interpolate_with(spot, smoothstep(0.0, 1.0, shop_k))
+		card.follow(cam)
 	if _finale:
 		_finale.pose_camera(cam)
 
@@ -792,12 +803,14 @@ func _sync_islands() -> void:
 			deck.position.y = sin(sim.t * 1.3 + isl.id) * 0.05
 			deck.rotation = Vector3(sin(sim.t * 0.9 + isl.id) * 0.016, 0.0, sin(sim.t * 1.1) * 0.016)
 			_shade(n.position, Vector2.ONE * float(isl.r) * 1.18)
-		if CRABS.has(isl.kind) and (isl.kind != &"beach" or _beach == &"beach_home") and absf(cam_y - float(isl.y)) < 60.0:
+		if CRABS.has(isl.kind) and absf(cam_y - float(isl.y)) < 60.0 and (isl.kind != &"beach" or card.id == Beaches.HOME):
 			for i in (CRABS[isl.kind] as Array).size():
 				_crab(isl, i)
 	if changed:
 		_sync_shores()
 	var stand := w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6)
+	if shop_mode:
+		stand = Postcard.SHOP_SPOT
 	if _in_opening():
 		stand = _swimmer.hips() if opening_t > SwimmerView.WAKE and opening_t < SwimmerView.DIVE - 0.25 else Vector3(0, 0, 1e6)
 	ISLAND.set_shader_parameter("stand", Vector3(stand.x, 0.0, stand.z))
@@ -845,11 +858,7 @@ func _make_island(isl: Dictionary) -> Node3D:
 	var r := float(isl.r)
 	n.position = w(Vector2(isl.x, isl.y))
 	if isl.kind == &"beach":
-		var beach := model(&"island_beach", ISLAND)
-		if _beach != &"beach_home":  # the others are only loaded when they're wanted
-			var scene: Node = (load("res://art/export/%s.glb" % Cosmetics.ITEMS[_beach].model) as PackedScene).instantiate()
-			beach.mesh = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-			scene.free()
+		var beach := Postcard.near(card.id)
 		beach.position.z = BEACH_BACK
 		n.add_child(beach)
 		return n
@@ -1064,7 +1073,7 @@ func _rope_row(it: Dictionary) -> void:
 # --- Swimmer ---------------------------------------------------------------------------------------------------
 
 func _in_opening() -> bool:
-	return sim.mode == RunSim.Mode.REST and not shop_mode and (title_mode or opening_t >= 0.0)
+	return sim.mode == RunSim.Mode.REST and (not shop_mode or shop_beach) and (title_mode or opening_t >= 0.0)
 
 
 func _sync_swimmer(dt: float) -> void:
@@ -1076,7 +1085,7 @@ func _sync_swimmer(dt: float) -> void:
 		s.place(SwimmerView.DIVE_AT)
 		if opening_t >= 0.0:
 			var was := opening_t
-			opening_t += dt * (2.5 if hurry else 1.0)
+			opening_t += dt * (HURRY if hurry else 1.0)
 			for cue: Array in [[SwimmerView.WAKE, &"hop"], [SwimmerView.RUN, &"leap"]]:
 				if was < float(cue[0]) and opening_t >= float(cue[0]):
 					Feel.on_event({"kind": cue[1]})
@@ -1085,13 +1094,13 @@ func _sync_swimmer(dt: float) -> void:
 		s.opening(sim, dt, opening_t)
 		return
 	if resting and dt > 0.0:
-		s.place(w(sim.pos, 0.0))  # off the lounger to the wardrobe's spot
-	s.position = w(sim.pos, 0.0)
+		s.place(Postcard.SHOP_SPOT if shop_mode else w(sim.pos, 0.0))  # off the lounger to the wardrobe's spot
+	s.position = Postcard.SHOP_SPOT if shop_mode else w(sim.pos, 0.0)
 	s.sync(sim, dt)
 	if s.stroked:
 		Feel.on_event({"kind": &"stroke", "effort": sim.effort})
 	if resting:
-		s.rotation.y = 0.0
+		s.rotation.y = PI if shop_mode else 0.0  # facing us
 	else:
 		s.rotation.y = -sim.heading  # the way they face is the way they swim
 		var thrown := SwimmerView.fly(sim)

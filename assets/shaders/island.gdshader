@@ -23,7 +23,7 @@ void fragment() {
 	vec2 d = wp.xz - stand.xz;
 	if (dot(d, d) < 9.0) {
 		float feet = 1.0 - smoothstep(0.10, 1.0, length(d / vec2(0.85, 0.55)));
-		vec2 away = normalize(vec2(0.64, -0.77));  // from the sun
+		vec2 away = normalize(-sun_dir.xz);  // from the sun
 		vec2 q = vec2(dot(d, away) - 0.85, dot(d, vec2(-away.y, away.x)));
 		float body = 1.0 - smoothstep(0.45, 1.0, length(q / vec2(1.25, 0.62)));
 		float k = max(feet * 0.60, body * 0.42) * (1.0 - smoothstep(1.2, 1.7, wp.y));

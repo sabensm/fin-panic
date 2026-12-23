@@ -36,10 +36,18 @@ msgid "Home Beach"
 msgstr "いつものビーチ"
 
 #: scripts/cosmetics.gd:109
+msgid "Waddle Cove"
+msgstr "よちよち入り江"
+
+#: scripts/cosmetics.gd:110
+msgid "Cabana Cove"
+msgstr "カバナ入り江"
+
+#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "ティキバー"
 
-#: scripts/cosmetics.gd:110
+#: scripts/cosmetics.gd:112
 msgid "Snow Day"
 msgstr "雪の日"
 
@@ -207,83 +215,83 @@ msgstr ""
 "準備しています。\n"
 "これは最初の一回だけです。"
 
-#: scripts/goals.gd:15
+#: scripts/goals.gd:17
 msgid "Swim %d m in one run"
 msgstr "1回で%d m泳ぐ"
 
-#: scripts/goals.gd:16
+#: scripts/goals.gd:18
 msgid "Collect %d shells"
 msgstr "貝がらを%d個集める"
 
-#: scripts/goals.gd:17
+#: scripts/goals.gd:19
 msgid "Make %d perfect dodges"
 msgstr "パーフェクト回避を%d回"
 
-#: scripts/goals.gd:18
+#: scripts/goals.gd:20
 msgid "Reach %d islands"
 msgstr "島に%d回着く"
 
-#: scripts/goals.gd:19
+#: scripts/goals.gd:21
 msgid "Reach %d islands in one run"
 msgstr "1回で島に%d回着く"
 
-#: scripts/goals.gd:20
+#: scripts/goals.gd:22
 msgid "%d perfect dodges in one run"
 msgstr "1回でパーフェクト回避を%d回"
 
-#: scripts/goals.gd:21
+#: scripts/goals.gd:23
 msgid "Collect %d shells in one run"
 msgstr "1回で貝がらを%d個集める"
 
-#: scripts/goals.gd:22
+#: scripts/goals.gd:24
 msgid "Swim %d m without an island"
 msgstr "島に寄らず%d m泳ぐ"
 
-#: scripts/goals.gd:23
+#: scripts/goals.gd:25
 msgid "Ride %d surfboards"
 msgstr "サーフボードに%d回乗る"
 
-#: scripts/goals.gd:24
+#: scripts/goals.gd:26
 msgid "Get %d sharks hit by a boat"
 msgstr "サメを%d匹ボートにぶつける"
 
-#: scripts/goals.gd:25
+#: scripts/goals.gd:27
 msgid "Trap %d sharks in nets"
 msgstr "サメを%d匹あみにかける"
 
-#: scripts/goals.gd:26
+#: scripts/goals.gd:28
 msgid "Spin %d sharks in whirlpools"
 msgstr "サメを%d匹うず潮で回す"
 
-#: scripts/goals.gd:27
+#: scripts/goals.gd:29
 msgid "Perfect-dodge the Hammerhead %d times"
 msgstr "シュモクザメをパーフェクト回避%d回"
 
-#: scripts/goals.gd:28
+#: scripts/goals.gd:30
 msgid "Perfect-dodge the Tiger Shark %d times"
 msgstr "イタチザメをパーフェクト回避%d回"
 
-#: scripts/goals.gd:29
+#: scripts/goals.gd:31
 msgid "Perfect-dodge the Bull Shark %d times"
 msgstr "オオメジロザメをパーフェクト回避%d回"
 
-#: scripts/goals.gd:30
+#: scripts/goals.gd:32
 msgid "Ride %d Megalodon waves"
 msgstr "メガロドンの波に%d回乗る"
 
-#: scripts/goals.gd:33
+#: scripts/goals.gd:35
 msgid "Get a shark hit by a boat"
 msgstr "サメをボートにぶつける"
 
-#: scripts/goals.gd:34
+#: scripts/goals.gd:36
 msgid "Trap a shark in a net"
 msgstr "サメをあみにかける"
 
-#: scripts/goals.gd:35
+#: scripts/goals.gd:37
 msgid "Spin a shark in a whirlpool"
 msgstr "サメをうず潮で回す"
 
-#: scripts/goals.gd:36
+#: scripts/goals.gd:38
 msgid "Ride a Megalodon wave"
 msgstr "メガロドンの波に乗る"
 
@@ -322,6 +330,10 @@ msgstr "ガラクタを飛ばしてくる。ゆれたら注意！"
 #: scripts/ui/goal_list.gd:33
 msgid "DONE!"
 msgstr "達成！"
+
+#: scripts/ui/hud.gd:1004
+msgid "BEST IN %s m"
+msgstr "ベストまで %s m"
 
 #: scripts/ui/hud.gd:29
 msgid "The Great White got you"
@@ -371,7 +383,7 @@ msgstr "先回りして突進してくる"
 msgid "It rams junk at you"
 msgstr "ガラクタを飛ばしてくる"
 
-#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:806
 msgid "NEW BEST!"
 msgstr "新記録！"
 
@@ -451,189 +463,185 @@ msgstr "パクッ！"
 msgid "SNACK TIME!"
 msgstr "おやつタイム！"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:880 scripts/ui/hud.gd:1120
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:761
 msgid "Best %s m"
 msgstr "ベスト %s m"
 
-#: scripts/ui/hud.gd:763
+#: scripts/ui/hud.gd:768
 msgid "Hold to swim!"
 msgstr "長押しで泳ぐ！"
 
-#: scripts/ui/hud.gd:784
+#: scripts/ui/hud.gd:789
 msgid "Safe!"
 msgstr "セーフ！"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Point any way, even back"
 msgstr "どの向きでもOK、後ろにも"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Push further to sprint · Lift to float"
 msgstr "遠くへ動かしてダッシュ・離すと浮く"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:800
 msgid "Next up: %s"
 msgstr "次の相手：%s"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:809
 msgid "+STAMINA"
 msgstr "+スタミナ"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:810
 msgid "INNER TUBE!"
 msgstr "浮き輪！"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:811
 msgid "INK CLOUD!"
 msgstr "スミ！"
 
-#: scripts/ui/hud.gd:807
+#: scripts/ui/hud.gd:812
 msgid "SURF'S UP!"
 msgstr "サーフィン！"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "CLOSE CALL!"
 msgstr "あぶない！"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "PHEW!"
 msgstr "ふぅ！"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "TOO CLOSE!"
 msgstr "近すぎ！"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "WHOA!"
 msgstr "うわっ！"
 
-#: scripts/ui/hud.gd:812
+#: scripts/ui/hud.gd:817
 msgid "+%d shells"
 msgstr "貝がら +%d"
 
-#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:819 scripts/ui/hud.gd:822
 msgid "PERFECT!"
 msgstr "パーフェクト！"
 
-#: scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:822
 msgid "Near misses give you stamina"
 msgstr "ギリギリでよけるとスタミナ回復"
 
-#: scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:824
 msgid "Too tired!"
 msgstr "もう疲れた！"
 
-#: scripts/ui/hud.gd:823
+#: scripts/ui/hud.gd:828
 msgid "Turn hard when the red lane locks!"
 msgstr "赤いラインが止まったら急カーブ！"
 
-#: scripts/ui/hud.gd:825
+#: scripts/ui/hud.gd:830
 msgid "SAVED BY THE TUBE!"
 msgstr "浮き輪で助かった！"
 
-#: scripts/ui/hud.gd:827
+#: scripts/ui/hud.gd:832
 msgid "Ouch! Jelly!"
 msgstr "いたっ！クラゲ！"
 
-#: scripts/ui/hud.gd:829
+#: scripts/ui/hud.gd:834
 msgid "BONK!"
 msgstr "ゴツン！"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Find an island or a coconut"
 msgstr "島かココナッツを探して"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Out of breath!"
 msgstr "息切れ！"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:838
 msgid "THE SEA IS DIPPING..."
 msgstr "海が沈んでいく…"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "MEGALODON WAVE!"
 msgstr "メガロドンの波！"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "Sprint as it reaches you"
 msgstr "来たらダッシュ"
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:842
 msgid "WAVE RIDER!"
 msgstr "波乗り成功！"
 
-#: scripts/ui/hud.gd:839
+#: scripts/ui/hud.gd:844
 msgid "SWAMPED!"
 msgstr "のまれた！"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Boat!"
 msgstr "ボート！"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Swim behind it, or sprint past first"
 msgstr "後ろを通るか、先にダッシュ"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:849
 msgid "WHAM!"
 msgstr "ドカン！"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:851
 msgid "BOAT BONK!"
 msgstr "ボートにゴツン！"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Buoy line!"
 msgstr "ブイのロープ！"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Swim through a green gap"
 msgstr "緑のすき間を通って"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:855
 msgid "NET!"
 msgstr "あみ！"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Caught in a net!"
 msgstr "あみにかかった！"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Push hard to tear free"
 msgstr "強く動かして抜け出そう"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:858
 msgid "Free!"
 msgstr "抜けた！"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:860
 msgid "Shark in the net!"
 msgstr "サメがあみに！"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:862
 msgid "WHIRLPOOL!"
 msgstr "うず潮！"
 
-#: scripts/ui/hud.gd:859
+#: scripts/ui/hud.gd:864
 msgid "Dizzy shark!"
 msgstr "サメが目を回した！"
 
-#: scripts/ui/hud.gd:890
+#: scripts/ui/hud.gd:895
 msgid "SPRINT NOW!"
 msgstr "今だ、ダッシュ！"
 
-#: scripts/ui/hud.gd:965
+#: scripts/ui/hud.gd:970
 msgid "TIRED!"
 msgstr "くたくた！"
-
-#: scripts/ui/hud.gd:999
-msgid "BEST IN %s m"
-msgstr "ベストまで %s m"
 
 #: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
@@ -691,6 +699,6 @@ msgstr "着用中"
 msgid "Yours"
 msgstr "もってる"
 
-#: scripts/view/ocean_view.gd:706
+#: scripts/view/ocean_view.gd:769
 msgid "BEST"
 msgstr "ベスト"

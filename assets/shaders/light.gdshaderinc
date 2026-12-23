@@ -2,19 +2,25 @@
 // that pales far things. Worked out in fragment(), not light(): Godot skips light() when force_vertex_shading is on, and
 // that is the default on phones (docs.godotengine.org 4.7, spatial shaders, "Light built-ins", read 2026-12-21). This
 // way the iPhone looks the same as the Mac, and it costs no light pass.
-uniform vec3 sun_dir = vec3(-0.396, 0.788, 0.472);  // LT-1: towards the sun, world space
-uniform vec3 sun_col = vec3(0.64, 0.55, 0.35);
-uniform vec3 sky_col = vec3(0.38, 0.47, 0.68);  // LT-2
-uniform vec3 sea_col = vec3(0.24, 0.40, 0.62);
-uniform vec3 rim_dir = vec3(0.35, 0.30, -0.89);  // LT-3
-uniform vec3 rim_col = vec3(0.80, 0.95, 1.00);
+// The values are project-wide (project.godot, [shader_globals]) because a title screen has its own sun: the camera looks the
+// other way there. scripts/view/postcard.gd sets them and brings them back to the swim's (its SWIM) while the camera turns.
+global uniform vec3 sun_dir;  // LT-1: towards the sun, world space
+global uniform vec3 sun_col;
+global uniform vec3 sky_col;  // LT-2
+global uniform vec3 sea_col;
+global uniform vec3 rim_dir;  // LT-3
+global uniform vec3 rim_col;
+global uniform vec3 air_col;  // LT-8
+global uniform float air_far;  // m at which a postcard's haze has taken over a third; 0 in the swim
+global uniform vec3 sea_mood;  // what the hour does to the sea's colours; white in the swim
 uniform float rim = 1.0;
 uniform float gloss = 0.22;
-const vec3 AIR_COL = vec3(0.60, 0.88, 0.98);  // LT-8
 
 // Far things pale: metres from the camera, colour in linear light.
 vec3 airy(vec3 c, float far) {
-	return mix(c, AIR_COL, smoothstep(31.0, 47.0, far) * 0.34);
+	float k = smoothstep(31.0, 47.0, far) * 0.34;
+	if (air_far > 0.0) k = max(k * smoothstep(400.0, 2000.0, air_far), 1.0 - exp(-0.4 * far / air_far));  // back to the swim's as the title's thins out
+	return mix(c, air_col, k);
 }
 
 // c: surface colour. n, v: normal and direction to the camera, view space. wet: 0 cloth, hair and sand, 0.5 rubber and

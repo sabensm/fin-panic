@@ -104,10 +104,12 @@ const ITEMS := {
 	&"tube_donut": {"slot": &"tube", "name": "Donut", "a": "ff8fc0", "b": "ffb3d4", "c": "ffffff"},  # i18n
 	&"board_sunset": {"slot": &"board", "name": "Sunset", "free": true, "a": "fff3d6", "b": "ff6b35", "c": "ffb21f"},  # i18n
 	&"board_shark": {"slot": &"board", "name": "Shark Board", "a": "5d88b3", "b": "fffdf5", "c": "ef4e7b"},  # i18n
-	# Starter beaches (models: build_islands.py, build_beaches.py)
-	&"beach_home": {"slot": &"beach", "name": "Home Beach", "model": "island_beach", "free": true, "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
-	&"beach_tiki": {"slot": &"beach", "name": "Tiki Bar", "model": "beach_tiki", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
-	&"beach_snow": {"slot": &"beach", "name": "Snow Day", "model": "beach_snow", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	# Starter beaches (place: its line in scripts/beaches.gd)
+	&"beach_home": {"slot": &"beach", "name": "Home Beach", "place": &"home", "free": true, "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_tiki": {"slot": &"beach", "name": "Tiki Bar", "place": &"tiki", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_snow": {"slot": &"beach", "name": "Snow Day", "place": &"snow", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_cape": {"slot": &"beach", "name": "Waddle Cove", "place": &"cape", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_cabana": {"slot": &"beach", "name": "Cabana Cove", "place": &"cabana", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 }
 
 const SHADER := preload("res://assets/shaders/character.gdshader")

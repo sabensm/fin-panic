@@ -68,6 +68,9 @@ def buy(): return mix(*pour(8, 0.28), (0.30, clop(0.8), 0.8), *taps((79, 83, 86,
 def wear(): return mix((0, swish(0.16, 900, 2600, 0.8, 0.4), 0.8), (0.10, thup(280, 0.03, 0.4, 0.4), 0.7), (0.12, clop(1.25), .5))
 def tap(i): return clop(1.4 * var(i))
 def wake(): return mix((0, slide([(0, 74), (0.13, 86), (0.2, 85)], .3, .6), 0.6), (0.02, clop(1.3), .7), (0.22, knock(420, .03, .5, 1.0), .6))
+def snip(): return mix((0, clop(1.7), 0.9), (0.055, clop(2.0), 0.8), (0.0, knock(900, .02, .4, 1.0), .5))
+def bray(): return mix((0, swish(0.20, 900, 3400, 0.9, 0.5), 0.9), (0.16, slide([(0, 67), (0.09, 75)], .5, .4), .55), (0.29, slide([(0, 71), (0.05, 72), (0.26, 58)], .5, .5), .7))  # whisk, and a penguin's hee-haw
+def flop(): return mix((0, thup(150, .07, .6, .8), 1.0), (0, slap(0.03, 300, 2600), .7), (0.03, boing(57, .30, 14, 2.0, .8), .55), (0.09, slide([(0, 74), (0.05, 79), (0.17, 69)], .4, .5), .4))  # a belly full of iguana, and its squeak
 def junkup(): return mix((0, bubble(200, 1.0, 1.4), 1.0), (0.07, bubble(290, 1.0, 1.5), .8), (0.12, clop(.7), .8), (0.12, splash(.45), .5))
 
 # name: (takes, level in LUFS for its loudest 0.1 s, maker(take)). Levels follow the brief's who-wins order.
@@ -83,7 +86,7 @@ ALL = dict(
     low=(1, -14, lambda i: low()), tired=(1, -13, lambda i: tired()), puff=(2, -18, puff),
     megtell=(1, -12, lambda i: megtell()), megwave=(1, -13, lambda i: megwave()), megnow=(1, -11, lambda i: megnow()), ride=(1, -12.5, lambda i: ride()), swamped=(1, -11, lambda i: swamped()),
     best=(1, -13, lambda i: best()), goal=(1, -14, lambda i: goal()), bank=(1, -16, lambda i: bank()), buy=(1, -14, lambda i: buy()), wear=(1, -17, lambda i: wear()), tap=(3, LEVEL["tap"], tap),
-    wake=(1, -15, lambda i: wake()), hop=(1, LEVEL["hop"], B.hop), leap=(1, LEVEL["leap"], B.leap), waves=(1, -30, lambda i: loop(waves, 6.4, .5)),
+    bray=(1, -14, lambda i: bray()), flop=(1, -14, lambda i: flop()), snip=(1, -14, lambda i: snip()), wake=(1, -15, lambda i: wake()), hop=(1, LEVEL["hop"], B.hop), leap=(1, LEVEL["leap"], B.leap), waves=(1, -30, lambda i: loop(waves, 6.4, .5)),
     **{f"shell_{s}": (1, LEVEL["shell"], (lambda s: lambda i: B.shell(s))(s)) for s in range(10)})
 LOOPS = ("circle", "waves"); FIXED = ("windup",) + LOOPS  # fixed length: never trimmed
 def build(k, i):

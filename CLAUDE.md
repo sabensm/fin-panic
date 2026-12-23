@@ -78,7 +78,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   bought once, owned by both, unless the item says `for`: trunks, Optimist and beards are his, racer, bikini and swim dress hers. She must never be offered bare-chested wear.
   `Cosmetics.mesh_for` picks the cut: `<suit>__<m|f>_<body>.glb`, `<hair>_hat.glb` under a hat that `COVERS`; other hats are lifted by the hair (`LIFT`). A new suit: also add it to
   `SUITS` in `build_bodies.py` and build its body cuts. A new hair: also its `_hat` version. Bodies are one reshaping (`Shape.move`) of the Mighty one, so bones and poses are shared.
-  Scripts: `build_her.py`, `build_bodies.py`, `build_beaches.py` (one Blender per part, 5-6 at once). Beaches are looks only: same shore, lounger and empty lane to the sea; no crabs on the bought ones.
+  Scripts: `build_her.py`, `build_bodies.py` (one Blender per part, 5-6 at once). `beach` items name a title screen (`place` = its line in `scripts/beaches.gd`). Tiki Bar and Snow Day: `build_starters.py` (sand only);
+  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. New beaches (Mike, 2026-12-23, from his photos): grand resorts, not nature coves. He picked `cabana` (Cabana Cove, built 2026-12-23). Rough frames `grand`, `riviera` wait for his go. The kit for resorts is `lib_resort.py` (daybed, villa, wing, palms, parasols, slides).
   Wardrobe rooms sit top left (swimmer, beaches); Seas will be the third. Look: `SHOP=beach TRY=beach_tiki SHELLS=1000 DO=1 DONE=1` with shots.tscn; `-- --wear=who_her,body_swift,beach_snow`.
 - `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
   time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
@@ -94,9 +95,9 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
   `scripts/goals.gd` (pure): three goals at a time, `POOL` = kinds, steps, pay; at least one always adds up across runs; a run goal
-  not done in `GIVE_UP` runs is swapped. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
+  not done in `GIVE_UP` runs (or one that adds up and hasn't moved for as long) is swapped and comes back a step easier: goals should keep paying about 5 a run for good. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
   `scripts/ui/wardrobe.gd`: try on for free, buy, wear. main.gd pays goals at once and banks shells at the end, on quit and when the
-  app goes away (`_bank`). Bots that chase shells earn about 16-26 a run. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn; also `PAUSE=1`, `BEST=640`, `NOHUD=1`.
+  app goes away (`_bank`). Bots earn about 10 (casual) to 20 (decent) a run, plus goals. Beaches cost what clothes do (Mike, 2026-12-23: "just introductions"): the ladder is in `shop.gd`. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn; also `PAUSE=1`, `BEST=640`, `NOHUD=1`.
   Kept free for later: Seas as the third button at the wardrobe's top left (and the title's left side), a "+" for shell packs by the wallet.
 - **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
   he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
@@ -110,11 +111,14 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
   (`tools/tests/controls_test.gd` checks both).
-- **The opening (Mike, 2026-12-21: "relaxing on a lounge chair, and then getting up and jumping into the water"):** on the title the
-  swimmer sunbathes, seen from close by; the first touch plays 1.8 s (startled, over the lounger, run, dive) and the swim starts at the
-  splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
-  match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
-  Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
+- **Title screens = postcards (Mike, 2026-12-23: "a postcard from the world's most beautiful beaches", each unlockable):** a low camera in the
+  shallows looks back at the swimmer and a landmark; the first touch sets off a wordless joke that makes them run and dive (1.8 s) while the camera swings round into the swim's.
+  One line per beach in `scripts/beaches.gd` (light, sky, seat, idle life), one joke in `scripts/view/gags.gd` (`CAST`), staged by `scripts/view/postcard.gd`. Finished: `home` (Lazy Crab Bay), `cape` (Waddle Cove), `cabana` (Cabana Cove: an iguana slips off the thatch onto their head, then takes the daybed; `SwimmerView.crown()` = the top of whatever they wear);
+  `-- --beach=cape` shows one. Models: `build_beaches.py` + `lib_vista.py` -> `art/export/beaches/<id>_near.glb` (the sand, stays for the start of a swim; same outline as `OceanView.SHORES`) and `<id>_vista.glb`
+  (behind it, gone after the turn; keep it within 190 m, the sky dome is at 200). Only the beach in use is loaded. Each beach's own light goes back to the swim's by the end of the turn: `Postcard.SWIM` must match
+  `[shader_globals]` (`tools/tests/postcard_test.gd`). Swimmer timing: `SwimmerView.opening()`; `State.OPENING` in main.gd. A second touch hurries it; "Swim again" skips it.
+  Look: `BUILD=1 tools/shots/title.sh cape` (still), `tools/shots/opening.sh cape` (film with sound and a frame sheet). Screen right is -X.
+  Rough versions of the other eight: `tools/shots/blockouts.gd`, `build_blockouts.py` (never shipped); ladder sheet and picker mockup: `tools/shots/ladder.tscn`.
 - **The ending, "Popcorn" (Mike, 2026-12-23: "a more exciting and cinematic ending", "not gore or horror", "make your call"):** `scripts/view/finale.gd`, view only, 2.7 s from bite
   to results: bopped out of the sea, paddling in thin air, the shark leaps up under them, CHOMP, slurps, a gulp you see go down (`swell` in `character.gdshader`), belly flop, then it burps
   up their hat and wears it on the results (no hat: moustache, then goggles, then their hair; `PERCH`, `SNOUT` = where each shark wears it). Timing constants on top, `CUES` = sounds. A touch skips to the

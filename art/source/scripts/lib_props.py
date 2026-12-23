@@ -60,7 +60,7 @@ def eyes(k, spots, r, look, pupil=.50):
 
 # -- plants ---------------------------------------------------------------------------------------------------------------
 
-def frond(k, length, width, droop, lobes=5):
+def frond(k, length, width, droop, lobes=5, under=False):
     """A palm leaf along +X: soft fat scallops, folded along a pale rib, its rim turned down."""
     def f(u, v):
         s = v * 2 - 1
@@ -70,10 +70,13 @@ def frond(k, length, width, droop, lobes=5):
         x = length * (u + .07 * edge * np.sin(np.pi * u))
         z = .34 * np.sin(u * 2.3) - droop * u ** 2.1 - .22 * edge ** 1.7 * width * .8 - .09 * roll + .03 * scallop * edge
         return np.stack([x, np.sign(s) * half * (edge - .06 * roll), z], 1)
-    k.sheet(f, lobes * 3, 7, lambda u, v: P["leaf_rib"] if .43 < v < .57 else P["leaf_light"] if .2 < v < .8 else P["leaf"], None, wet=WAXY, flip=(length * .4, 0, -4))
+    k.sheet(f, lobes * 3, 7, lambda u, v: P["leaf_rib"] if .43 < v < .57 else P["leaf_light"] if .2 < v < .8 else P["leaf"], None, wet=WAXY, flip=(length * .4, 0, -4), back=.03 if under else False)
+    if under:  # the sun shines through it
+        k.c[-1] = k.c[-1] * .35 + np.array(C.rgb(P["leaf_rib"])) * .75
 
 
-def palm(k, at, size, lean, yaw, leaves, nuts=3):
+def palm(k, at, size, lean, yaw, leaves, under=False, nuts=3):
+    """under: seen from below too (the title screens)."""
     at = Vector(at)
     turn = Matrix.Rotation(yaw, 3, "Z")
     tall = 3.0 * size
@@ -90,7 +93,7 @@ def palm(k, at, size, lean, yaw, leaves, nuts=3):
     for i in range(leaves):
         a = 2 * math.pi * i / leaves + rng.uniform(-.10, .10)
         with k.at(top + Vector((0, 0, .05 * (i % 2))), a):
-            frond(k, 1.95 * size * (1.06 if i % 2 else .92), .92 * size, rng.uniform(.80, 1.10) * size)
+            frond(k, 1.95 * size * (1.06 if i % 2 else .92), .92 * size, rng.uniform(.80, 1.10) * size, under=under)
     k.dot(top + Vector((0, 0, .30 * size)), (.17 * size, .17 * size, .20 * size), P["leaf_light"], None, seg=9, rings=6, wet=WAXY)
     for i in range(nuts):
         a = 2.1 * i + .5
@@ -149,7 +152,7 @@ def umbrella(k, x, y, z, col, lean):
     k.sway(first, lambda p: np.full(len(p), .12))
 
 
-def towel(k, x, y, z, yaw, a, b, size=1.0):
+def towel(k, x, y, z, yaw, a, b, size=1.0, both=False):
     """A thick beach towel, a little rumpled."""
     def f(u, v):
         s, t = u * 2 - 1, v * 2 - 1
@@ -157,7 +160,7 @@ def towel(k, x, y, z, yaw, a, b, size=1.0):
         h = .085 + .016 * np.sin(t * 7 + s * 1.5) - .06 * rim ** 2
         return np.stack([s * .64 * (1 - .02 * np.cos(t * 9)), t * 1.24, h], 1)
     with k.at((x, y, z), yaw, size):
-        k.sheet(f, 6, 18, lambda u, v: b if v < .055 or v > .945 or int((v - .055) / .89 * 7) % 2 else a, None, wet=CLOTH, flip=(0, 0, -3))
+        k.sheet(f, 6, 18, lambda u, v: b if v < .055 or v > .945 or int((v - .055) / .89 * 7) % 2 else a, None, wet=CLOTH, flip=(0, 0, -3), back=.03 if both else False)
 
 
 def drink(k, at, size=1.0):
@@ -170,19 +173,19 @@ def drink(k, at, size=1.0):
 
 
 def lounger(k, x, y, z, yaw, refreshed=True):
-    """A fat striped sun lounger, feet end toward the camera, with a coconut drink beside it. The swimmer lies here on the
-    title screen: seat height and hinge must match LOUNGE in scripts/view/swimmer_view.gd."""
+    """A fat striped sun lounger, its back up so you can see who's in it, with a coconut drink beside it. The swimmer lies here on the
+    title screen: seat height and hinge must match `seat` in scripts/beaches.gd."""
     with k.at((x, y, z), yaw):
-        path = C.curve([(0, -1.34, .47), (0, -1.0, .50), (0, -.45, .50), (0, -.03, .505), (0, .30, .68), (0, .80, .985), (0, 1.52, 1.43)], 200)
+        path = C.curve([(0, -1.34, .47), (0, -1.0, .50), (0, -.45, .50), (0, -.10, .505), (0, .16, .66), (0, .55, 1.12), (0, 1.02, 1.74)], 200)
         far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
         path = np.stack([np.interp(np.linspace(0, far[-1], 23), far, path[:, i]) for i in range(3)], 1)  # even stripes
         d = np.gradient(path, axis=0)
         up = np.cross(d, [-1.0, 0, 0])
         k.band(path, up, [P["cream"] if i // 2 % 2 else P["boat_teal"] for i in range(22)], None, .64, .088, sides=10, wet=CLOTH, square=3.2)
-        pillow = C.slab([(-.44, -.17), (.44, -.17), (.44, .17), (-.44, .17)], C.frame((0, 1.24, 1.375), (1, 0, 0), (0, .85, .53)), .095, .16, smooth_n=48)
-        k.add(pillow, .05, P["coral"], 150, [], None, wet=CLOTH, box_=near((0, 1.24, 1.375), .6))
+        pillow = C.slab([(-.44, -.17), (.44, -.17), (.44, .17), (-.44, .17)], C.frame((0, .80, 1.60), (1, 0, 0), (0, .60, .80)), .095, .16, smooth_n=48)
+        k.add(pillow, .05, P["coral"], 150, [], None, wet=CLOTH, box_=near((0, .80, 1.60), .6))
         for s in (-1, 1):
-            k.pipe([((s * .73, -1.40, .41), .080), ((s * .73, 0, .42), .080), ((s * .73, .5, .72), .080), ((s * .73, 1.60, 1.38), .080)], P["wood"], None, sides=7, n=7, wet=DRY)
+            k.pipe([((s * .73, -1.40, .41), .080), ((s * .73, -.08, .42), .080), ((s * .73, .42, .88), .080), ((s * .73, 1.10, 1.76), .080)], P["wood"], None, sides=7, n=7, wet=DRY)
             for dy, h, out in ((-1.08, .40, -.10), (.12, .46, .05)):
                 k.pipe([((s * .73, dy, h), .080), ((s * .77, dy + out, -.12), .095)], P["wood_dark"], None, sides=7, n=2, wet=DRY, caps=False)
         if refreshed:
@@ -311,6 +314,119 @@ def gull(k, x, y, z, yaw, s=1.0):
         k.pipe([((0, -.38, .65), .066), ((0, -.52, .635), .056), ((0, -.61, .585), .028)], P["boat_orange"], None, sides=8, n=6, wet=.5)
         eyes(k, [(-.098, -.33, .80), (.098, -.33, .80)], .090, (0, -.66, .60))
     k.sway(first, lambda p: np.zeros(len(p)))
+
+
+PENGUIN = "#2B3448", "#FFFDF6", "#FF9FB0"  # coat, front, the pink patch over the eye
+
+
+def penguin(k, back=False):
+    """A round little African penguin, 1 m tall, facing -Y, very sure of itself. back: flippers flung back, leaning in."""
+    coat, front, pink = PENGUIN
+    R = Matrix.Rotation(-.30 if back else 0, 3, "X")
+    first = len(k.v)
+    body = blend(ball((0, .02, .42), (.285, .265, .40)), ball((0, -.02, .60), (.215, .205, .26)), ball((0, -.045, .845), (.205, .20, .185)), ball((0, .24, .13), (.10, .16, .06)), k=.07)
+    shirt = lambda p: ball((0, -.34, .37), (.235, .30, .36))(p)
+    band = lambda p: np.maximum(np.maximum(np.abs(np.hypot(p[:, 0] / .185, (p[:, 2] - .33) / .27) - 1) * .185 - .021, p[:, 1] + .05), .20 - p[:, 2])  # the black horseshoe on its front
+    cheek = lambda p: np.maximum(np.abs(np.hypot(p[:, 0], (p[:, 2] - .79) / .95) - .165) - .030, p[:, 1] + .03)
+    k.add(body, .024, coat, 1150, [Paint(front, shirt, 0.0), Paint(coat, band, 0.0), Paint(front, cheek, 0.0)], None, wet=.6, box_=near((0, 0, .5), .75))
+    for s in (-1, 1):
+        if back:
+            k.pipe([((s * .20, .02, .60), .07), ((s * .36, .20, .60), .085), ((s * .46, .40, .66), .03)], coat, None, sides=8, n=7, wet=.6, flat=.4)
+        else:
+            k.pipe([((s * .22, .02, .62), .06), ((s * .33, .02, .44), .085), ((s * .40, -.02, .24), .03)], coat, None, sides=8, n=7, wet=.6, flat=.45, up=(1, 0, .4))
+        k.dot((s * .13, -.09, .035), (.105, .15, .045), "#3A3240", None, seg=10, rings=5, wet=.5)
+        k.dot((s * .105, -.175, .935), (.075, .05, .04), pink, None, seg=9, rings=5, wet=.4, rot=Matrix.Rotation(s * .5, 3, "Y"))
+    k.pipe([((0, -.20, .815), .062), ((0, -.31, .80), .050), ((0, -.40, .765), .022)], "#3A3240", None, sides=8, n=6, wet=.75)
+    eyes(k, [(-.098, -.185, .90), (.098, -.185, .90)], .072, (0, -.80, .25), .55)
+    if back:
+        M = np.array(R)
+        for i in range(first, len(k.v)):
+            k.v[i], k.n[i] = (k.v[i] - [0, 0, .1]) @ M.T + [0, 0, .1], k.n[i] @ M.T
+
+
+IGUANA = "#6CC24A", "#3C9440", "#E9F2A8", "#FF9A3D"
+IGUANA_EYES, IGUANA_EYE = [(-.125, -.70, .475), (.125, -.70, .475)], .098
+
+
+def iguana(k):
+    """A fat iguana lying flat with its legs all over the place, 1.1 m without the tail, facing -Y. Its belly is at z = 0."""
+    skin, dark, belly, frill = IGUANA
+    body = blend(limb([((0, .46, .17), .13), ((0, .15, .22), .225), ((0, -.20, .23), .225), ((0, -.50, .27), .15)], n=16), ball((0, -.70, .32), (.185, .20, .145)), ball((0, -.90, .29), (.135, .15, .095)), k=.07)
+    under = lambda p: p[:, 2] - .135 - .06 * C.smooth(-.45, -.75, p[:, 1])
+    saddle = lambda p: np.maximum(np.abs(np.mod(p[:, 1] + .60, .24) - .12) - .045, .245 - p[:, 2] + .35 * np.abs(p[:, 0]))
+    k.add(body, .028, skin, 1000, [Paint(dark, lambda p: np.maximum(saddle(p), -.46 - p[:, 1]), 0.0), Paint(belly, under, 0.0)], None, wet=.5, box_=((-.5, -1.2, -.1), (.5, .8, .7)))
+    for i in range(9):  # the frill down its back
+        y = -.52 + .118 * i
+        h = .15 - .006 * abs(i - 2) ** 1.5
+        top = .40 + .045 * math.sin(i / 8 * math.pi) - (.10 if i > 7 else 0)
+        k.pipe([((0, y, top - .05), .050), ((0, y + .05, top + h), .014)], frill, None, sides=6, n=3, wet=.4, flat=.6, up=(1, 0, 0))
+    k.pipe([((0, -.66, .20), .10), ((0, -.60, .09), .085), ((0, -.54, .02), .03)], frill, None, sides=8, n=5, wet=.4, flat=.35, up=(1, 0, 0))  # and under its chin
+    for s in (-1, 1):
+        for y, fwd, r in ((-.33, -.20, .062), (.30, .16, .078)):
+            foot = (s * .62, y + fwd * 1.1, .05)
+            k.pipe([((s * .15, y, .20), r * 1.1), ((s * .42, y - fwd * .25, .25), r), (foot, r * .72)], skin, None, sides=8, n=8, wet=.5)
+            for j in (-1, 0, 1):
+                k.pipe([(foot, r * .6), ((foot[0] + s * .13 * math.cos(j * .6), foot[1] - .10 * s * math.sin(j * .6) * s + math.copysign(.03, fwd), .03), .022)], dark, None, sides=5, n=2, wet=.5)
+        k.dot((s * .165, -.72, .27), (.03, .055, .055), dark, None, seg=9, rings=5, wet=.4)
+        k.dot((s * .045, -1.035, .325), (.016, .012, .016), dark, None, seg=6, rings=4, wet=.4)
+    k.pipe([((-.12, -.93, .275), .013), ((-.07, -1.02, .255), .015), ((0, -1.045, .262), .015), ((.07, -1.02, .255), .015), ((.12, -.93, .275), .013)], "#22602C", None, sides=5, n=9, wet=.3)
+    eyes(k, IGUANA_EYES, IGUANA_EYE, (0, -.85, .22), .52)
+
+
+def iguana_lids(k):
+    """Fast asleep: goes over its eyes."""
+    for at in IGUANA_EYES:
+        k.dot(at, IGUANA_EYE * 1.20, IGUANA[1], None, seg=12, rings=8, wet=.4, keep=lambda d: d[:, 2] * .80 - d[:, 1] * .20 > -.32)
+
+
+def iguana_tail(k):
+    """Hinged at its own origin, along +Y."""
+    skin, dark, _belly, _frill = IGUANA
+    k.pipe([((0, -.05, 0), .125), ((.02, .30, -.03), .098), ((.10, .65, -.06), .066), ((.28, .98, -.05), .036), ((.48, 1.18, -.02), .012)], lambda t: dark if int(t * 11) % 2 else skin, None, sides=9, n=23, wet=.5)
+
+
+def boulder(k, x, y, z, r, seed, tris=700, flat=1.0, pale="#EADDCB", stone="#CDBBA9", dark="#A08F8E"):
+    """A granite whaleback: huge, round, darker where the tide gets to it."""
+    g = random.Random(seed)
+    rx, ry, rz = r * g.uniform(.95, 1.15), r * g.uniform(.85, 1.05), r * g.uniform(.80, .95) * flat
+    a = g.uniform(0, 3.14)
+    main = blend(ball((x, y, z + rz * .28), (rx, ry, rz), Matrix.Rotation(a, 3, "Z")),
+                 ball((x + math.cos(a) * r * .55, y + math.sin(a) * r * .35, z), (r * .75, r * .7, rz * .72)), k=r * .22)
+    k.add(main, max(.05, r * .062), stone, tris, [Paint(pale, lambda p: z + rz * .62 - p[:, 2] + .10 * r * np.sin(p[:, 0] / r * 3 + seed), r * .55),
+                                               Paint(dark, lambda p: p[:, 2] - z - r * .10 - .04 * r * np.sin(p[:, 0] / r * 6 + p[:, 1] / r * 4), r * .10)], None, wet=DRY, box_=near((x, y, z), r * 1.9))
+    return main
+
+
+def heath(k, x, y, z, s, seed, dark="#6E9A6A", light="#A7C983"):
+    """A cushion of Cape heath: tight silver-green tufts."""
+    g = random.Random(seed)
+    for i in range(6):
+        a = i * 1.05 + g.uniform(-.2, .2)
+        d = 0 if i == 5 else s * .55
+        r = s * g.uniform(.42, .56)
+        h = z + r * .35 + (s * .28 if i == 5 else 0)
+        k.dot((x + math.cos(a) * d, y + math.sin(a) * d, h), (r, r, r * .88), dark, None, seg=9, rings=6, wet=DRY)
+        t = k.t[-1] - (k.count - len(k.v[-1]))
+        up = smooth(-.1, .8, (k.v[-1][:, 2] - h) / r)[:, None]
+        k.c[-1] = (np.array(C.rgb(dark)) * (1 - up) + np.array(C.rgb(light)) * up)[t]
+
+
+def protea(k, at, s=1.0, yaw=0.0, lean=.3):
+    """The big pink bloom of the Cape: a bowl of pointed petals round a pale dome."""
+    pinks = "#FF86A2", "#FFB3BF", "#FFE9DC"
+    at = Vector(at)
+    top = at + Vector((math.sin(yaw) * lean * s, math.cos(yaw) * lean * s, .95 * s))
+    k.pipe([(tuple(at), .05 * s), (tuple(at.lerp(top, .5) + Vector((0, 0, .08 * s))), .045 * s), (tuple(top), .06 * s)], "#7C9A5A", None, sides=6, n=5, wet=.2)
+    for i in range(5):
+        a = i * 1.257 + yaw
+        with k.at(at.lerp(top, .25 + .14 * i), a, s):
+            k.dot((.20, 0, .05), (.20, .085, .03), P["leaf_light"], None, seg=9, rings=4, wet=WAXY, rot=Matrix.Rotation(-.55, 3, "Y"))
+    with k.at(top, yaw, s, Matrix.Rotation(-.5, 3, "X").to_3x3() if False else None):
+        for ring_, (n, r, up, long, col) in enumerate(((10, .20, .15, .23, pinks[0]), (9, .15, .20, .22, pinks[1]))):
+            for i in range(n):
+                a = 2 * math.pi * (i + .5 * ring_) / n
+                k.dot((math.cos(a) * r, math.sin(a) * r, up), (.045, .085, long), col, None, seg=8, rings=5, wet=.25, rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(.50 - .2 * ring_, 3, "Y"))
+        k.dot((0, 0, .20), (.145, .145, .17), pinks[2], None, seg=11, rings=7, wet=.1)
 
 
 # -- wood -----------------------------------------------------------------------------------------------------------------

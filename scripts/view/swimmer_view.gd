@@ -11,8 +11,9 @@ const HAT_Y := 1.68  ## model height of a hat's brim
 const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
 ## The opening: asleep on the beach's lounger, then up, over the back of it, down the sand and in. Metres in the world.
-const LOUNGE := Vector3(0, 1.62, 5.8)  ## their hips on the lounger (lounger() in build_islands.py, at (0, 2.2))
-const LOUNGE_YAW := 0.22
+const HOP_TO := 3.2  ## z where they land in front of it
+const TOE := Vector3(0.13, 0.08, 0.24)  ## model metres
+const CROWN := Vector3(0, 1.75, -0.04)  ## model metres, bareheaded or in the cap
 const SAND := 0.62  ## height of the sand they run down
 const DIVE_AT := Vector3(0, 0, 0.3)  ## where the swim starts (RunSim pushes off from here)
 const WAKE := 0.42  ## s: when each part of it is over
@@ -22,6 +23,9 @@ const DIVE := 1.78  ## s, the whole thing
 const HIP := 0.56 - CHEST  ## the hips, from the middle of the body (model metres)
 const HIP_UP := -0.56 * SIZE  ## the hips to the soles, standing (m)
 
+var seat := Vector3(0, 1.6, 4.45)  ## their hips on whatever this beach has to lie on (Beaches: seat)
+var seat_yaw := PI
+var seat_lean := 0.62  ## rad back from upright
 var show_tube := false  ## trying one on in the wardrobe
 var _hold := Node3D.new()  ## turns the whole body: standing, lying, surfing
 var _tube: MeshInstance3D
@@ -292,6 +296,23 @@ func hips() -> Vector3:
 	return position + (_hold.position + _hold.basis.y * HIP) * SIZE
 
 
+## The big toe of their left foot, in the world: something may be hanging on to it.
+func toe() -> Vector3:
+	var i: int = _bones[&"footL"].i
+	return skel.global_transform * (skel.get_bone_global_pose(i) * (skel.get_bone_global_rest(i).affine_inverse() * TOE))
+
+
+## The top of their head, in the world, turned the way it faces: something may be sitting on it.
+func crown() -> Transform3D:
+	var i: int = _bones[&"head"].i
+	var bone := skel.global_transform * skel.get_bone_global_pose(i) * skel.get_bone_global_rest(i).affine_inverse()
+	var top := CROWN
+	var hat: MeshInstance3D = _worn.get(&"hat")
+	if hat != null and hat.mesh != null:  # on top of whatever they're wearing
+		top.y = maxf(top.y, hat.mesh.get_aabb().end.y + hat.position.y - 0.10)
+	return Transform3D(bone.basis.orthonormalized(), bone * top)
+
+
 ## The opening, t s after the player's first touch. Below 0: still sunbathing.
 func opening(sim: RunSim, dt: float, t: float) -> void:
 	var ease := 1.0 - exp(-dt * (24.0 if t >= 0.0 else 9.0)) if dt > 0.0 else 1.0
@@ -299,28 +320,28 @@ func opening(sim: RunSim, dt: float, t: float) -> void:
 	_board.visible = false
 	_foam.visible = false
 	_kick.visible = false
-	var hip := LOUNGE
+	var hip := seat
 	var want: Basis
 	if t < 0.0:
 		var breath := sin(sim.t * 1.7)
-		want = Basis(Vector3.UP, LOUNGE_YAW) * Basis(Vector3.RIGHT, -1.0)
+		want = Basis(Vector3.UP, seat_yaw) * Basis(Vector3.RIGHT, -seat_lean)
 		hip.y += breath * 0.015
 		_sunbathe(sim, ease, breath)
 	elif t < WAKE:  # bolt upright
 		var k := smoothstep(0.0, 0.16, t)
-		want = Basis(Vector3.UP, LOUNGE_YAW) * Basis(Vector3.RIGHT, lerpf(-1.0, 0.1, k))
+		want = Basis(Vector3.UP, seat_yaw) * Basis(Vector3.RIGHT, lerpf(-seat_lean, 0.1, k))
 		hip.y += sin(PI * clampf(t / 0.3, 0.0, 1.0)) * 0.35
 		_startled(sim, ease)
-	elif t < HOP:  # over the back of the lounger, turning to the sea in the air
+	elif t < HOP:  # off the end of the lounger
 		var k := (t - WAKE) / (HOP - WAKE)
-		want = Basis(Vector3.UP, lerpf(LOUNGE_YAW, PI, smoothstep(0.0, 0.85, k))) * Basis(Vector3.RIGHT, 0.1 * (1.0 - k))
-		hip = LOUNGE.lerp(Vector3(0, SAND - HIP_UP, 4.0), k) + Vector3(0, sin(PI * k) * 1.15, 0)
+		want = Basis(Vector3.UP, lerpf(seat_yaw, PI, k)) * Basis(Vector3.RIGHT, 0.1 * (1.0 - k))
+		hip = seat.lerp(Vector3(0, SAND - HIP_UP, HOP_TO), k) + Vector3(0, sin(PI * k) * 0.95, 0)
 		_tuck(k, ease)
 	elif t < RUN:  # three big daft strides
 		var k := (t - HOP) / (RUN - HOP)
 		var step := k * PI * 3.0
 		want = Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, PI + sin(step) * 0.22)
-		hip = Vector3(0, SAND - HIP_UP + absf(sin(step)) * 0.22, lerpf(4.0, 2.1, k))
+		hip = Vector3(0, SAND - HIP_UP + absf(sin(step)) * 0.22, lerpf(HOP_TO, 2.1, k))
 		_sprint(step, ease)
 	else:  # and in, head first
 		var k := clampf((t - RUN) / (DIVE - RUN), 0.0, 1.0)
@@ -354,7 +375,7 @@ func _sunbathe(sim: RunSim, ease: float, breath: float) -> void:
 	turn("footR", Vector3(0, 0, 0), ease)
 	turn("hips", Vector3.ZERO, ease)
 	turn("chest", Vector3(-2.0 - breath * 2.0, 0, 0), ease)
-	turn("head", Vector3(4, sin(sim.t * 0.5) * 7.0, sin(sim.t * 0.8) * 5.0), ease)
+	turn("head", Vector3(18, sin(sim.t * 0.5) * 7.0, sin(sim.t * 0.8) * 5.0), ease)
 
 
 func _doze(sim: RunSim) -> void:
