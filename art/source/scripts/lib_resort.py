@@ -35,7 +35,7 @@ def thatch(k, at, half, tall, rows=3):
                 z = tall * (1 - t) + .10 * (1 - v) * (r > 0) + .075 * np.sin(v * np.pi) - .05 * np.abs(np.sin(a * 9.5 + r)) * v ** 3
                 return np.stack([np.cos(a) * w * half[0], np.sin(a) * w * half[1], z], 1)
             k.sheet(f, 32, 3, lambda u, v: P["sand_wet"] if v < .27 else (P["sand_top"] if v > .74 else P["sand"]), None, wet=K.DRY, loop=True, back=False, flip=(0, 0, -2))
-        k.dot((0, 0, tall + .02), (.34, .30, .17), P["wood"], None, seg=10, rings=6, wet=K.DRY)
+        k.dot((0, 0, tall + .02), (max(.34, half[0] * .165), max(.30, half[1] * .20), .17), P["wood"], None, seg=10, rings=6, wet=K.DRY)
     k.sway(first, lambda p: np.clip((at[2] + .25 - p[:, 2]) / .5, 0, 1) * .10)
 
 
