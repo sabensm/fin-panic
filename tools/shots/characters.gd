@@ -2,7 +2,7 @@ extends Node3D
 ## A line-up of the character models in the game's own light, for checking the look up close:
 ##   godot --path . res://tools/shots/characters.tscn --resolution 1600x1000
 ## env: ONLY (swimmer, or shark types), VIEW = game (default) | top | front | side | back | three | island, OUT (png name),
-##   OUTFITS=1 lines up the swimmer in a set of different outfits instead. POSE_T (s) moves the pose on. CLAY=1 grey clay, CLAY=black silhouettes. ZOOM (1.05 = the whole row) and AIM (height, m) frame it. WEAR=hat_duck,suit_palm dresses ONLY=swimmer.
+##   OUTFITS=1 lines up the swimmer in a set of different outfits instead. POSE_T (s) moves the pose on. CLAY=1 grey clay, CLAY=black silhouettes. ZOOM (1.05 = the whole row) and AIM (height, m) frame it. WEAR=hat_duck,suit_palm dresses ONLY=swimmer; several outfits, split by "/", stand side by side.
 
 const SHARKS: Array[StringName] = [&"great_white", &"hammerhead", &"tiger", &"bull", &"megalodon"]
 const OUTFITS := ["", "suit_sailor,hat_bucket,face_captain,skin_porcelain,no_eyes", "suit_palm,hat_none,eyes_star,skin_cocoa,face_silver", "suit_frog,hat_none,eyes_snorkel,feet_flippers,no_face,skin_honey",
@@ -19,7 +19,7 @@ func _ready() -> void:
 	var t := float(OS.get_environment("POSE_T")) if OS.get_environment("POSE_T") != "" else 0.6
 	if OS.get_environment("OUTFITS") != "" or OS.get_environment("ONLY") == "swimmer":
 		gap = 2.6
-		for look: String in OUTFITS if OS.get_environment("OUTFITS") != "" else [OS.get_environment("WEAR")]:
+		for look: String in OUTFITS if OS.get_environment("OUTFITS") != "" else Array(OS.get_environment("WEAR").split("/")):
 			var s := SwimmerView.new()
 			s.wear(Cosmetics.dressed(look.split(",", false)))
 			list.append(s)

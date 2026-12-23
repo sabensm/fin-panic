@@ -122,6 +122,9 @@ var _close_at := Vector3.ZERO  ## what the close camera follows
 
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
+var shop_beach := false  ## choosing a beach: the camera stands back
+var _beach_k := 0.0
+var _beach: StringName = &"beach_home"  ## Cosmetics.ITEMS: which one every run starts on
 var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
@@ -265,6 +268,7 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
+	_beach = Cosmetics.outfit()[&"beach"]
 	add_child(_swimmer)
 	opening_t = -1.0
 	hurry = false
@@ -292,10 +296,19 @@ func opening_done() -> bool:
 ## Change the swimmer's clothes on the spot (a shop's try-on, a new item).
 func wear(outfit: Dictionary) -> void:
 	_swimmer.wear(outfit)
+	var beach: StringName = outfit.get(&"beach", &"beach_home")
+	if beach == _beach:
+		return
+	_beach = beach
+	for isl in sim.islands:
+		if isl.kind == &"beach" and _nodes.has(isl.id):
+			_nodes[isl.id].queue_free()
+			_nodes.erase(isl.id)
 
 
 ## The wardrobe is open on this slot: the tube goes round their waist, the board stands beside them.
 func show_slot(slot: StringName, outfit: Dictionary) -> void:
+	shop_beach = shop_mode and slot == &"beach"
 	_swimmer.show_tube = shop_mode and slot == &"tube"
 	if _prop:
 		_prop.queue_free()
@@ -429,6 +442,10 @@ func _update_camera(dt: float, snap := false) -> void:
 		var s := smoothstep(0.0, 1.0, shop_k)
 		cam.position = cam.position.lerp(Vector3(rx, 4.9, -cam_y + 6.9), s)
 		look = look.lerp(Vector3(rx, 0.15, -cam_y + 0.6), s)
+		_beach_k = move_toward(_beach_k, 1.0 if shop_beach else 0.0, dt * 2.5)
+		var far := smoothstep(0.0, 1.0, _beach_k) * s
+		cam.position = cam.position.lerp(Vector3(0.6, 14.0, 13.6), far)
+		look = look.lerp(Vector3(0.3, 0.0, 5.6), far)
 	cam.look_at(look + sh, Vector3.UP)
 	if _finale:
 		_finale.pose_camera(cam)
@@ -775,7 +792,7 @@ func _sync_islands() -> void:
 			deck.position.y = sin(sim.t * 1.3 + isl.id) * 0.05
 			deck.rotation = Vector3(sin(sim.t * 0.9 + isl.id) * 0.016, 0.0, sin(sim.t * 1.1) * 0.016)
 			_shade(n.position, Vector2.ONE * float(isl.r) * 1.18)
-		if CRABS.has(isl.kind) and absf(cam_y - float(isl.y)) < 60.0:
+		if CRABS.has(isl.kind) and (isl.kind != &"beach" or _beach == &"beach_home") and absf(cam_y - float(isl.y)) < 60.0:
 			for i in (CRABS[isl.kind] as Array).size():
 				_crab(isl, i)
 	if changed:
@@ -829,6 +846,10 @@ func _make_island(isl: Dictionary) -> Node3D:
 	n.position = w(Vector2(isl.x, isl.y))
 	if isl.kind == &"beach":
 		var beach := model(&"island_beach", ISLAND)
+		if _beach != &"beach_home":  # the others are only loaded when they're wanted
+			var scene: Node = (load("res://art/export/%s.glb" % Cosmetics.ITEMS[_beach].model) as PackedScene).instantiate()
+			beach.mesh = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+			scene.free()
 		beach.position.z = BEACH_BACK
 		n.add_child(beach)
 		return n

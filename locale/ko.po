@@ -7,127 +7,199 @@ msgstr ""
 "Language: ko\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: scripts/cosmetics.gd:33
-msgid "Old-Timer"
-msgstr "올드 타이머"
-
-#: scripts/cosmetics.gd:34
-msgid "Sailor"
-msgstr "선원"
-
-#: scripts/cosmetics.gd:35
-msgid "Polka"
-msgstr "땡땡이"
-
-#: scripts/cosmetics.gd:36
-msgid "Beach Bum"
-msgstr "해변 한량"
-
-#: scripts/cosmetics.gd:37
-msgid "Picnic"
-msgstr "피크닉"
-
-#: scripts/cosmetics.gd:38
-msgid "Lagoon"
-msgstr "라군"
-
-#: scripts/cosmetics.gd:39
-msgid "Frogman"
-msgstr "개구리맨"
-
-#: scripts/cosmetics.gd:40
-msgid "Reef Diver"
-msgstr "산호 다이버"
-
-#: scripts/cosmetics.gd:41
-msgid "Optimist"
-msgstr "낙천가"
-
-#: scripts/cosmetics.gd:43
-msgid "Club Cap"
-msgstr "클럽 수영모"
-
-#: scripts/cosmetics.gd:44
-msgid "Melon Cap"
-msgstr "수박 수영모"
-
-#: scripts/cosmetics.gd:45
-msgid "Petal Cap"
-msgstr "꽃잎 수영모"
-
-#: scripts/cosmetics.gd:46
-msgid "Shark Bait"
-msgstr "상어 미끼"
-
-#: scripts/cosmetics.gd:47
-msgid "Quackers"
-msgstr "꽥꽥이"
-
-#: scripts/cosmetics.gd:48
-msgid "Bucket Hat"
-msgstr "벙거지 모자"
-
-#: scripts/cosmetics.gd:49
-msgid "Three Hairs"
-msgstr "머리카락 세 올"
-
-#: scripts/cosmetics.gd:51
-msgid "Goggles"
-msgstr "물안경"
-
-#: scripts/cosmetics.gd:52
-msgid "Lime Goggles"
-msgstr "라임 물안경"
-
-#: scripts/cosmetics.gd:53
-msgid "Snorkel"
-msgstr "스노클"
-
-#: scripts/cosmetics.gd:54
-msgid "Film Star"
-msgstr "영화배우"
-
-#: scripts/cosmetics.gd:56
-msgid "Walrus"
-msgstr "바다코끼리"
-
-#: scripts/cosmetics.gd:57
-msgid "Silver Fox"
-msgstr "은빛 신사"
-
-#: scripts/cosmetics.gd:58
-msgid "Sea Captain"
-msgstr "선장님"
-
-#: scripts/cosmetics.gd:59
-msgid "Ginger Beard"
-msgstr "빨간 수염"
-
-#: scripts/cosmetics.gd:61
+#: scripts/cosmetics.gd:100
 msgid "Floaties"
 msgstr "팔 튜브"
 
-#: scripts/cosmetics.gd:62
+#: scripts/cosmetics.gd:101
 msgid "Flippers"
 msgstr "오리발"
 
-#: scripts/cosmetics.gd:64
+#: scripts/cosmetics.gd:103
 msgid "Lifebuoy"
 msgstr "구명 튜브"
 
-#: scripts/cosmetics.gd:65
+#: scripts/cosmetics.gd:104
 msgid "Donut"
 msgstr "도넛"
 
-#: scripts/cosmetics.gd:66
+#: scripts/cosmetics.gd:105
 msgid "Sunset"
 msgstr "노을"
 
-#: scripts/cosmetics.gd:67
+#: scripts/cosmetics.gd:106
 msgid "Shark Board"
 msgstr "상어 보드"
 
-#: scripts/game_services.gd:148
+#: scripts/cosmetics.gd:108
+msgid "Home Beach"
+msgstr "우리 해변"
+
+#: scripts/cosmetics.gd:109
+msgid "Tiki Bar"
+msgstr "티키 바"
+
+#: scripts/cosmetics.gd:110
+msgid "Snow Day"
+msgstr "눈 오는 날"
+
+#: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
+msgid "Who's Swimming?"
+msgstr "누가 수영할까?"
+
+#: scripts/cosmetics.gd:45
+msgid "Swift"
+msgstr "날렵한 몸"
+
+#: scripts/cosmetics.gd:46
+msgid "Classic"
+msgstr "기본"
+
+#: scripts/cosmetics.gd:47
+msgid "Mighty"
+msgstr "든든한 몸"
+
+#: scripts/cosmetics.gd:56 scripts/cosmetics.gd:57 scripts/cosmetics.gd:58 scripts/cosmetics.gd:59
+msgid "Ponytail"
+msgstr "포니테일"
+
+#: scripts/cosmetics.gd:60 scripts/cosmetics.gd:61
+msgid "Big Curls"
+msgstr "풍성한 곱슬"
+
+#: scripts/cosmetics.gd:62
+msgid "Silver Screen"
+msgstr "은막의 스타"
+
+#: scripts/cosmetics.gd:63
+msgid "Red Carpet"
+msgstr "레드 카펫"
+
+#: scripts/cosmetics.gd:65
+msgid "Racer"
+msgstr "레이서"
+
+#: scripts/cosmetics.gd:66
+msgid "Tangerine"
+msgstr "귤"
+
+#: scripts/cosmetics.gd:67
+msgid "Dotty"
+msgstr "물방울"
+
+#: scripts/cosmetics.gd:68
+msgid "Gingham"
+msgstr "깅엄 체크"
+
+#: scripts/cosmetics.gd:69
+msgid "Swim Dress"
+msgstr "수영 원피스"
+
+#: scripts/cosmetics.gd:70
+msgid "Cherry"
+msgstr "체리"
+
+#: scripts/cosmetics.gd:71
+msgid "Surf Top"
+msgstr "서핑 상의"
+
+#: scripts/cosmetics.gd:72
+msgid "Old-Timer"
+msgstr "올드 타이머"
+
+#: scripts/cosmetics.gd:73
+msgid "Sailor"
+msgstr "선원"
+
+#: scripts/cosmetics.gd:74
+msgid "Polka"
+msgstr "땡땡이"
+
+#: scripts/cosmetics.gd:75
+msgid "Beach Bum"
+msgstr "해변 한량"
+
+#: scripts/cosmetics.gd:76
+msgid "Picnic"
+msgstr "피크닉"
+
+#: scripts/cosmetics.gd:77
+msgid "Lagoon"
+msgstr "라군"
+
+#: scripts/cosmetics.gd:78
+msgid "Frogman"
+msgstr "개구리맨"
+
+#: scripts/cosmetics.gd:79
+msgid "Reef Diver"
+msgstr "산호 다이버"
+
+#: scripts/cosmetics.gd:80
+msgid "Optimist"
+msgstr "낙천가"
+
+#: scripts/cosmetics.gd:82
+msgid "Club Cap"
+msgstr "클럽 수영모"
+
+#: scripts/cosmetics.gd:83
+msgid "Melon Cap"
+msgstr "수박 수영모"
+
+#: scripts/cosmetics.gd:84
+msgid "Petal Cap"
+msgstr "꽃잎 수영모"
+
+#: scripts/cosmetics.gd:85
+msgid "Shark Bait"
+msgstr "상어 미끼"
+
+#: scripts/cosmetics.gd:86
+msgid "Quackers"
+msgstr "꽥꽥이"
+
+#: scripts/cosmetics.gd:87
+msgid "Bucket Hat"
+msgstr "벙거지 모자"
+
+#: scripts/cosmetics.gd:88
+msgid "Three Hairs"
+msgstr "머리카락 세 올"
+
+#: scripts/cosmetics.gd:90
+msgid "Goggles"
+msgstr "물안경"
+
+#: scripts/cosmetics.gd:91
+msgid "Lime Goggles"
+msgstr "라임 물안경"
+
+#: scripts/cosmetics.gd:92
+msgid "Snorkel"
+msgstr "스노클"
+
+#: scripts/cosmetics.gd:93
+msgid "Film Star"
+msgstr "영화배우"
+
+#: scripts/cosmetics.gd:95
+msgid "Walrus"
+msgstr "바다코끼리"
+
+#: scripts/cosmetics.gd:96
+msgid "Silver Fox"
+msgstr "은빛 신사"
+
+#: scripts/cosmetics.gd:97
+msgid "Sea Captain"
+msgstr "선장님"
+
+#: scripts/cosmetics.gd:98
+msgid "Ginger Beard"
+msgstr "빨간 수염"
+
+#: scripts/game_services.gd:150
 msgid ""
 "Getting things ready.\n"
 "This only happens once."
@@ -215,35 +287,35 @@ msgstr "상어를 소용돌이에 돌리기"
 msgid "Ride a Megalodon wave"
 msgstr "메갈로돈 파도 타기"
 
-#: scripts/sim/tune.gd:78
+#: scripts/sim/tune.gd:85
 msgid "Great White"
 msgstr "백상아리"
 
-#: scripts/sim/tune.gd:78
+#: scripts/sim/tune.gd:85
 msgid "Swerve when its fin sinks!"
 msgstr "지느러미가 가라앉으면 피해!"
 
-#: scripts/sim/tune.gd:79
+#: scripts/sim/tune.gd:86
 msgid "Hammerhead"
 msgstr "귀상어"
 
-#: scripts/sim/tune.gd:79
+#: scripts/sim/tune.gd:86
 msgid "Slip behind the head when it pauses!"
 msgstr "멈추면 머리 뒤로 빠져나가!"
 
-#: scripts/sim/tune.gd:80
+#: scripts/sim/tune.gd:87
 msgid "Stripes flash: it cuts you off. Turn away as it charges!"
 msgstr "줄무늬가 번쩍이면 앞을 막아. 돌진할 때 방향을 틀어!"
 
-#: scripts/sim/tune.gd:80
+#: scripts/sim/tune.gd:87
 msgid "Tiger Shark"
 msgstr "뱀상어"
 
-#: scripts/sim/tune.gd:81
+#: scripts/sim/tune.gd:88
 msgid "Bull Shark"
 msgstr "황소상어"
 
-#: scripts/sim/tune.gd:81
+#: scripts/sim/tune.gd:88
 msgid "It rams junk at you. Watch the wobble!"
 msgstr "잡동사니를 날려. 흔들리면 조심해!"
 
@@ -263,7 +335,7 @@ msgstr "귀상어에게 잡혔어요"
 msgid "The Tiger Shark got you"
 msgstr "뱀상어에게 잡혔어요"
 
-#: scripts/ui/hud.gd:313
+#: scripts/ui/hud.gd:314
 msgid "Wardrobe"
 msgstr "옷장"
 
@@ -279,7 +351,7 @@ msgstr "상어에게 잡혔어요"
 msgid "Swerve when its fin sinks"
 msgstr "지느러미가 가라앉으면 피해"
 
-#: scripts/ui/hud.gd:394
+#: scripts/ui/hud.gd:395
 msgid ""
 "How far can you swim before\n"
 "the shark gets you?"
@@ -299,35 +371,35 @@ msgstr "앞질러 가서 돌진해"
 msgid "It rams junk at you"
 msgstr "잡동사니를 날려"
 
-#: scripts/ui/hud.gd:457 scripts/ui/hud.gd:800
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
 msgid "NEW BEST!"
 msgstr "신기록!"
 
-#: scripts/ui/hud.gd:486
+#: scripts/ui/hud.gd:487
 msgid "SWIM AGAIN"
 msgstr "다시 수영"
 
-#: scripts/ui/hud.gd:517 scripts/ui/hud.gd:674
+#: scripts/ui/hud.gd:518 scripts/ui/hud.gd:675
 msgid "Paused"
 msgstr "일시정지"
 
-#: scripts/ui/hud.gd:521
+#: scripts/ui/hud.gd:522
 msgid "Sound"
 msgstr "소리"
 
-#: scripts/ui/hud.gd:522
+#: scripts/ui/hud.gd:523
 msgid "Haptics"
 msgstr "진동"
 
-#: scripts/ui/hud.gd:526
+#: scripts/ui/hud.gd:527
 msgid "Back to the beach"
 msgstr "해변으로"
 
-#: scripts/ui/hud.gd:529
+#: scripts/ui/hud.gd:530
 msgid "More settings"
 msgstr "설정 더 보기"
 
-#: scripts/ui/hud.gd:532
+#: scripts/ui/hud.gd:533
 msgid ""
 "Hold to swim, point any way.\n"
 "Push further to sprint, lift to float."
@@ -335,274 +407,290 @@ msgstr ""
 "길게 눌러 원하는 방향으로 헤엄쳐요.\n"
 "멀리 밀면 전력 질주, 떼면 둥둥."
 
-#: scripts/ui/hud.gd:557 scripts/ui/hud.gd:578
+#: scripts/ui/hud.gd:558 scripts/ui/hud.gd:579
 msgid "Off"
 msgstr "끔"
 
-#: scripts/ui/hud.gd:557
+#: scripts/ui/hud.gd:558
 msgid "On"
 msgstr "켬"
 
-#: scripts/ui/hud.gd:572
+#: scripts/ui/hud.gd:573
 msgid "Music"
 msgstr "음악"
 
-#: scripts/ui/hud.gd:578
+#: scripts/ui/hud.gd:579
 msgid "Random"
 msgstr "랜덤"
 
-#: scripts/ui/hud.gd:674
+#: scripts/ui/hud.gd:675
 msgid "Settings"
 msgstr "설정"
 
-#: scripts/ui/hud.gd:677
+#: scripts/ui/hud.gd:678
 msgid "DONE"
 msgstr "완료"
 
-#: scripts/ui/hud.gd:677
+#: scripts/ui/hud.gd:678
 msgid "RESUME"
 msgstr "계속하기"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "CHOMP!"
 msgstr "덥석!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "GULP!"
 msgstr "꿀꺽!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "NOM!"
 msgstr "냠냠!"
 
-#: scripts/ui/hud.gd:687
+#: scripts/ui/hud.gd:688
 msgid "SNACK TIME!"
 msgstr "간식 시간!"
 
-#: scripts/ui/hud.gd:690 scripts/ui/hud.gd:873 scripts/ui/hud.gd:1110
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:755
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
 msgid "Best %s m"
 msgstr "최고 %s m"
 
-#: scripts/ui/hud.gd:762
+#: scripts/ui/hud.gd:763
 msgid "Hold to swim!"
 msgstr "길게 눌러 수영!"
 
-#: scripts/ui/hud.gd:783
+#: scripts/ui/hud.gd:784
 msgid "Safe!"
 msgstr "살았다!"
 
-#: scripts/ui/hud.gd:792
+#: scripts/ui/hud.gd:793
 msgid "Point any way, even back"
 msgstr "어느 쪽이든, 뒤로도 가능"
 
-#: scripts/ui/hud.gd:792
+#: scripts/ui/hud.gd:793
 msgid "Push further to sprint · Lift to float"
 msgstr "멀리 밀면 질주 · 떼면 둥둥"
 
-#: scripts/ui/hud.gd:794
+#: scripts/ui/hud.gd:795
 msgid "Next up: %s"
 msgstr "다음 상대: %s"
 
-#: scripts/ui/hud.gd:803
+#: scripts/ui/hud.gd:804
 msgid "+STAMINA"
 msgstr "+체력"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:805
 msgid "INNER TUBE!"
 msgstr "튜브!"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:806
 msgid "INK CLOUD!"
 msgstr "먹물 구름!"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:807
 msgid "SURF'S UP!"
 msgstr "서핑 타임!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "CLOSE CALL!"
 msgstr "아슬아슬!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "PHEW!"
 msgstr "휴!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "TOO CLOSE!"
 msgstr "너무 가까워!"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:809
 msgid "WHOA!"
 msgstr "우와!"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:812
 msgid "+%d shells"
 msgstr "조개 +%d"
 
-#: scripts/ui/hud.gd:813 scripts/ui/hud.gd:816
+#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
 msgid "PERFECT!"
 msgstr "완벽해!"
 
-#: scripts/ui/hud.gd:816
+#: scripts/ui/hud.gd:817
 msgid "Near misses give you stamina"
 msgstr "아슬아슬하게 피하면 체력 회복"
 
-#: scripts/ui/hud.gd:818
+#: scripts/ui/hud.gd:819
 msgid "Too tired!"
 msgstr "너무 지쳤어!"
 
-#: scripts/ui/hud.gd:822
+#: scripts/ui/hud.gd:823
 msgid "Turn hard when the red lane locks!"
 msgstr "빨간 길이 멈추면 확 꺾어!"
 
-#: scripts/ui/hud.gd:824
+#: scripts/ui/hud.gd:825
 msgid "SAVED BY THE TUBE!"
 msgstr "튜브 덕에 살았다!"
 
-#: scripts/ui/hud.gd:826
+#: scripts/ui/hud.gd:827
 msgid "Ouch! Jelly!"
 msgstr "앗! 해파리!"
 
-#: scripts/ui/hud.gd:828
+#: scripts/ui/hud.gd:829
 msgid "BONK!"
 msgstr "쿵!"
 
-#: scripts/ui/hud.gd:830
+#: scripts/ui/hud.gd:831
 msgid "Find an island or a coconut"
 msgstr "섬이나 코코넛을 찾아"
 
-#: scripts/ui/hud.gd:830
+#: scripts/ui/hud.gd:831
 msgid "Out of breath!"
 msgstr "숨이 차!"
 
-#: scripts/ui/hud.gd:832
+#: scripts/ui/hud.gd:833
 msgid "THE SEA IS DIPPING..."
 msgstr "바다가 꺼진다..."
 
-#: scripts/ui/hud.gd:834
+#: scripts/ui/hud.gd:835
 msgid "MEGALODON WAVE!"
 msgstr "메갈로돈 파도!"
 
-#: scripts/ui/hud.gd:834
+#: scripts/ui/hud.gd:835
 msgid "Sprint as it reaches you"
 msgstr "닿는 순간 질주해"
 
-#: scripts/ui/hud.gd:836
+#: scripts/ui/hud.gd:837
 msgid "WAVE RIDER!"
 msgstr "파도타기 성공!"
 
-#: scripts/ui/hud.gd:838
+#: scripts/ui/hud.gd:839
 msgid "SWAMPED!"
 msgstr "휩쓸렸다!"
 
-#: scripts/ui/hud.gd:840
+#: scripts/ui/hud.gd:841
 msgid "Boat!"
 msgstr "배다!"
 
-#: scripts/ui/hud.gd:840
+#: scripts/ui/hud.gd:841
 msgid "Swim behind it, or sprint past first"
 msgstr "뒤로 가거나 먼저 질주해"
 
-#: scripts/ui/hud.gd:842
+#: scripts/ui/hud.gd:844
 msgid "WHAM!"
 msgstr "쾅!"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:846
 msgid "BOAT BONK!"
 msgstr "배에 쿵!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:848
 msgid "Buoy line!"
 msgstr "부표 줄!"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:848
 msgid "Swim through a green gap"
 msgstr "초록 틈으로 지나가"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:850
 msgid "NET!"
 msgstr "그물!"
 
-#: scripts/ui/hud.gd:849
+#: scripts/ui/hud.gd:851
 msgid "Caught in a net!"
 msgstr "그물에 걸렸다!"
 
-#: scripts/ui/hud.gd:849
+#: scripts/ui/hud.gd:851
 msgid "Push hard to tear free"
 msgstr "세게 밀어서 빠져나와"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:853
 msgid "Free!"
 msgstr "탈출!"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:855
 msgid "Shark in the net!"
 msgstr "상어가 그물에!"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:857
 msgid "WHIRLPOOL!"
 msgstr "소용돌이!"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:859
 msgid "Dizzy shark!"
 msgstr "상어가 어질어질!"
 
-#: scripts/ui/hud.gd:887
+#: scripts/ui/hud.gd:890
 msgid "SPRINT NOW!"
 msgstr "지금 질주!"
 
-#: scripts/ui/hud.gd:960
+#: scripts/ui/hud.gd:965
 msgid "TIRED!"
 msgstr "지쳤다!"
 
-#: scripts/ui/hud.gd:994
+#: scripts/ui/hud.gd:999
 msgid "BEST IN %s m"
 msgstr "최고까지 %s m"
 
-#: scripts/ui/wardrobe.gd:236
+#: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
 msgstr "없음"
 
-#: scripts/ui/wardrobe.gd:238
+#: scripts/ui/wardrobe.gd:275
+msgid "No Hat"
+msgstr "모자 없음"
+
+#: scripts/ui/wardrobe.gd:275
 msgid "Skin"
 msgstr "피부"
 
-#: scripts/ui/wardrobe.gd:242
+#: scripts/ui/wardrobe.gd:279
 msgid "ALL BARE"
 msgstr "맨몸"
 
-#: scripts/ui/wardrobe.gd:242
+#: scripts/ui/wardrobe.gd:279
+msgid "CHOSEN"
+msgstr "선택됨"
+
+#: scripts/ui/wardrobe.gd:279
 msgid "WEARING IT"
 msgstr "착용 중"
 
-#: scripts/ui/wardrobe.gd:245
+#: scripts/ui/wardrobe.gd:282
 msgid "TAKE IT OFF"
 msgstr "벗기"
 
-#: scripts/ui/wardrobe.gd:247
+#: scripts/ui/wardrobe.gd:284
+msgid "CHOOSE"
+msgstr "선택하기"
+
+#: scripts/ui/wardrobe.gd:284
 msgid "WEAR IT"
 msgstr "입기"
 
-#: scripts/ui/wardrobe.gd:250
+#: scripts/ui/wardrobe.gd:287
 msgid "BUY"
 msgstr "구매"
 
-#: scripts/ui/wardrobe.gd:252
+#: scripts/ui/wardrobe.gd:289
 msgid "STILL NEED"
 msgstr "부족"
 
-#: scripts/ui/wardrobe.gd:298
+#: scripts/ui/wardrobe.gd:341
+msgid "Chosen"
+msgstr "선택됨"
+
+#: scripts/ui/wardrobe.gd:341
 msgid "Wearing"
 msgstr "착용 중"
 
-#: scripts/ui/wardrobe.gd:300
+#: scripts/ui/wardrobe.gd:343
 msgid "Yours"
 msgstr "보유"
 
-#: scripts/view/ocean_view.gd:688
+#: scripts/view/ocean_view.gd:706
 msgid "BEST"
 msgstr "최고"
