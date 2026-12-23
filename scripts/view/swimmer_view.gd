@@ -13,6 +13,7 @@ const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 ## The opening: asleep on the beach's lounger, then up, over the back of it, down the sand and in. Metres in the world.
 const HOP_TO := 3.2  ## z where they land in front of it
 const TOE := Vector3(0.13, 0.08, 0.24)  ## model metres
+const CROWN := Vector3(0, 1.75, -0.04)  ## model metres, bareheaded or in the cap
 const SAND := 0.62  ## height of the sand they run down
 const DIVE_AT := Vector3(0, 0, 0.3)  ## where the swim starts (RunSim pushes off from here)
 const WAKE := 0.42  ## s: when each part of it is over
@@ -299,6 +300,17 @@ func hips() -> Vector3:
 func toe() -> Vector3:
 	var i: int = _bones[&"footL"].i
 	return skel.global_transform * (skel.get_bone_global_pose(i) * (skel.get_bone_global_rest(i).affine_inverse() * TOE))
+
+
+## The top of their head, in the world, turned the way it faces: something may be sitting on it.
+func crown() -> Transform3D:
+	var i: int = _bones[&"head"].i
+	var bone := skel.global_transform * skel.get_bone_global_pose(i) * skel.get_bone_global_rest(i).affine_inverse()
+	var top := CROWN
+	var hat: MeshInstance3D = _worn.get(&"hat")
+	if hat != null and hat.mesh != null:  # on top of whatever they're wearing
+		top.y = maxf(top.y, hat.mesh.get_aabb().end.y + hat.position.y - 0.10)
+	return Transform3D(bone.basis.orthonormalized(), bone * top)
 
 
 ## The opening, t s after the player's first touch. Below 0: still sunbathing.

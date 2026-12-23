@@ -39,7 +39,4 @@ const LIST := {
 	&"riviera": {"name": "Red Roof Riviera", "gag": &"none", "dir": DIR, "sun": Vector2(50, 44),
 		"key": Vector3(0.70, 0.57, 0.36), "fill": Vector3(0.35, 0.46, 0.68), "bounce": Vector3(0.42, 0.44, 0.48), "air": Vector3(0.66, 0.90, 1.0), "haze": 560.0, "mood": Vector3(0.94, 1.05, 1.03),
 		"sky": [Color("d2f3fb"), Color("1f8fe6"), Color("c6e6fa"), Color("7cc8f5")], "clouds": PUFFS, "seat": SEAT, "life": []},
-	&"cabana": {"name": "Cabana Cove", "gag": &"none", "dir": DIR, "sun": Vector2(44, 48),
-		"key": Vector3(0.70, 0.57, 0.36), "fill": Vector3(0.35, 0.46, 0.68), "bounce": Vector3(0.42, 0.44, 0.48), "air": Vector3(0.66, 0.90, 1.0), "haze": 520.0, "mood": Vector3(0.94, 1.05, 1.03),
-		"sky": [Color("d2f3fb"), Color("1f8fe6"), Color("c6e6fa"), Color("7cc8f5")], "clouds": PUFFS, "seat": SEAT, "life": []},
 }

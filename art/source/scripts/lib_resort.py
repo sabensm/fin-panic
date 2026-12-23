@@ -39,6 +39,61 @@ def thatch(k, at, half, tall, rows=3):
     k.sway(first, lambda p: np.clip((at[2] + .25 - p[:, 2]) / .5, 0, 1) * .10)
 
 
+def daybed(k, x, y, z, yaw):
+    """A resort daybed: a deep cream mattress with coral piping on a wooden frame, its back up, two cushions, and a side table with
+    a drink. The profile is the lounger's (K.lounger), so `seat` in scripts/beaches.gd fits both."""
+    with k.at((x, y, z), yaw):
+        path = C.curve([(0, -1.38, .43), (0, -1.0, .47), (0, -.45, .47), (0, -.10, .475), (0, .16, .63), (0, .55, 1.09), (0, 1.02, 1.71)], 200)
+        far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+        path = np.stack([np.interp(np.linspace(0, far[-1], 19), far, path[:, i]) for i in range(3)], 1)
+        up = np.cross(np.gradient(path, axis=0), [-1.0, 0, 0])
+        k.band(path, up, P["cream"], None, .92, .125, sides=14, wet=K.CLOTH, square=4)
+        for s in (-1, 1):
+            k.pipe([(tuple(p + n / np.linalg.norm(n) * .085 + [s * .90, 0, 0]), .034) for p, n in zip(path[::2], up[::2])], P["coral"], None, sides=6, n=16, wet=K.CLOTH)
+            k.pipe([((s * .99, -1.42, .30), .095), ((s * .99, -.08, .31), .095), ((s * .99, .42, .78), .090), ((s * .99, 1.12, 1.68), .085)], P["wood"], None, sides=8, n=8, wet=K.DRY)
+            for dy, h in ((-1.20, .30), (.14, .36)):
+                k.pipe([((s * .99, dy, h), .10), ((s * 1.01, dy, -.12), .115)], P["wood_dark"], None, sides=8, n=2, wet=K.DRY, caps=False)
+            f = C.frame((s * .47, .80, 1.60), (1, 0, 0), (0, .60, .80))
+            k.add(C.slab([(-.40, -.19), (.40, -.19), (.40, .19), (-.40, .19)], f, .10, .17, smooth_n=48), .05, P["coral"] if s > 0 else P["boat_teal"], 150, [], None, wet=K.CLOTH, box_=K.near((s * .47, .80, 1.60), .62))
+        k.pipe([((-.95, -1.44, .30), .095), ((.95, -1.44, .30), .095)], P["wood"], None, sides=8, n=2, wet=K.DRY)
+        k.turned([(.30, -.12), (.10, .02), (.09, .30), (.42, .34), (.42, .42), (0, .42)], P["wood"], None, seg=18, at=(-1.52, -.40, 0), wet=K.DRY)
+        K.drink(k, (-1.52, -.40, .60))
+
+
+def big_leaf(k, at, size, seed):
+    """A glossy banana-leaf plant in a fat white pot."""
+    x, y, z = at
+    k.turned([(.30, 0), (.38, .05), (.50, .55), (.52, .64), (.42, .66), (0, .58)], [WHITE, WHITE, P["cream"], WHITE, P["wood_dark"]], None, seg=16, at=at, wet=.5)
+    r = random.Random(seed)
+    first = len(k.v)
+    for i in range(8):
+        g, out = size * r.uniform(.85, 1.2), r.uniform(.55, .85)
+        with k.at((x, y, z + .58), 6.2832 * i / 8 + r.uniform(-.2, .2)):
+            def f(u, v, g=g, out=out):
+                q, s = np.clip(u, 0, 1), v * 2 - 1
+                w = .29 * size * np.sin(np.pi * np.clip(.04 + .93 * q, 0, 1)) ** .7
+                return np.stack([.08 + g * out * q, s * w, g * (1.30 * q - .62 * q ** 2.6) + .16 * w * np.abs(s) * 2], 1)
+            k.sheet(f, 9, 6, lambda u, v: P["leaf_rib"] if .34 < v < .66 else (P["leaf_light"] if v > .5 else P["leaf"]), None, wet=.6, back=True, flip=(3, 0, -5))
+    k.sway(first, lambda p: np.clip((p[:, 2] - z - .8) / 2, 0, 1) * .15)
+
+
+def villa(k, at, yaw, w, col, roof, floors=2):
+    """A gingerbread villa: pale walls, a white veranda all along the front, and a steep roof."""
+    d, h = w * .7, 2.7 * floors
+    wing(k, at, yaw, w, d, h, col, WHITE, floors, 3, roof, .62, seed=int(w * 10))
+    with k.at(at, yaw):
+        y = d * .5 + 1.5
+        for fl in range(floors):
+            z = 2.7 * fl
+            k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.12, d * .5 + v * 1.7, np.full(len(u), z + .1)], 1), 2, 1, WHITE, None, wet=.2, flip=(0, 0, z - 5))
+            k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.12, np.full(len(u), y + .1), z - .25 + v * 1.0], 1), 21, 1, lambda u, v: WHITE if int(u * 21) % 2 == 0 else col, None, wet=.2, flip=(0, -9, z))
+            k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.12, np.full(len(u), y + .1), z + 2.7 - v * (.34 + .30 * np.abs(np.cos(u * np.pi * 4)))], 1), 24, 1, WHITE, None, wet=.2, back=True, flip=(0, -9, z))  # lace
+            for q in np.linspace(-.5, .5, 5):
+                k.pipe([((q * w * 1.08, y, z - .2), .13), ((q * w * 1.08, y, z + 2.7), .13)], WHITE, None, sides=5, n=2, wet=.2)
+        k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.24, d * .5 - .2 + v * 2.2, h + .55 - .75 * v], 1), 6, 1, roof, None, wet=.2, back=True, flip=(0, 0, -5))
+        k.sheet(lambda u, v: np.stack([(u - .5) * w * 1.3, np.full(len(u), y - .1), -4.5 + v * 4.4], 1), 6, 1, P["sand_top"], None, wet=.1, flip=(0, -9, -2))  # its terrace wall
+
+
 GLASS, GLASS2 = "#4FA9BC", "#8FD6DC"
 
 

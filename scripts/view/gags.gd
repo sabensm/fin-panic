@@ -8,7 +8,7 @@ const HOLD_TO := 1.46  ## s: when whatever is hanging on lets go, just after the
 
 
 ## The parts each joke plays with.
-const CAST := {&"crab": ["crab", "nip"], &"penguin": ["thief", "towel"], &"none": []}
+const CAST := {&"crab": ["crab", "nip"], &"penguin": ["thief", "towel"], &"iguana": ["iguana", "tail", "lids"], &"none": []}
 
 
 ## time: the sim's clock (what they do on the seat follows it). t: s since the touch, below 0 before it.
@@ -16,6 +16,7 @@ static func play(gag: StringName, actors: Dictionary, him: SwimmerView, time: fl
 	match gag:
 		&"crab": _crab(actors.crab, actors.nip, him, time, t)
 		&"penguin": _penguin(actors.thief, actors.towel, actors.drape, time, t)
+		&"iguana": _iguana(actors.iguana, actors.tail, actors.lids, him, time, t)
 
 
 const PERCH := Vector3(-0.98, 1.12, 3.40)  ## the corner of the lounger
@@ -74,3 +75,43 @@ static func _penguin(thief: MeshInstance3D, towel: MeshInstance3D, drape: MeshIn
 	var drag := Transform3D(Basis(Vector3.UP, sin(t * 17.0) * 0.22) * Basis(Vector3.RIGHT, 0.62 * smoothstep(1.3, 0.9, t) + sin(t * 23.0) * 0.18) * Basis(Vector3.BACK, sin(t * 19.0) * 0.35) * Basis.from_scale(Vector3(0.62, 1.0, 0.95)), Vector3.ZERO)
 	drag.origin = thief.transform * BEAK - drag.basis * Vector3(0, 0, -1.2)
 	towel.transform = on.interpolate_with(drag, smoothstep(0.0, 0.16, t))
+
+
+const THATCH := Vector3(0.0, 3.97, 5.34)  ## its belly, on the front slope of the roof (ROOF_AT in build_beaches.py)
+const SLOPE := 0.60
+const BED := Vector3(0.0, 1.24, 3.95)  ## where it ends up
+const TAIL := Vector3(0, 0.19, -0.50)  ## where the tail hinges, in the iguana
+const BACK_IN := 0.62  ## s its leap back takes
+
+## An iguana asleep on the thatch is slipping, a little at a time. It lands on their head and hangs on all the way down the
+## beach; when they dive it leaps back, and now the daybed is its own.
+static func _iguana(it: MeshInstance3D, tail: MeshInstance3D, lids: MeshInstance3D, him: SwimmerView, time: float, t: float) -> void:
+	var face := Basis(Vector3.UP, PI)
+	var wag := sin(time * 1.3) * 0.18
+	var lift := 0.0
+	var awake := t >= 0.0 and t < HOLD_TO + BACK_IN + 0.15
+	if t < HOLD_TO:
+		var beat := fposmod(time / 4.6, 1.0)  # slides, slides... and shuffles back up without waking
+		var slip := smoothstep(0.1, 0.9, beat) * 0.26 * (1.0 - smoothstep(0.92, 1.0, beat))
+		var down := face * Basis(Vector3.RIGHT, SLOPE)
+		var breath := 1.0 + 0.035 * sin(time * 1.9)
+		it.transform = Transform3D(down * Basis(Vector3.UP, sin(beat * TAU * 9.0) * 0.07 * smoothstep(0.9, 0.93, beat)) * Basis.from_scale(Vector3(1, breath, 1)), THATCH + down.z * slip)
+		if t >= 0.0:
+			var head := him.crown()
+			var splat := 1.0 - 0.45 * exp(-maxf(0.0, t - 0.12) * 9.0) * cos(maxf(0.0, t - 0.12) * 34.0)
+			var hold := head.basis * Basis(Vector3.UP, sin(t * 17.0) * 0.16) * Basis(Vector3.BACK, sin(t * 23.0) * 0.10)
+			it.transform = it.transform.interpolate_with(Transform3D(hold * Basis.from_scale(Vector3(2.0 - splat, splat, 1.0)), head.origin), smoothstep(0.0, 0.12, t))
+			it.set_meta("off", Transform3D(hold, head.origin))
+			wag = sin(t * 19.0) * 0.7
+			lift = 0.35
+	else:
+		var from: Transform3D = it.get_meta("off", Transform3D(face, BED))
+		var k := clampf((t - HOLD_TO) / BACK_IN, 0.0, 1.0)
+		it.position = from.origin.lerp(BED, k) + Vector3(0, 7.0 * k * (1.0 - k), 0)
+		it.basis = Basis(from.basis.get_rotation_quaternion().slerp(face.get_rotation_quaternion(), k)) * Basis(Vector3.RIGHT, -TAU * smoothstep(0.0, 0.95, k))
+		if k < 1.0:
+			wag = sin(t * 19.0) * 0.5
+		lift = 0.45  # up the back of the bed
+	lids.visible = it.visible and not awake
+	lids.transform = it.transform
+	tail.transform = it.transform * Transform3D(Basis(Vector3.UP, wag) * Basis(Vector3.RIGHT, lift), TAIL)

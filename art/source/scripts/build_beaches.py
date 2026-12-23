@@ -22,6 +22,7 @@ import build_hazards as H  # noqa: E402
 import build_islands as I  # noqa: E402
 import lib_character as L  # noqa: E402
 import lib_props as K  # noqa: E402
+import lib_resort as R  # noqa: E402
 import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 import lib_vista as V  # noqa: E402
@@ -257,7 +258,84 @@ def cape_vista():
             part("towel", lambda k: K.towel(k, 0, 0, 0, 0, P["coral"], P["cream"], 1.0, True)), part("bird", V.seabird, .2)]
 
 
-BUILD = {"home": (home_near, home_vista), "cape": (cape_near, cape_vista)}
+# -- Cabana Cove: your own thatched cabana under two enormous green peaks ---------------------------------------------------
+# After Mike's photos of a Caribbean resort (2026-12-23). The cabana, villas and palms are ours; the peaks take the idea of steep
+# volcanic plugs over a small bay, not the outline of any real pair.
+
+ROOF_AT, ROOF_HALF, ROOF_TALL = (0, 1.25, 3.60), (2.65, 1.75), 1.20  # GAG: the iguana sleeps on its front slope (gags.gd)
+
+
+def cabana_near():
+    b = Near("#FFF0D2", "#E4C79C", "#FFF8E6")
+    k, on, pool = b.k, b.on, b.pool
+    R.daybed(k, *on(0, 3.6), math.pi + .22)
+    pool(.05, 3.7, 1.55, 1.85, .35, .75)
+    pool(1.55, 3.95, .42, .50, .2)
+    _x, _y, z = on(0, 1.35)
+    for i in range(9):  # the deck
+        q = -2.1 + 4.2 * i / 8
+        k.band(np.array([(q, .05, z + .10), (q, 1.2, z + .10), (q, 2.40, z + .10)]), np.tile([0, 0, 1.0], (3, 1)), P["sand_wet"] if i % 2 else P["wood"], None, .235, .07, sides=6, square=4, wet=.25)
+    first = len(k.v)
+    for q in (-1.95, 1.95):
+        s = 1 if q > 0 else -1
+        for yy in (.35, 2.15):
+            k.pipe([((q, yy, z - .2), .15), ((q, yy, 3.85), .13)], P["cream"], None, sides=8, n=3, wet=.2)
+
+        def cloth(u, v, q=q, s=s):  # a curtain, tied back
+            w = .30 + .55 * np.abs(v - .42) ** 1.1
+            return np.stack([q - s * (.10 + u * w), 2.32 + .10 * np.sin(u * 22), z + .15 + v * (3.70 - z)], 1)
+        n = len(k.v)
+        k.sheet(cloth, 18, 10, "#FFEBDD", None, wet=.05, back=True, flip=(q, -9, 2))
+        k.sway(n, lambda p: np.clip((z + 2.0 - p[:, 2]) / 2, 0, 1) * .12)
+        k.pipe([((q + s * .05, 2.40, z + 2.0), .09), ((q - s * .45, 2.44, z + 2.0), .09)], P["coral"], None, sides=6, n=2, wet=.1)
+    k.pipe([((-2.1, 2.15, 3.77), .11), ((2.1, 2.15, 3.77), .11)], P["wood"], None, sides=7, n=2, wet=.1)
+    R.thatch(k, Vector(ROOF_AT), ROOF_HALF, ROOF_TALL, 4)
+    pool(.1, 1.3, 2.9, 1.8, .2, .55)
+    for x, y, g, seed in ((-3.15, 2.9, 1.25, 3), (3.35, 2.5, 1.35, 6)):
+        R.big_leaf(k, on(x, y), g, seed)
+        pool(x, y, .75, .95, .5)
+    rng = random.Random(4)
+    for x, y in ((-2.55, 1.9), (2.60, 1.6)):  # flowers round the posts
+        bx, by, bz = on(x, y)
+        V.blobs(k, [(bx + rng.uniform(-.4, .4), by + rng.uniform(-.3, .3), bz + rng.uniform(.12, .3), rng.uniform(.20, .32)) for _ in range(5)], P["leaf"], P["leaf_light"], 3)
+        for _ in range(11):
+            k.dot((bx + rng.uniform(-.55, .55), by + rng.uniform(.0, .5), bz + rng.uniform(.30, .62)), rng.uniform(.07, .10), P["coral"], None, seg=7, rings=4, wet=.2)
+        pool(x, y, .7, .8, .2, .6)
+    for x, y, r in ((-5.6, 1.6, .75), (6.0, 1.4, .8)):
+        K.rock(k, *on(x, y), r, int(r * 100))
+        pool(x, y, r * 1.25, r * 1.45, r * .4)
+    return b.done("near")
+
+
+def cabana_vista():
+    k = K.Props()
+    rock, bands, G = "#A79CA6", "#83788C", ("#2C8B4A", P["leaf_light"])
+    V.ridge(k, [(-40, 8), (-28, 7), (-16, 5.5), (-4, 4), (6, 5), (16, 7), (28, 9), (40, 8)], 158, 24, R.two("#7DB6A6", "#93C9A4", 3, 12), 60, 7, 5, .10, 18, .8)
+    kw = dict(voxel=.045, layers=2.6, tilt=1.6, wet=False, join=.16, band=-.25)
+    # The great one, leaning a little over the bay, and its smaller brother across the water.
+    V.cliff(k, [V.stack(0, 0, .82, 2.32, 41, taper=.80, soft=.14, lumps=.10), V.stack(-.62, .10, .70, 1.62, 42, taper=.70, soft=.16, lumps=.10), V.stack(.60, .12, .52, 1.02, 43, taper=.62, soft=.16), V.stack(-1.35, .1, .75, 1.10, 44, taper=.6, soft=.18), V.stack(.10, .52, .46, 1.12, 45, taper=.75, soft=.12)],
+            spot(-14.6, 122), 22.5, rock, bands, G, 3100, box_=((-2.4, -1.1, .05), (1.5, 1.3, 2.6)), cap=.27, seed=3, **kw)
+    V.cliff(k, [V.stack(0, 0, .72, 1.84, 51, taper=.80, soft=.13, lumps=.10), V.stack(.60, .10, .62, 1.12, 52, taper=.66, soft=.16), V.stack(-.52, .12, .42, .74, 53, taper=.6, soft=.14)],
+            spot(14.8, 140), 21, rock, bands, G, 1900, box_=((-1.3, -1, .05), (1.6, 1.2, 2.1)), cap=.27, seed=7, **kw)
+    # The foot of the hills, thick with trees, and the villas among them.
+    hill = V.ridge(k, [(-40, 5.0), (-24, 5.4), (-17, 5.0), (-9, 3.2), (0, 2.4), (7, 3.4), (13, 6.4), (18, 7.4), (26, 7.0), (40, 6)], 66, 20, R.two(G[0], P["leaf"], 6, 2.6), 66, 8, 7, .12, 5, .7)
+    r = random.Random(5)
+    V.blobs(k, [(*spot(d, 69 + (i % 3) * 4.5, max(.6, hill(d) * (.25 + .27 * (i % 3)))), r.uniform(1.3, 2.2)) for i, d in enumerate(np.linspace(-25, 25, 40))], G[0], P["leaf_light"], 5)
+    for d, f, z, w, col, roof in ((14.0, 63, 5.6, 6.6, "#A6DDF3", P["coral"]), (18.6, 61, 3.4, 6.0, P["cream"], P["boat_teal"]), (5.2, 64, 2.6, 5.0, P["cream"], P["coral"]), (-16.8, 63, 3.8, 6.4, "#A6DDF3", P["coral"])):
+        R.villa(k, spot(d, f, z), math.radians(d) * .5, w, col, roof)
+        V.blobs(k, [(*spot(d + q, f - 3.2, z - 2.2 + r.uniform(-.4, .4)), r.uniform(.9, 1.4)) for q in (-4, -2.4, 2.4, 4)], G[0], P["leaf_light"], int(w * 7), 7, 4)
+        V.blobs(k, [(*spot(d + q, f - 3.9, z - 1.7), .55) for q in (-2.9, 2.9)], P["coral"], "#FFB9A6", 3, 7, 4)
+    R.strand(k, 48, 12, ("#FFF7E4", "#FFECC8"))
+    R.parasols(k, -24, 24, 10, 52, .5, [WHITE], 1.15, True)
+    R.grove(k, -24, -7, 7, 55, 60, 7.4, 3, .8)
+    R.grove(k, 6, 12, 2, 55, 59, 6.0, 4, .8)
+    R.grove(k, 20, 27, 3, 55, 59, 6.5, 8, .8)
+    land = k.finish("land", shade=.5, cool=1.4, uv="loose", samples=64)
+    return [land, part("iguana", K.iguana), part("lids", K.iguana_lids), part("tail", K.iguana_tail), part("sail", lambda k: V.sailboat(k, WHITE, WHITE, P["boat_teal"])),
+            part("sail2", lambda k: V.sailboat(k, P["navy"], P["cream"], P["boat_orange"])), part("bird", V.seabird, .2)]
+
+
+BUILD = {"home": (home_near, home_vista), "cape": (cape_near, cape_vista), "cabana": (cabana_near, cabana_vista)}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     want = [a for a in args if a in BUILD] or list(BUILD)
