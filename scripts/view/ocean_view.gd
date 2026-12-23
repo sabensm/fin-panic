@@ -122,7 +122,6 @@ var _close_at := Vector3.ZERO  ## what the close camera follows
 
 var shop_k := 0.0  ## 1 in the wardrobe: closer still, with the swimmer above the panel
 var shop_mode := false
-var _over_k := 0.0  ## caught: how far the bite has slid up the screen, clear of the results sheet
 var _prop: Node3D  ## a surfboard being tried on, stood in the sand
 
 var _water: MeshInstance3D
@@ -141,11 +140,9 @@ var _meg_shadow: SharkView
 var _beat := 0.0  ## how far the warning ring's pulse has got
 var _beat_t := 0.0
 var _meg_dark: StandardMaterial3D
-var _cap: Node3D
-var _cap_v := Vector3.ZERO
 var _fx: Array[Dictionary] = []  ## short-lived rings and splashes
 var _mats := {}
-var _gulp_t := -1.0
+var _finale: Finale  ## the ending, from the bite until the next run
 var _warm := 0  ## frames left of the warm-up
 var _warm_node: Node3D
 var _shade_top: MultiMesh  ## soft dark edges where things meet the water
@@ -199,6 +196,8 @@ func _warm_up() -> void:
 	(lane.material_override as ShaderMaterial).shader = _lane_shader
 	n.add_child(lane)
 	n.add_child(_make_wave())
+	n.add_child(Finale.make_sky())
+	n.add_child(Finale.make_collar())
 	n.add_child(foam_ring(3.0))
 	_warm = 4
 
@@ -255,9 +254,9 @@ func set_sim(s: RunSim) -> void:
 	_fx.clear()
 	if _swimmer:
 		_swimmer.queue_free()
-	if _cap:
-		_cap.queue_free()
-		_cap = null
+	if _finale:
+		_finale.queue_free()
+		_finale = null
 	if _wave:
 		_wave.queue_free()
 		_wave = null
@@ -271,8 +270,6 @@ func set_sim(s: RunSim) -> void:
 	hurry = false
 	_close = 1.0 if title_mode else 0.0
 	_close_at = SwimmerView.LOUNGE
-	_gulp_t = -1.0
-	_over_k = 0.0
 	cam_x = sim.pos.x * 0.5
 	cam_y = sim.pos.y
 	_best_line.visible = sim.best > 1.0
@@ -330,13 +327,68 @@ func _process(dt: float) -> void:
 		if _warm == 0:
 			_warm_node.queue_free()
 	_sync_sharks(dt)
-	_sync_swimmer(dt)
+	if _finale:
+		_step_finale(dt)
+	else:
+		_sync_swimmer(dt)
 	_sync_meg(dt)
 	_step_fx(dt)
 	_update_camera(dt)
 	var c := Vector3(cam_x, 0.0, -cam_y - 15.0)
 	_water.position = Vector3(c.x, 0.0, c.z)
 	_floor.position = Vector3(c.x, FLOOR_Y, c.z)
+
+
+# --- The ending ------------------------------------------------------------------------------------------------
+
+func _start_finale() -> void:
+	var by := -1
+	for s in sim.sharks:
+		if s.gulped:
+			by = s.id
+	if not _sharks.has(by):
+		return
+	var lands: Array[Vector3] = []
+	for isl in sim.islands:
+		if absf(float(isl.y) - sim.pos.y) < 60.0:
+			lands.append(sim.land_of(isl))
+	for mark: String in ["Bulge", "Alarm"]:
+		(_sharks[by].get_node(mark) as Node3D).visible = false
+	if _lanes.has(by):
+		_lanes[by].visible = false
+	_finale = Finale.new()
+	add_child(_finale)
+	_finale.setup(sim.pos, _sharks[by], _swimmer, cam.transform, lands)
+
+
+func _step_finale(dt: float) -> void:
+	for cue in _finale.step(dt):
+		Feel.on_event({"kind": cue})
+		match cue:
+			&"fin_toss":
+				_finale.crown(1.5)
+			&"fin_rise":
+				_finale.crown(2.2)
+				_finale.jolt(0.8)
+			&"fin_chomp":
+				_finale.jolt(1.0)
+			&"fin_flop":
+				_finale.crown(2.7)
+				_finale.jolt(1.0)
+	_finale.pose_shark(sim.t, dt)
+	_finale.pose_him(sim.t, dt)
+
+
+## The results are up and leave this much of the screen open (Hud.over_band).
+func frame_finale(band: Vector2) -> void:
+	if _finale:
+		_finale.want_band = band
+
+
+## A touch during the ending: straight to the shark lying there, pleased with itself.
+func skip_finale() -> void:
+	if _finale:
+		_finale.skip()
 
 
 func _update_camera(dt: float, snap := false) -> void:
@@ -378,8 +430,8 @@ func _update_camera(dt: float, snap := false) -> void:
 		cam.position = cam.position.lerp(Vector3(rx, 4.9, -cam_y + 6.9), s)
 		look = look.lerp(Vector3(rx, 0.15, -cam_y + 0.6), s)
 	cam.look_at(look + sh, Vector3.UP)
-	_over_k = move_toward(_over_k, 1.0 if sim.mode == RunSim.Mode.CAUGHT and _gulp_t > 0.4 else 0.0, dt * 1.8)
-	cam.v_offset = -9.0 * smoothstep(0.0, 1.0, _over_k)
+	if _finale:
+		_finale.pose_camera(cam)
 
 
 ## Where a sim point lands on screen (for the HUD's labels and the off-screen shark marker).
@@ -808,6 +860,11 @@ func _make_island(isl: Dictionary) -> Node3D:
 func _sync_items(dt: float) -> void:
 	var live := {}
 	for it in sim.items:
+		if _finale and _finale.hides(Vector2(it.get("x", 0.0), it.y)):
+			if _nodes.has(it.id):
+				live[it.id] = true
+				_nodes[it.id].visible = false
+			continue  # nothing between the camera and the ending
 		if _draw_item(it):
 			continue
 		live[it.id] = true
@@ -1029,34 +1086,7 @@ func _sync_swimmer(dt: float) -> void:
 			s.rotation.y += sin(sim.t * 26.0) * 0.3
 		elif sim.stun_t > 0.0:
 			s.rotation.y += sin(sim.t * 30.0) * 0.25
-	if sim.mode == RunSim.Mode.CAUGHT:
-		if _gulp_t < 0.0:
-			_gulp_t = 0.0
-		_gulp_t += dt
-		s.visible = _gulp_t < 0.14
-		if _gulp_t > 0.55 and _cap == null:
-			_spit_cap()
-	else:
-		s.visible = true
-	if _cap:
-		_cap_v.y -= 14.0 * dt
-		_cap.position += _cap_v * dt
-		_cap.rotation.x += dt * 9.0
-		if _cap.position.y < 0.05:
-			_cap.position.y = 0.05
-			_cap_v = Vector3.ZERO
-			_cap.rotation.x = 0.0
-
-
-func _spit_cap() -> void:
-	_cap = _swimmer.loose_hat()
-	var s := sim.shark
-	var p := sim.pos
-	if not s.is_empty():
-		p = Vector2(s.pos) + Vector2(s.head) * 1.4
-	_cap.position = w(p, 0.6)
-	_cap_v = Vector3(randf_range(-2.0, 2.0), 7.0, -2.5)
-	add_child(_cap)
+	s.visible = true
 
 
 # --- Sharks ----------------------------------------------------------------------------------------------------
@@ -1082,6 +1112,8 @@ func _sync_sharks(dt: float) -> void:
 			n = _make_shark(s.type)
 			add_child(n)
 			_sharks[s.id] = n
+		if _finale and s.gulped:
+			continue  # the ending has it
 		n.position = w(s.pos)
 		n.sync(s, sim.pos, sim.t, dt)
 		var bulge: MeshInstance3D = n.get_node("Bulge")
@@ -1321,8 +1353,7 @@ func on_event(e: Dictionary) -> void:
 			splash(Vector2(e.x, e.y), Color("ff6b35"), 1.5, 0.6)
 			shake = maxf(shake, 0.6)
 		&"caught":
-			splash(Vector2(e.x, e.y), Color.WHITE, 1.6, 0.8)
-			shake = 1.0
+			_start_finale()
 		&"lunge", &"ram":
 			splash(Vector2(e.x, e.y), Color.WHITE, 1.0, 0.4)
 		&"island":

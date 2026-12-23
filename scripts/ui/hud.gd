@@ -706,6 +706,11 @@ func show_over(by: StringName, new_best: bool, best: float, earned: int, goals: 
 	create_tween().tween_property(_over_head, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## The part of the screen the results leave open, from the headline down to the sheet: top and bottom, 0..1.
+func over_band() -> Vector2:
+	return Vector2(_over_by.position.y + 44.0, size.y - _sheet.size.y) / size.y
+
+
 ## The goals this run finished, or else just the one closest to done.
 func _worth_showing(goals: Array[Dictionary]) -> Array[Dictionary]:
 	var done := goals.filter(func(g: Dictionary) -> bool: return g.done)

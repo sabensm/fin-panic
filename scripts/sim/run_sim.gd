@@ -778,7 +778,7 @@ func _bull_junk(s: Dictionary) -> Dictionary:
 func _swim_to(s: Dictionary, goal: Vector2, top: float, dt: float, accel: float, face := Vector2.ZERO) -> void:
 	var p: Vector2 = s.pos
 	for isl in islands:  # never bound for a spot on land
-		var land := _land(isl)
+		var land := land_of(isl)
 		var c := Vector2(land.x, land.y)
 		if goal.distance_to(c) < land.z + Tune.SHORE_BERTH:
 			goal = c + (goal - c).normalized() * (land.z + Tune.SHORE_BERTH)
@@ -799,7 +799,7 @@ func _swim_to(s: Dictionary, goal: Vector2, top: float, dt: float, accel: float,
 # Land, to a shark: circles it swims round, never through.
 
 ## Its middle and radius: (x, y, r).
-func _land(isl: Dictionary) -> Vector3:
+func land_of(isl: Dictionary) -> Vector3:
 	if isl.kind == &"beach":  # drawn far wider than the bit you land on
 		return Vector3(isl.x, float(isl.y) + Tune.BEACH_SHORE[0], Tune.BEACH_SHORE[1])
 	return Vector3(isl.x, isl.y, isl.r)
@@ -815,7 +815,7 @@ func _round_land(p: Vector2, d: Vector2) -> Vector2:
 	var best := Vector2.ZERO
 	var nearest := 1e9
 	for isl in islands:
-		var land := _land(isl)
+		var land := land_of(isl)
 		var to := Vector2(land.x, land.y) - p
 		var along := to.dot(dir)
 		var berth := land.z + Tune.SHORE_BERTH - 0.1  # a goal on the edge counts as clear
@@ -833,7 +833,7 @@ func _round_land(p: Vector2, d: Vector2) -> Vector2:
 func _run_out(p: Vector2, dir: Vector2) -> float:
 	var out := 1e9
 	for isl in islands:
-		var land := _land(isl)
+		var land := land_of(isl)
 		var to := Vector2(land.x, land.y) - p
 		var along := to.dot(dir)
 		var off := to.cross(dir)
@@ -856,7 +856,7 @@ func _open_water(p: Vector2, me: Vector2) -> bool:
 ## The last word: whatever put a shark against an island (a turn, a boat, a wave), its nose, flanks and tail stay in the water.
 func _off_land(s: Dictionary) -> void:
 	for isl in islands:
-		var land := _land(isl)
+		var land := land_of(isl)
 		var c := Vector2(land.x, land.y)
 		var p: Vector2 = s.pos
 		if p.distance_to(c) > land.z + Tune.SHARK_TAIL + 1.0:
@@ -979,7 +979,7 @@ func _step_items(dt: float) -> void:
 						it.flying = false
 						it.vx = 0.0
 						it.vy = 0.0
-					elif islands.any(func(isl: Dictionary) -> bool: return Vector2(it.x, it.y).distance_to(Vector2(_land(isl).x, _land(isl).y)) < _land(isl).z + float(it.r)):
+					elif islands.any(func(isl: Dictionary) -> bool: return Vector2(it.x, it.y).distance_to(Vector2(land_of(isl).x, land_of(isl).y)) < land_of(isl).z + float(it.r)):
 						it.flying = false  # washed up against the shore
 						it.vx = 0.0
 						it.vy = 0.0

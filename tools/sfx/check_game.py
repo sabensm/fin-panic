@@ -6,7 +6,7 @@ from show import *
 G = OUT + "/game"; A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/audio/sfx")
 SONG = dict(demo="band", tiger="shark", bull="surf", meg="band")
 WIND = dict(gw_tell="windup_great_white", bl_tell="windup_great_white", hh_pause="windup_hammerhead", tg_face="windup_tiger", bl_lineup="windup_bull")
-FIXED = dict(island="island", caught="caught", perfect="perfect", tube_pop="tubepop", sting="sting", boat_horn="horn", tired="tired", shark_gives_up="goodbye", meg_tell="megtell", meg_wave="megwave", ride="ride", swamped="swamped", boat_hit="boathit", new_best="best", close_call="close")
+FIXED = dict(island="island", caught="bonk", perfect="perfect", tube_pop="tubepop", sting="sting", boat_horn="horn", tired="tired", shark_gives_up="goodbye", meg_tell="megtell", meg_wave="megwave", ride="ride", swamped="swamped", boat_hit="boathit", new_best="best", close_call="close")
 def wav(p):
     with wave.open(p) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
 def takes(k): return [wav(p) for p in sorted(glob.glob(f"{A}/{k}_[0-9].wav"))]

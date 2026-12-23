@@ -10,7 +10,7 @@ enum State { TITLE, OPENING, PLAY, PAUSE, OVER, SHOP }
 
 const STEP := 1.0 / 60.0
 const LAND_WAIT := 0.35  ## s on an island before a touch can push off again (a panicky tap mustn't)
-const CAUGHT_WAIT := 1.6  ## s from the bite to the results
+const CAUGHT_WAIT := Finale.BURP + 0.1  ## s from the bite to the results: they come up on the burp
 const SKIP_FROM := 0.35  ## s after the bite before a fresh touch skips that wait
 const HURRY_FROM := 0.25  ## s into the opening before another touch hurries it (a double tap mustn't)
 const SLOW := 0.25  ## speed of the game at a perfect dodge
@@ -209,6 +209,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			_thumb.press(t.position)
 			if sim.mode == RunSim.Mode.CAUGHT and _over_t > SKIP_FROM:
 				_over_t = CAUGHT_WAIT
+				view.skip_finale()
+				tunes.skip_gulp()
 			if state == State.OPENING and view.opening_t > HURRY_FROM:
 				view.hurry = true
 			if sim.mode == RunSim.Mode.REST and _rest_t > LAND_WAIT:
@@ -270,6 +272,8 @@ func _process(scaled_dt: float) -> void:
 			_want_leave = true
 			hud.reset(sim, view, false)
 			Save.add("runs", 1)
+	elif state == State.PLAY and sim.mode == RunSim.Mode.CAUGHT:  # nothing over the ending
+		hud.modulate.a = move_toward(hud.modulate.a, 0.0, dt / 0.12)
 	elif hud.modulate.a < 1.0:
 		hud.modulate.a = move_toward(hud.modulate.a, 1.0, dt / 0.25)
 	# A frame that's within a hair of 1/60 s is one step, not sometimes none and sometimes two (that shows as judder).
@@ -295,6 +299,8 @@ func _process(scaled_dt: float) -> void:
 		_over_t = maxf(_over_t, 0.0) + dt
 		if _over_t >= CAUGHT_WAIT:
 			_finish_run()
+	if state == State.OVER:
+		view.frame_finale(hud.over_band())
 	if state == State.OVER and autoplay and _over_t > 0.0:
 		_over_t += dt
 		if _over_t > 4.0:
@@ -365,6 +371,7 @@ func _record_run() -> Array[Dictionary]:
 
 func _finish_run() -> void:
 	state = State.OVER
+	hud.modulate.a = 1.0
 	var new_best := sim.dist > _was_best and sim.dist > 0.0
 	var stood := _record_run()
 	hud.first_run = int(Save.get_value("runs", 0)) < 2
