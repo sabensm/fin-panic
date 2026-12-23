@@ -90,9 +90,9 @@ def build_beach():
         pools.update({base + i: 0.0 for i in range(1 + 3 * n)})
         laid.append((c, away, long, wide, dark))
 
-    lounger(k, *on(0, 2.2), .22)
-    pool(.05, 2.3, 1.25, 1.75, .35, .7)
-    pool(-1.1, 1.65, .36, .42, .2)
+    lounger(k, *on(0, 3.6), math.pi + .22)
+    pool(.05, 3.7, 1.25, 1.75, .35, .7)
+    pool(1.1, 4.15, .36, .42, .2)
     umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
     pool(-3.95, 3.8, 1.55, 1.6, 2.1)
     towel(k, *on(-2.75, 1.7), .30, P["coral"], P["cream"])

@@ -23,5 +23,5 @@ void fragment() {
 	vec2 bend = vec2(texture(noise, p * 0.021 + TIME * 0.004).b, texture(noise, p.yx * 0.021 - TIME * 0.003).b) * 0.07;
 	float net = min(texture(noise, p * 0.036 + bend + TIME * vec2(0.006, 0.004)).g, texture(noise, p * 0.029 - bend.yx - TIME * vec2(0.005, -0.003)).g);
 	col = mix(col, net_col, net * 0.40 * smoothstep(0.48, 0.68, patches));
-	ALBEDO = airy(col, -VERTEX.z);
+	ALBEDO = airy(col * sea_mood, -VERTEX.z);
 }

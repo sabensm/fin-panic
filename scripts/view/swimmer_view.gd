@@ -11,8 +11,9 @@ const HAT_Y := 1.68  ## model height of a hat's brim
 const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 
 ## The opening: asleep on the beach's lounger, then up, over the back of it, down the sand and in. Metres in the world.
-const LOUNGE := Vector3(0, 1.62, 5.8)  ## their hips on the lounger (lounger() in build_islands.py, at (0, 2.2))
-const LOUNGE_YAW := 0.22
+const LOUNGE := Vector3(0, 1.62, 4.4)  ## their hips on the lounger (lounger() in build_islands.py)
+const LOUNGE_YAW := PI + 0.22
+const HOP_TO := 3.2  ## z where they land in front of it
 const SAND := 0.62  ## height of the sand they run down
 const DIVE_AT := Vector3(0, 0, 0.3)  ## where the swim starts (RunSim pushes off from here)
 const WAKE := 0.42  ## s: when each part of it is over
@@ -264,16 +265,16 @@ func opening(sim: RunSim, dt: float, t: float) -> void:
 		want = Basis(Vector3.UP, LOUNGE_YAW) * Basis(Vector3.RIGHT, lerpf(-1.0, 0.1, k))
 		hip.y += sin(PI * clampf(t / 0.3, 0.0, 1.0)) * 0.35
 		_startled(sim, ease)
-	elif t < HOP:  # over the back of the lounger, turning to the sea in the air
+	elif t < HOP:  # off the end of the lounger
 		var k := (t - WAKE) / (HOP - WAKE)
-		want = Basis(Vector3.UP, lerpf(LOUNGE_YAW, PI, smoothstep(0.0, 0.85, k))) * Basis(Vector3.RIGHT, 0.1 * (1.0 - k))
-		hip = LOUNGE.lerp(Vector3(0, SAND - HIP_UP, 4.0), k) + Vector3(0, sin(PI * k) * 1.15, 0)
+		want = Basis(Vector3.UP, lerpf(LOUNGE_YAW, PI, k)) * Basis(Vector3.RIGHT, 0.1 * (1.0 - k))
+		hip = LOUNGE.lerp(Vector3(0, SAND - HIP_UP, HOP_TO), k) + Vector3(0, sin(PI * k) * 0.95, 0)
 		_tuck(k, ease)
 	elif t < RUN:  # three big daft strides
 		var k := (t - HOP) / (RUN - HOP)
 		var step := k * PI * 3.0
 		want = Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, PI + sin(step) * 0.22)
-		hip = Vector3(0, SAND - HIP_UP + absf(sin(step)) * 0.22, lerpf(4.0, 2.1, k))
+		hip = Vector3(0, SAND - HIP_UP + absf(sin(step)) * 0.22, lerpf(HOP_TO, 2.1, k))
 		_sprint(step, ease)
 	else:  # and in, head first
 		var k := clampf((t - RUN) / (DIVE - RUN), 0.0, 1.0)

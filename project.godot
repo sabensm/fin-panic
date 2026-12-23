@@ -50,3 +50,42 @@ renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.1137, 0.5608, 0.6902, 1)
 environment/defaults/default_environment="res://default_env.tres"
+
+[shader_globals]
+
+sun_dir={
+"type": "vec3",
+"value": Vector3(-0.396, 0.788, 0.472)
+}
+sun_col={
+"type": "vec3",
+"value": Vector3(0.64, 0.55, 0.35)
+}
+sky_col={
+"type": "vec3",
+"value": Vector3(0.38, 0.47, 0.68)
+}
+sea_col={
+"type": "vec3",
+"value": Vector3(0.24, 0.4, 0.62)
+}
+rim_dir={
+"type": "vec3",
+"value": Vector3(0.35, 0.3, -0.89)
+}
+rim_col={
+"type": "vec3",
+"value": Vector3(0.8, 0.95, 1.0)
+}
+air_col={
+"type": "vec3",
+"value": Vector3(0.6, 0.88, 0.98)
+}
+air_far={
+"type": "float",
+"value": 0.0
+}
+sea_mood={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
