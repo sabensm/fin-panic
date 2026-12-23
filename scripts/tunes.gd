@@ -13,7 +13,7 @@ extends Node
 const VOLUME := -5.5  ## dB: about 6 LU under the effects
 const TURN := 90.0  ## s of a song before random moves on (at the next swim, never mid-run)
 const LAND_AFTER := 0.35  ## s from touching sand to the island's music
-const GULP := 0.5  ## s of silence after a bite, for the gulp
+const GULP := Finale.GULP + 0.1  ## s of silence after a bite, until the swimmer has gone down
 const TAG := 3.1  ## s of the caught ending before the quiet results music
 const NONE := {"isle": 0.0, "swim": 0.0, "chase": 0.0}
 
@@ -178,6 +178,14 @@ func on_event(e: Dictionary) -> void:
 			_after(GULP + TAG, func() -> void:
 				_to({"isle": 0.6}, 0.6)
 				_play_from(0.0))
+
+
+## They touched to skip the ending: its music comes now.
+func skip_gulp() -> void:
+	if _later.size() == 2:  # the sting hasn't played yet
+		var by := float(_later[0].t)
+		for l in _later:
+			l.t -= by
 
 
 ## The pause card: the same tune at rest, so a song can be tried there.

@@ -8,6 +8,8 @@ extends Node
 ## SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best puts the first one of those just ahead (with --autoplay --far=...).
 ## ISLAND=raft makes the first island that kind (palm|sandbar|lighthouse|raft).
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
+## BITE=0,-5 (with WHEN=caught): the first shark catches you there, metres from the first island's middle. SKIP=0.6 touches that long after the bite.
+## GOALS=3 (with WHEN=caught) finishes that many goals first: the tallest results sheet.
 ## PAUSE=1 opens the pause card (settings, on the title); BEST=640 sets the record before the run (use --debug-save=fresh).
 ## NOHUD=1 hides every overlay (clean backgrounds for mockups).
 ## HEAVY=130000 lists what fills any shot with more triangles than that.
@@ -104,6 +106,21 @@ func _process(dt: float) -> void:
 			"meg":  # the Megalodon's shadow, then its wave, right away
 				if held.meg.is_empty() and held.pos.y > 4.0 and held.pos.y < 40.0:
 					held.meg = {"state": &"tell", "st": 0.0, "wave_y": 0.0, "hit": false, "x": 0.0}
+	if OS.get_environment("BITE") != "" and held and held.mode == RunSim.Mode.SWIM and held.shark.get("state", &"") == &"chase":
+		var by := OS.get_environment("BITE").split_floats(",")
+		held.pos = Vector2(held.islands[1].x + by[0], held.islands[1].y + by[1])
+		_main.view.cam_x = held.pos.x * 0.55
+		_main.view.cam_y = held.pos.y
+		held.shark.pos = held.pos - Vector2(held.shark.head) * 1.4
+		held.shark.stalk = 0.0
+	if OS.get_environment("SKIP") != "" and _main.get("_over_t") >= float(OS.get_environment("SKIP")) and _main.get("state") == _main.State.PLAY:
+		OS.set_environment("SKIP", "")
+		_touches = [0.0]
+	if OS.get_environment("GOALS") != "" and held and held.mode == RunSim.Mode.CAUGHT:
+		for g: Dictionary in _main.goals.active.slice(0, int(OS.get_environment("GOALS"))):
+			g.done = true
+			g.have = g.need
+		OS.set_environment("GOALS", "")
 	if _when == "caught":
 		if held and held.mode == RunSim.Mode.CAUGHT:
 			_when = ""

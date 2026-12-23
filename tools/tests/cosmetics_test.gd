@@ -77,7 +77,12 @@ func _two_swimmers(save: Node, bather: SwimmerView) -> void:
 						ok(m == "" or ResourceLoader.exists(Cosmetics.FOLDER % m), "%s on %s %s: no mesh %s" % [id, who, body, m])
 						bather.wear(on)
 						ok(bather._worn.has(slot) == (m != ""), "%s on %s %s: not on" % [id, who, body])
-			bather.loose_hat().free()
+			for bare: String in ["hat_red", "hat_none"]:  # what the shark burps up
+				for off: Array in [[], ["no_face", "no_eyes"]]:
+					bather.wear(Cosmetics.dressed(PackedStringArray([bare] + off), base))
+					var got := bather.keepsake()
+					ok(got[1].get_child_count() == 1, "%s %s %s: nothing for the shark to wear" % [who, body, bare])
+					got[1].free()
 	for id in Cosmetics.in_slot(&"beach"):
 		ok(ResourceLoader.exists("res://art/export/%s.glb" % Cosmetics.ITEMS[id].model), "%s: no beach" % id)
 	for starter: Dictionary in [Cosmetics.STARTER, Cosmetics.STARTER_HER]:
