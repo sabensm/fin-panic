@@ -1,5 +1,5 @@
 """The game's sound effects: Beachcomber (Mike's pick, 2026-12-22), the whole set.
-python3 tools/sfx/final.py   ->  assets/audio/sfx/<name>_<take>.wav, mono, already at their level (play them at 0 dB)
+python3 tools/sfx/final.py [names]  ->  assets/audio/sfx/<name>_<take>.wav, mono, already at their level (play them at 0 dB)
 Then `godot --headless --path . --import`. scripts/feel.gd lists how many takes each has; feel_test.gd checks they agree.
 RULE: creaking wood belongs to the wind-ups and the Tiger's circling. Nothing else may creak (brief: "own their job")."""
 import glob, wave
@@ -30,6 +30,10 @@ def waves(d):
     return o
 def arrive_bull(): return mix(*[(t, jug(m, d, 0.9, 1.6), 0.8) for t, m, d in ((0, 67, .07), (.11, 67, .07), (.22, 67, .07), (.33, 71, .2))], *[(t, clop(.7), .5) for t in (0, .11, .22, .33)])
 def miss(i): return mix((0, swish(0.22, 1800, 500, 0.9, 0.2), 0.7), (0.05, splash(0.55 * var(i), 1.1, 0.7), 0.7))
+def slurp(i): n = secs(0.13); u = T(n) / .13; return mix((0, svf(noise(n), 500 * 5.0 ** u, 5, 1) * np.sin(np.pi * u) ** .6, 0.8), (0.0, slide([(0, 62 + 3 * i), (0.12, 80 + 3 * i)], .3, .5), 0.35), (0.11, bubble(420 + 90 * i, 1.6, 1.4), 0.9))
+def burp(i):  # a big bottle emptying: glugs that slow down, and one last small one
+    d = 0.46 + .06 * i; n = secs(d); u = T(n) / d
+    return mix((0, flutter(np.interp(u, [0, .25, 1], [62, 88, 40]) * var(i), np.sin(np.pi * u ** .6) ** .5, 0.45, 110, 1500), 1.0), (0.0, jug(50, d, .8, 1.0, .1), 0.4), (d + .03, bubble(260, 1.4, 1.6), .7), (d + .11, bubble(380, 1.4, 1.6), .5))
 def nut(i): return mix((0, clop(1.15 * var(i)), 0.8), (0.06, bubble(420 * var(i), 1.2, 1.6), 0.7))
 def ink(): return mix((0, clop(0.8)), (0.05, bubble(520, .5, 1.5), 0.8), (0.07, spray(0.22, 300, 1500, 0.9), 0.9), (0.14, bubble(330, .5, 1.5), .9), (0.24, bubble(230, .5, 1.6), 1.0))  # goes down: glug
 def surfboard(): return mix((0, knock(330, .05, .6, 1.0), 0.9), (0.08, swish(0.5, 500, 3200, 0.9, 0.7), 0.9), *taps((79, 83, 86, 91), 0.07, 0.4, 0.12, 0.45))
@@ -74,7 +78,7 @@ ALL = dict(
     circle=(1, LEVEL["circle"], lambda i: loop(circle, 1.68, .03)), strike=(4, LEVEL["strike"], B.strike), miss=(4, -18, miss), junkup=(1, -17, lambda i: junkup()),
     nut=(3, -17, nut), coconut=(2, LEVEL["coconut"], B.coconut), tube=(1, LEVEL["tube"], B.tube), ink=(1, -14, lambda i: ink()), surfboard=(1, -14, lambda i: surfboard()),
     perfect=(2, LEVEL["perfect"], B.perfect), close=(2, -15, close), island=(1, LEVEL["island"], B.island), goodbye=(1, -18, lambda i: goodbye()),
-    caught=(3, LEVEL["caught"], B.caught), sting=(2, LEVEL["sting"], B.sting), bonk=(2, -12.5, bonk), tubepop=(1, LEVEL["tubepop"], B.tubepop), horn=(1, LEVEL["horn"], B.horn), motor=(1, LEVEL["motor"], lambda i: motor()), boathit=(1, -11, lambda i: boathit()),
+    slurp=(2, -14, slurp), burp=(2, -11, burp), caught=(3, LEVEL["caught"], B.caught), sting=(2, LEVEL["sting"], B.sting), bonk=(2, -12.5, bonk), tubepop=(1, LEVEL["tubepop"], B.tubepop), horn=(1, LEVEL["horn"], B.horn), motor=(1, LEVEL["motor"], lambda i: motor()), boathit=(1, -11, lambda i: boathit()),
     haha=(2, -15, haha), rope=(2, -16, rope), net=(1, -13, lambda i: net()), netfree=(1, -14, lambda i: netfree()), whirl=(1, -13.5, lambda i: whirl()),
     low=(1, -14, lambda i: low()), tired=(1, -13, lambda i: tired()), puff=(2, -18, puff),
     megtell=(1, -12, lambda i: megtell()), megwave=(1, -13, lambda i: megwave()), megnow=(1, -11, lambda i: megnow()), ride=(1, -12.5, lambda i: ride()), swamped=(1, -11, lambda i: swamped()),
@@ -94,9 +98,12 @@ def build(k, i):
     return x
 if __name__ == "__main__":
     os.makedirs(DEST, exist_ok=True); keep = set(); total = 0
+    only = sys.argv[1:]  # some names: makes just those and leaves the rest alone (the ones with recorded wood need the samples)
     for k, (n, lv, _) in ALL.items():
         for i in range(n):
-            x = build(k, i); p = f"{DEST}/{k}_{i}.wav"; keep.add(os.path.abspath(p)); total += len(x) / SR
+            p = f"{DEST}/{k}_{i}.wav"; keep.add(os.path.abspath(p))
+            if only and k not in only: continue
+            x = build(k, i); total += len(x) / SR
             assert np.isfinite(x).all() and np.abs(x).max() < .6, k
             with wave.open(p, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).round().astype("<i2").tobytes())
             if i == 0: print(f"{k:20} x{n} {len(x) / SR:5.2f} s  {loud(x):6.1f} (wanted {lv})  peak {20 * np.log10(np.abs(x).max()):5.1f}")

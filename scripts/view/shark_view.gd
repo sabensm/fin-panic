@@ -31,6 +31,7 @@ var _bank := 0.0
 var _tilt := 0.0  ## how far the head is thrown back, in degrees
 var _roll := 0.0  ## 0 upright .. 1 on its side to bite, so the camera sees the jaws
 var _roll_way := 1.0
+var _own: ShaderMaterial  ## its own paint, for the lump in its throat (act)
 
 
 func _init(kind: StringName) -> void:
@@ -144,6 +145,44 @@ func sync(s: Dictionary, prey: Vector2, t: float, dt: float) -> void:
 	_spray.visible = depth < 0.45 and speed > 6.0
 	if _spray.visible:
 		set_spray(_spray, t, 0.24, 1.3, 0.8)
+
+
+## The ending (finale.gd) says where it is and what its face does. how: jaw, gaze, scowl, lick, pace, swell, swell_at, afloat.
+func act(at: Vector3, yaw: float, pitch: float, how: Dictionary, t: float, dt: float) -> void:
+	position = at
+	rotation = Vector3(pitch, yaw, 0)
+	_roll = lerpf(_roll, 0.0, minf(1.0, dt * 14.0))
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3(0, 0, _roll * _roll_way * 1.3)
+	_body.scale = Vector3.ONE
+	_beat += dt * float(how.pace)
+	turn(&"spine1", Vector3(0, sin(_beat) * 7.0, 0))
+	turn(&"spine2", Vector3(0, sin(_beat - 0.8) * 11.0, 0))
+	turn(&"tail", Vector3(0, sin(_beat - 1.7) * 26.0, 0))
+	turn(&"finL", Vector3(0, 0, 8.0 + sin(t * 4.0) * 8.0))
+	turn(&"finR", Vector3(0, 0, -8.0 - sin(t * 4.0) * 8.0))
+	shift(&"fin", Vector3.ZERO)
+	_jaw = lerpf(_jaw, float(how.jaw), minf(1.0, dt * 40.0))
+	_gape(_jaw, 0.0)
+	_expression(how.gaze, float(how.scowl), float(how.lick), t, 1.0 - exp(-dt * 16.0))
+	if _own == null:
+		_own = PAINT.duplicate()
+		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = _own
+	_own.set_shader_parameter("swell", float(how.swell))
+	_own.set_shader_parameter("swell_at", float(how.swell_at))
+	if _stripes:
+		_stripes.visible = true
+	_foam.visible = how.afloat
+	_foam.position.z = _jaw * 1.5  # not through an open mouth
+	flip_foam(_foam, t)
+	_spray.visible = false
+
+
+## A place on its head, given in the model's own metres, in the world as the head is now.
+func on_head(at: Transform3D) -> Transform3D:
+	var i := skel.find_bone(&"head")
+	return skel.global_transform * skel.get_bone_global_pose(i) * skel.get_bone_global_rest(i).affine_inverse() * at
 
 
 ## The mouth, 0 shut .. 1 wide open: a hinge, snout up and jaw down. The high camera only sees into it once the shark rolls (_roll).

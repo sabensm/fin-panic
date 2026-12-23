@@ -76,8 +76,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
   time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
   edge markers stay clear of the slot; shark how-tos live on the island's "Next up" card; low stamina also shows as an arc by the swimmer.
-  A new size of big text goes in `_warm_type()`. Results: a fresh touch skips the wait after a bite (`SKIP_FROM`, `CAUGHT_WAIT` in main.gd), the buttons
-  ignore the first `TAP_GUARD` s, `ocean_view.gd` slides the bite up above the sheet (`_over_k`). Shared buttons, colours and fitting: `ui_bits.gd` (`fit` shrinks
+  A new size of big text goes in `_warm_type()`. Results: a fresh touch skips the ending (`SKIP_FROM`, `CAUGHT_WAIT` in main.gd), the buttons
+  ignore the first `TAP_GUARD` s, `finale.gd` frames the shark above the sheet. Shared buttons, colours and fitting: `ui_bits.gd` (`fit` shrinks
   long languages, never under 22). The tuning sliders are in pause > More settings (debug builds). Sounds and haptics: see **Sound effects** below.
 - Item pictures: `assets/ui/items/<id>.png` through `UiPics.pic(id)`, rendered from the real models by `tools/shots/items.tscn` (command in `items.gd`).
   After adding or recolouring an item: run it, import, set `mipmaps/generate=true` in new `.import` files, import again.
@@ -108,6 +108,11 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   splash. View only: the sim just rests until then. `State.OPENING` in main.gd, `SwimmerView.opening()` (timing constants on top; `LOUNGE` must
   match `lounger()` in `build_islands.py`), camera `_close` in `ocean_view.gd`. A second touch hurries it; "Swim again" skips it.
   Look: `TOUCH=1.0 START=1.3 EVERY=0.15` with shots.tscn (`TOUCH=1.0,1.4` = hurried, `RETRY=1` = swim again).
+- **The ending, "Popcorn" (Mike, 2026-12-23: "a more exciting and cinematic ending", "not gore or horror", "make your call"):** `scripts/view/finale.gd`, view only, 2.7 s from bite
+  to results: bopped out of the sea, paddling in thin air, the shark leaps up under them, CHOMP, slurps, a gulp you see go down (`swell` in `character.gdshader`), belly flop, then it burps
+  up their hat and wears it on the results (no hat: moustache, then goggles; `PERCH`, `SNOUT` = where each shark wears it). Timing constants on top, `CUES` = sounds. A touch skips to the
+  flop. It hides props in the shot (`hides`) and stands clear of islands (`stand`, `tools/tests/finale_test.gd`). The painted sky is only seen here.
+  Look: `WHEN=caught EVERY=0.1 COUNT=40` with shots.tscn and `--autoplay --lazy --shark=...`; `BITE=0,-5.5` = beside the first island, `SKIP=0.7` = touched.
 - **Music (Mike, 2026-12-22: all three songs, "letting people pick, or set to random"):** `scripts/songs.gd` (list, picker order, random), `scripts/tunes.gd` (plays
   them: layers `isle`, `swim`, `chase` of one tune, faded by the run). Rule to keep: the music never stops or dips for a wind-up, strike or dodge; the
   warning is an effect on top. Brief and rulings: `docs/audio/`. Songs are written in code: `tools/music/song_*.py`, `render.py`, then `export_game.sh`;

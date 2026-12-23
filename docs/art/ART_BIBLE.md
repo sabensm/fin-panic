@@ -108,6 +108,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 - CM-3 Smallest thing that matters in play: 18 pt across. Shells are therefore about 1.2 m wide in the model.
 - CM-4 Nothing on an island may hide the swimmer: tall things stand behind or beside the landing side.
 - CM-5 Title: close on the lounger, 9.8 m up and 5.2 m behind. The opening pulls out to the swim camera at the dive, lasts 2 s at most, and never plays on a retry.
+- CM-6 The ending: the camera drops to the waterline about 9 m off, on the sunny side, and never stands on an island. Bite to results takes 3 s at most and a touch skips it. Goofy, never gory. The only place the sky shows: horizon `#CDF3FB`, top `#4CB7F1`, fat flat-bottomed clouds.
 
 ## 11. Per-asset budgets (BU-), all (sv) except BU-1
 | ID | Asset class | Tris | Materials | Texture | Notes |

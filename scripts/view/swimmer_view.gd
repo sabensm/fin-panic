@@ -89,15 +89,22 @@ func wear(outfit: Dictionary) -> void:
 		_outfit[slot] = id
 
 
-## The hat being worn, on its own (the shark spits it out), sitting on its own origin.
-func loose_hat() -> Node3D:
+## What the shark burps up and wears: [slot, node on its own origin]. The hat; with only their own three hairs, the
+## moustache or the goggles; failing those, the hairs.
+func keepsake() -> Array:
+	var slot := &"hat"
+	if _outfit.get(&"hat", &"hat_none") == &"hat_none":
+		for other: StringName in [&"face", &"eyes"]:
+			if _worn.has(other):
+				slot = other
+				break
 	var n := Node3D.new()
-	var mi := Cosmetics.make(_outfit.get(&"hat", &"hat_red"))
+	var mi := Cosmetics.make(_outfit.get(slot, &"hat_none"))
 	mi.skin = null
-	mi.position.y = -HAT_Y
+	var box := mi.mesh.get_aabb()
+	mi.position = Vector3(0, -HAT_Y, 0) if slot == &"hat" else -box.get_center()
 	n.add_child(mi)
-	n.scale = Vector3.ONE * SIZE
-	return n
+	return [slot, n]
 
 
 ## The surfboard or inner tube on its own (pickups), in the player's colours.
@@ -183,6 +190,42 @@ func sync(sim: RunSim, dt: float) -> void:
 		var k := 1.0 - exp(-dt * 14.0)
 		_hold.basis = Basis(_hold.basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), k))
 		_hold.position = _hold.position.lerp(at, k)
+
+
+## The ending (finale.gd): thrown, paddling in thin air, falling in, then only legs. `at` is the middle of the body.
+func act(at: Vector3, body: Basis, small: float, mode: StringName, t: float, dt: float) -> void:
+	for n: Node3D in [_tube, _board, _foam, _kick]:
+		n.visible = false
+	position = at
+	rotation = Vector3.ZERO
+	scale = Vector3.ONE * SIZE * small
+	_hold.basis = body
+	_hold.position = Vector3.ZERO
+	var ease := 1.0 - exp(-dt * 26.0)
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		var a := sin(t * 30.0 + (0.0 if s > 0.0 else PI))
+		match mode:
+			&"tumble":
+				turn("arm" + side, Vector3(a * 30.0, 0, s * (120.0 + a * 25.0)), ease)
+				turn("fore" + side, Vector3(-15, 0, s * a * 30.0), ease)
+				turn("thigh" + side, Vector3(-a * 30.0, 0, s * 30.0), ease)
+				turn("shin" + side, Vector3(35.0 + a * 25.0, 0, 0), ease)
+			&"paddle":  # it works in the water
+				turn("arm" + side, Vector3(-75.0 + a * 45.0, 0, s * 30.0), ease)
+				turn("fore" + side, Vector3(-35.0 + a * 35.0, 0, 0), ease)
+				turn("thigh" + side, Vector3(-35.0 - a * 45.0, 0, s * 10.0), ease)
+				turn("shin" + side, Vector3(55.0 + a * 30.0, 0, 0), ease)
+			_:  # arms in, so they fit
+				turn("arm" + side, Vector3(-172.0 if mode == &"dive" else 0.0, 0, s * 6.0), ease)
+				turn("fore" + side, Vector3.ZERO, ease)
+				turn("thigh" + side, Vector3(a * 34.0, 0, s * 14.0), ease)
+				turn("shin" + side, Vector3(28.0 - a * 28.0, 0, 0), ease)
+		turn("foot" + side, Vector3(20.0 + a * 20.0, 0, 0), ease)
+	turn("hips", Vector3.ZERO, ease)
+	turn("chest", Vector3.ZERO, ease)
+	turn("head", Vector3(16.0 if mode == &"paddle" else -10.0, 0, sin(t * 13.0) * 6.0), ease)
+	_show_face(ease, Vector2(0, -0.9 if mode == &"paddle" else 0.0), 0.95 + 0.15 * sin(t * 24.0), 1.0, 0.0)
 
 
 ## 0..1 through the flight a boat sends them on, 0 when they're not in the air.
@@ -341,14 +384,17 @@ func _face(sim: RunSim, dt: float, resting: bool, tired: bool, stunned: bool, th
 	elif resting:
 		yell = 0.32 + 0.12 * sin(sim.t * 2.0)
 	_blink = 1.0 if fmod(sim.t, 3.4) < 0.11 or absf(fmod(sim.t, 3.4) - 0.24) < 0.05 else 0.0
+	_show_face(k, eyes, yell, brow + (0.29 * sin(sim.t * 5.0) if resting else 0.0), 1.0 if _blink > 0.0 and not stunned else lid)
+
+
+func _show_face(k: float, eyes: Vector2, yell: float, brow: float, shut: float) -> void:
 	_eyes = _eyes.lerp(eyes, k)
 	_yell = lerpf(_yell, yell, k)
 	for side: String in ["L", "R"]:
 		var s := 1.0 if side == "L" else -1.0
-		var shut := 1.0 if _blink > 0.0 and not stunned else lid
 		shift("pupil" + side, Vector3(_eyes.x * 0.045 - s * 0.012, _eyes.y * 0.05, -0.1 if shut > 0.8 else 0.0))  # behind a closed lid
 		stretch("lid" + side, Vector3(1, shut, 1) if shut > 0.05 else Vector3.ONE * 0.02)  # open = tucked away inside the head
-		shift("brow" + side, Vector3(0, brow * 0.035 + (0.01 * sin(sim.t * 5.0) if resting else 0.0), 0))
+		shift("brow" + side, Vector3(0, brow * 0.035, 0))
 		turn("brow" + side, Vector3(0, 0, -s * brow * 18.0))
 	stretch("mouth", Vector3(0.75 + _yell * 0.35, 0.22 + _yell * 0.9, 1))
 

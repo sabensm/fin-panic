@@ -15,6 +15,16 @@ uniform vec3 col_c : source_color = vec3(1.0);
 uniform int pattern = 0;
 uniform float pattern_size = 0.2;
 uniform float flesh = 0.0;  // 1 = skin
+// A lump going down a shark's throat (the ending): how fat (m), and where along the body (z, nose at -2).
+uniform float swell = 0.0;
+uniform float swell_at = 0.0;
+
+void vertex() {
+	if (swell > 0.0) {
+		float d = (VERTEX.z - swell_at) / 0.45;
+		VERTEX.xy += VERTEX.xy / max(length(VERTEX.xy), 0.2) * swell * exp(-d * d) * smoothstep(-0.45, 0.1, VERTEX.z);  // the jaw keeps its shape
+	}
+}
 
 float edge(float d) {
 	float w = max(fwidth(d), 0.0001);
