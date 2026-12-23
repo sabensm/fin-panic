@@ -16,8 +16,9 @@ const ROUND := 1.80  ## ... is behind them
 const UP := 2.45  ## ... and is where the swim wants it
 const HORIZON := 0.52  ## how far down the screen the horizon sits
 const EYE := Vector3(0.0, 1.7, -4.3)  ## the title camera, on a tall phone
-const SHOP_EYE := Vector3(0.0, 2.3, -3.2)
-const SHOP_SPOT := Vector3(0.0, 0.2, 3.4)  ## where they stand to try things on
+const EYE_WIDE := Vector3(0.0, 1.8, -7.2)  ## ... on an iPad, where the logo and the goals leave less of the picture
+const SHOP_EYE := Vector3(0.0, 2.3, -4.0)
+const SHOP_SPOT := Vector3(0.0, 0.07, 2.6)  ## where they stand to try things on
 
 ## The swim's light: the same numbers as [shader_globals] in project.godot (tools/tests/postcard_test.gd checks).
 const SWIM := {&"sun_dir": Vector3(-0.396, 0.788, 0.472), &"sun_col": Vector3(0.64, 0.55, 0.35), &"sky_col": Vector3(0.38, 0.47, 0.68),
@@ -112,7 +113,8 @@ func _eye(cam: Camera3D, at: Vector3, horizon: float) -> Transform3D:
 
 ## swim: where the swim's camera is now. him: the middle of the swimmer.
 func pose_camera(cam: Camera3D, swim: Transform3D, him: Vector3) -> void:
-	var home := _eye(cam, EYE, HORIZON)
+	var see := cam.get_viewport().get_visible_rect().size
+	var home := _eye(cam, EYE.lerp(EYE_WIDE, clampf(inverse_lerp(2.1, 1.34, see.y / see.x), 0.0, 1.0)), HORIZON)
 	if t < 0.0:
 		var clock := _clock
 		home.origin += Vector3(sin(clock * 0.31) * 0.05, sin(clock * 0.9) * 0.03, 0)  # we're standing in the water
@@ -134,8 +136,8 @@ func pose_camera(cam: Camera3D, swim: Transform3D, him: Vector3) -> void:
 	# Which way: what the title looked at, then them, then what the swim looks at.
 	var see_a := home.origin - home.basis.z * (home.origin.distance_to(him))
 	var see_b := swim.origin - swim.basis.z * (swim.origin.y / maxf(0.1, swim.basis.z.y))
-	var see := see_a.lerp(him, smoothstep(0.0, 0.35, k)).lerp(see_b, smoothstep(0.55, 1.0, lift))
-	cam.transform = Transform3D(Basis.looking_at(see - at), at)
+	var look := see_a.lerp(him, smoothstep(0.0, 0.35, k)).lerp(see_b, smoothstep(0.55, 1.0, lift))
+	cam.transform = Transform3D(Basis.looking_at(look - at), at)
 	if lift >= 1.0:
 		cam.transform = swim
 

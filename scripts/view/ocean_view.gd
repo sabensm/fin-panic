@@ -787,6 +787,8 @@ func _sync_islands() -> void:
 	if changed:
 		_sync_shores()
 	var stand := w(sim.pos) if sim.mode == RunSim.Mode.REST else Vector3(0, 0, 1e6)
+	if shop_mode:
+		stand = Postcard.SHOP_SPOT
 	if _in_opening():
 		stand = _swimmer.hips() if opening_t > SwimmerView.WAKE and opening_t < SwimmerView.DIVE - 0.25 else Vector3(0, 0, 1e6)
 	ISLAND.set_shader_parameter("stand", Vector3(stand.x, 0.0, stand.z))
