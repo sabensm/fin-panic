@@ -14,8 +14,8 @@ extends Node3D
 const FROM := 0.62  ## s into the opening: the camera lets go
 const ROUND := 1.80  ## ... is behind them
 const UP := 2.45  ## ... and is where the swim wants it
-const HORIZON := 0.50  ## how far down the screen the horizon sits
-const EYE := Vector3(0.0, 2.15, -4.3)  ## the title camera, on a tall phone
+const HORIZON := 0.52  ## how far down the screen the horizon sits
+const EYE := Vector3(0.0, 1.7, -4.3)  ## the title camera, on a tall phone
 const SHOP_EYE := Vector3(0.0, 2.3, -3.2)
 const SHOP_SPOT := Vector3(0.0, 0.2, 3.4)  ## where they stand to try things on
 
@@ -25,14 +25,18 @@ const SWIM := {&"sun_dir": Vector3(-0.396, 0.788, 0.472), &"sun_col": Vector3(0.
 
 const SKY := preload("res://assets/shaders/vista_sky.gdshader")
 const BAY := preload("res://assets/shaders/bay.gdshader")
+const VISTA := preload("res://assets/materials/vista.tres")
 
 var id: StringName
 var data: Dictionary
 var turn := 0.0  ## 0 the postcard .. 1 the swim's camera
 var t := -1.0  ## s since the first touch, below 0 before it
+var _clock := 0.0
+var actors := {}  ## the vista's parts by name (gags.gd plays with some of them)
 var _sky: MeshInstance3D
 var _bay: MeshInstance3D
 var _set := Node3D.new()  ## everything that's only here for the picture
+var _life: Array[Array] = []  ## [node, its line in Beaches: life]
 
 
 func setup(beach: StringName) -> void:
@@ -43,7 +47,7 @@ func setup(beach: StringName) -> void:
 	add_child(_sky)
 	_bay = _make_bay()
 	add_child(_bay)
-	_block_out()
+	_build_vista()
 
 
 ## Back to the title.
@@ -66,7 +70,10 @@ func start() -> void:
 	t = 0.0
 
 
-func step(dt: float) -> void:
+func step(dt: float, him: SwimmerView, time: float) -> void:
+	_clock += dt
+	_live(_clock)
+	Gags.play(data.gag, actors, him, time, t)
 	if t < 0.0 or turn >= 1.0:
 		return
 	t += dt
@@ -90,6 +97,7 @@ func _light(k: float) -> void:
 		var v: Vector3 = (SWIM[key] as Vector3).lerp(mine[key], k)
 		RenderingServer.global_shader_parameter_set(key, v)
 	RenderingServer.global_shader_parameter_set(&"air_far", float(data.haze) / maxf(k, 0.001) if k > 0.01 else 0.0)
+	RenderingServer.global_shader_parameter_set(&"lamps", float(data.get("lamps", 0.0)))
 
 
 # --- Camera ------------------------------------------------------------------------------------------------------
@@ -106,12 +114,12 @@ func _eye(cam: Camera3D, at: Vector3, horizon: float) -> Transform3D:
 func pose_camera(cam: Camera3D, swim: Transform3D, him: Vector3) -> void:
 	var home := _eye(cam, EYE, HORIZON)
 	if t < 0.0:
-		var clock := Time.get_ticks_msec() / 1000.0
+		var clock := _clock
 		home.origin += Vector3(sin(clock * 0.31) * 0.05, sin(clock * 0.9) * 0.03, 0)  # we're standing in the water
 		cam.transform = home
 		return
 	var k := smoothstep(FROM, ROUND, t)
-	var lift := smoothstep(FROM + 0.15, UP, t)
+	var lift := smoothstep(FROM + 0.33, UP, t)  # late, so that the dive is seen from beside them
 	# Round them, on the sunny side: angle, distance and height each go from one camera to the other.
 	var a := home.origin - him
 	var b := swim.origin - him
@@ -188,17 +196,62 @@ func _make_bay() -> MeshInstance3D:
 	return mi
 
 
-# --- ROUGH: grey blocks ------------------------------------------------------------------------------------------
+# --- The beach itself --------------------------------------------------------------------------------------------
 
-func _block_out() -> void:
-	var clay := StandardMaterial3D.new()
-	clay.albedo_color = Color("b9b4ae")
-	for b: Array in [[Vector3(-9, 0, 95), 17.0, 13.0], [Vector3(14, 0, 110), 24.0, 9.0], [Vector3(-30, 0, 120), 26.0, 7.0]]:
-		var s := SphereMesh.new()
-		s.radius = b[1]
-		s.height = float(b[2]) * 2.0
-		var mi := MeshInstance3D.new()
-		mi.mesh = s
-		mi.material_override = clay
-		mi.position = b[0]
-		_set.add_child(mi)
+## The sand to start from (OceanView puts it in the world, because a swim starts beside it).
+static func near(beach: StringName) -> MeshInstance3D:
+	var scene: Node = (load("res://art/export/beaches/%s_near.glb" % beach) as PackedScene).instantiate()
+	var mi := _dress(scene.find_children("*", "MeshInstance3D", true, false)[0], OceanView.ISLAND)
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	scene.free()
+	return mi
+
+
+static func _dress(mi: MeshInstance3D, m: Material) -> MeshInstance3D:
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # shadows are painted in
+	return mi
+
+
+func _build_vista() -> void:
+	var scene: Node = (load("res://art/export/beaches/%s_vista.glb" % id) as PackedScene).instantiate()
+	var parts := {}
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		parts[String(mi.name)] = _dress(mi, VISTA)
+	_set.add_child(scene)
+	for l: Dictionary in data.life:
+		var part: MeshInstance3D = parts[l.part]
+		var n := part
+		if part.has_meta("used"):
+			n = part.duplicate()
+			part.get_parent().add_child(n)
+		part.set_meta("used", true)
+		_life.append([n, l])
+	actors = parts
+	_live(0.0)
+
+
+## What moves back there. Places are as the title camera sees them: degrees to the right, metres away.
+func _live(time: float) -> void:
+	for pair: Array in _life:
+		var n: Node3D = pair[0]
+		var l: Dictionary = pair[1]
+		var size := float(l.get("size", 1.0))
+		match l.kind:
+			&"sail":  # along the bay and back, leaning on the wind
+				var go := fposmod(time * float(l.speed) + float(l.at), 1.0) * 2.0
+				var there := go < 1.0
+				var k := smoothstep(0.0, 1.0, go if there else 2.0 - go)
+				n.position = _spot(lerpf(l.from, l.to, k), l.far) + Vector3(0, sin(time * 1.1 + float(l.at) * 9.0) * 0.06 * size, 0)
+				var way := float(l.to) > float(l.from) if there else float(l.to) < float(l.from)
+				n.transform.basis = Basis(Vector3.UP, PI if way else 0.0) * Basis(Vector3.BACK, sin(time * 0.9) * 0.05) * Basis(Vector3.RIGHT, 0.10) * Basis.from_scale(Vector3.ONE * size)
+			&"glide":  # round and round on the wind
+				var a := time * float(l.speed) + float(l.at)
+				n.position = _spot(float(l.deg) + sin(a) * float(l.wide), float(l.far) + cos(a) * 6.0, float(l.up) + sin(a * 2.3) * 0.5)
+				n.transform.basis = Basis(Vector3.UP, a + PI * 0.5) * Basis(Vector3.BACK, 0.35 + 0.12 * sin(time * 1.7 + a)) * Basis.from_scale(Vector3(size, size * (1.0 + 0.8 * sin(time * 5.0 + float(l.at) * 3.0) * float(fmod(time + float(l.at) * 2.0, 5.0) < 1.3)), size))
+
+
+func _spot(deg: float, far: float, up := 0.0) -> Vector3:
+	var a := deg_to_rad(deg)
+	return Vector3(-sin(a) * far, up, EYE.z + cos(a) * far)

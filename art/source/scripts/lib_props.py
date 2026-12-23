@@ -60,7 +60,7 @@ def eyes(k, spots, r, look, pupil=.50):
 
 # -- plants ---------------------------------------------------------------------------------------------------------------
 
-def frond(k, length, width, droop, lobes=5):
+def frond(k, length, width, droop, lobes=5, under=False):
     """A palm leaf along +X: soft fat scallops, folded along a pale rib, its rim turned down."""
     def f(u, v):
         s = v * 2 - 1
@@ -70,10 +70,13 @@ def frond(k, length, width, droop, lobes=5):
         x = length * (u + .07 * edge * np.sin(np.pi * u))
         z = .34 * np.sin(u * 2.3) - droop * u ** 2.1 - .22 * edge ** 1.7 * width * .8 - .09 * roll + .03 * scallop * edge
         return np.stack([x, np.sign(s) * half * (edge - .06 * roll), z], 1)
-    k.sheet(f, lobes * 3, 7, lambda u, v: P["leaf_rib"] if .43 < v < .57 else P["leaf_light"] if .2 < v < .8 else P["leaf"], None, wet=WAXY, flip=(length * .4, 0, -4))
+    k.sheet(f, lobes * 3, 7, lambda u, v: P["leaf_rib"] if .43 < v < .57 else P["leaf_light"] if .2 < v < .8 else P["leaf"], None, wet=WAXY, flip=(length * .4, 0, -4), back=.03 if under else False)
+    if under:  # the sun shines through it
+        k.c[-1] = k.c[-1] * .35 + np.array(C.rgb(P["leaf_rib"])) * .75
 
 
-def palm(k, at, size, lean, yaw, leaves):
+def palm(k, at, size, lean, yaw, leaves, under=False):
+    """under: seen from below too (the title screens)."""
     at = Vector(at)
     turn = Matrix.Rotation(yaw, 3, "Z")
     tall = 3.0 * size
@@ -90,7 +93,7 @@ def palm(k, at, size, lean, yaw, leaves):
     for i in range(leaves):
         a = 2 * math.pi * i / leaves + rng.uniform(-.10, .10)
         with k.at(top + Vector((0, 0, .05 * (i % 2))), a):
-            frond(k, 1.95 * size * (1.06 if i % 2 else .92), .92 * size, rng.uniform(.80, 1.10) * size)
+            frond(k, 1.95 * size * (1.06 if i % 2 else .92), .92 * size, rng.uniform(.80, 1.10) * size, under=under)
     k.dot(top + Vector((0, 0, .30 * size)), (.17 * size, .17 * size, .20 * size), P["leaf_light"], None, seg=9, rings=6, wet=WAXY)
     for i in range(3):
         a = 2.1 * i + .5
@@ -170,19 +173,19 @@ def drink(k, at, size=1.0):
 
 
 def lounger(k, x, y, z, yaw):
-    """A fat striped sun lounger, feet end toward the camera, with a coconut drink beside it. The swimmer lies here on the
-    title screen: seat height and hinge must match LOUNGE in scripts/view/swimmer_view.gd."""
+    """A fat striped sun lounger, its back up so you can see who's in it, with a coconut drink beside it. The swimmer lies here on the
+    title screen: seat height and hinge must match `seat` in scripts/beaches.gd."""
     with k.at((x, y, z), yaw):
-        path = C.curve([(0, -1.34, .47), (0, -1.0, .50), (0, -.45, .50), (0, -.03, .505), (0, .30, .68), (0, .80, .985), (0, 1.52, 1.43)], 200)
+        path = C.curve([(0, -1.34, .47), (0, -1.0, .50), (0, -.45, .50), (0, -.10, .505), (0, .16, .66), (0, .55, 1.12), (0, 1.02, 1.74)], 200)
         far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
         path = np.stack([np.interp(np.linspace(0, far[-1], 23), far, path[:, i]) for i in range(3)], 1)  # even stripes
         d = np.gradient(path, axis=0)
         up = np.cross(d, [-1.0, 0, 0])
         k.band(path, up, [P["cream"] if i // 2 % 2 else P["boat_teal"] for i in range(22)], None, .64, .088, sides=10, wet=CLOTH, square=3.2)
-        pillow = C.slab([(-.44, -.17), (.44, -.17), (.44, .17), (-.44, .17)], C.frame((0, 1.24, 1.375), (1, 0, 0), (0, .85, .53)), .095, .16, smooth_n=48)
-        k.add(pillow, .05, P["coral"], 150, [], None, wet=CLOTH, box_=near((0, 1.24, 1.375), .6))
+        pillow = C.slab([(-.44, -.17), (.44, -.17), (.44, .17), (-.44, .17)], C.frame((0, .80, 1.60), (1, 0, 0), (0, .60, .80)), .095, .16, smooth_n=48)
+        k.add(pillow, .05, P["coral"], 150, [], None, wet=CLOTH, box_=near((0, .80, 1.60), .6))
         for s in (-1, 1):
-            k.pipe([((s * .73, -1.40, .41), .080), ((s * .73, 0, .42), .080), ((s * .73, .5, .72), .080), ((s * .73, 1.60, 1.38), .080)], P["wood"], None, sides=7, n=7, wet=DRY)
+            k.pipe([((s * .73, -1.40, .41), .080), ((s * .73, -.08, .42), .080), ((s * .73, .42, .88), .080), ((s * .73, 1.10, 1.76), .080)], P["wood"], None, sides=7, n=7, wet=DRY)
             for dy, h, out in ((-1.08, .40, -.10), (.12, .46, .05)):
                 k.pipe([((s * .73, dy, h), .080), ((s * .77, dy + out, -.12), .095)], P["wood_dark"], None, sides=7, n=2, wet=DRY, caps=False)
         drink(k, (-1.14, -.35, .22))

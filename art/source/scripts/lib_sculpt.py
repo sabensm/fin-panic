@@ -794,7 +794,7 @@ class Clay:
             c = c * (1 - w) + rgb(tint[0]) * w
         self.push(p, n, t, c, wet, weight)
         if back:
-            self.push(p - n * .004, -n, t[:, ::-1], c[:, ::-1], wet, weight)
+            self.push(p - n * (.004 if back is True else back), -n, t[:, ::-1], c[:, ::-1], wet, weight)
 
     def decal(self, on, center, normal, outline, color, weight=None, lift=.006, wet=PLAIN, rings=2, up=(0, 1, 0), wrap=True):
         """A flat mark laid on a field's surface (nostrils, freckles, gills): outline in metres round `center`."""
@@ -860,7 +860,8 @@ class Clay:
         q = v[t].reshape(-1, 3)
         if uv == "loose":  # islands and seaweed: how freely a point sways
             lw = weights.get("loose", np.zeros(len(v)))[t].ravel()
-            layer.data.foreach_set("uv", np.column_stack([lw, np.zeros(len(lw))]).ravel().astype(np.float32))
+            glow = weights.get("glow", np.zeros(len(v)))[t].ravel()  # lit windows and lamps (vista.gdshader)
+            layer.data.foreach_set("uv", np.column_stack([lw, 1 - glow]).ravel().astype(np.float32))
         else:
             layer.data.foreach_set("uv", np.column_stack([q[:, 0], 1 - q[:, 2]]).ravel().astype(np.float32))
         me.normals_split_custom_set_from_vertices(n.tolist())

@@ -89,3 +89,7 @@ sea_mood={
 "type": "vec3",
 "value": Vector3(1, 1, 1)
 }
+lamps={
+"type": "float",
+"value": 0.0
+}

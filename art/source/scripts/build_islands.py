@@ -1,10 +1,10 @@
 """Islands (bible SH-, CV-9 to CV-11, LT-5 to LT-7, BU-4). Run:
-  blender -b --factory-startup -P art/source/scripts/build_islands.py [-- palm beach sandbar lighthouse raft]
+  blender -b --factory-startup -P art/source/scripts/build_islands.py [-- palm sandbar lighthouse raft]
 Writes art/export/island_<kind>.glb, built at radius RADIUS (the game scales it to the island's own). z = 0 is the
 waterline. One mesh, colours in the vertices: crease shadow and the palms' cast shadow are painted in. UV.x says how
 loose a point is (0 = still, 1 = it sways; island.gdshader moves it).
 
-The outline is a circle with a wobble. The water shader draws the foam along the same line, so WOBBLE and PHASES must
+The beaches you start from: build_beaches.py. The outline is a circle with a wobble. The water shader draws the foam along the same line, so WOBBLE and PHASES must
 match OceanView.SHORES.
 """
 import math
@@ -31,7 +31,6 @@ RADIUS, WOBBLE, PHASES = 3.3, .055, (1.4824, .6479, 2.4872)
 SUN = Vector((-.396, -.472, .788)).normalized()  # LT-1 in Blender's axes
 STILL, WHITE = "still", "#FFFFFF"
 SANDBAR, LIGHTHOUSE = (.40, 2.10, 1.00, .070), (2.60, 1.10, .30, .055)  # their phases and wobble
-BEACH, BEACH_WOBBLE, BEACH_PHASES = (12.0, 7.0), .04, (0.0, 1.5708, 1.5708)  # half width and depth; no wobble where you start
 
 
 def outline(r, n, wob=0.0, ph=PHASES):
@@ -69,66 +68,7 @@ def build_palm():
     return joined("island_palm", ground, k)
 
 
-def build_beach():
-    """Where every run starts. You lie on the lounger, then run up the middle to (0, 6.7) and dive in; nothing else goes in
-    that lane, and nothing tall in front of the camera (CM-4). Two crabs have the place to themselves."""
-    k, ground, pools, laid = K.Props(), L.Sculpt(5), {}, []
-    lay = [(-.8, 1.10, P["sand_wet"]), (-.12, 1.045, P["sand_wet"]), (.14, .985, P["sand"]), (.38, .92, P["sand"]), (.60, .78, P["sand"]), (.70, .45, P["sand"])]
-    land = ground.plate([tuple(p) for p in outline(BEACH, 18, BEACH_WOBBLE, BEACH_PHASES)], lay, P["sand"], STILL, levels=2)
-    high = lambda x, y: land.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))[0].z
-    on = lambda x, y: (x, y, high(x, y))
-
-    def pool(x, y, wide, long=None, tall=0.0, dark=.8):
-        """A soft shadow lying on the sand: dark inside, fading to nothing at its rim. tall slides it away from the sun."""
-        long = long or wide
-        away, n, base = Vector((.64, .77)), 16, len(ground.v)
-        c = Vector((x, y)) + away * tall * .78
-        rings = [c + (away * math.cos(2 * math.pi * i / n) * long + Vector((-away.y, away.x)) * math.sin(2 * math.pi * i / n) * wide) * q for q in (.42, .72, 1.0) for i in range(n)]
-        ground.add([(p.x, p.y, high(p.x, p.y) + .022) for p in [c] + rings],
-                   [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)] + [[1 + q * n + i, 1 + (q + 1) * n + i, 1 + (q + 1) * n + (i + 1) % n, 1 + q * n + (i + 1) % n] for q in (0, 1) for i in range(n)],
-                   P["sand"], STILL)
-        pools.update({base + i: 0.0 for i in range(1 + 3 * n)})
-        laid.append((c, away, long, wide, dark))
-
-    lounger(k, *on(0, 3.6), math.pi + .22)
-    pool(.05, 3.7, 1.25, 1.75, .35, .7)
-    pool(1.1, 4.15, .36, .42, .2)
-    umbrella(k, *on(-3.7, 3.7), P["coral"], (-.28, .10))
-    pool(-3.95, 3.8, 1.55, 1.6, 2.1)
-    towel(k, *on(-2.75, 1.7), .30, P["coral"], P["cream"])
-    pool(-2.7, 1.75, 1.0, 1.5, dark=.55)
-    castle(k, *on(3.1, 3.5))
-    pool(3.1, 3.5, 1.45, 1.75, .5)
-    bucket(k, *on(4.75, 3.0))
-    pool(4.75, 3.0, .50, .65, .25)
-    beach_ball(k, *on(1.95, 1.7), .50)
-    pool(1.95, 1.7, .58, .75, .4)
-    palm(k, (-7.0, 1.6, .5), 1.2, -1.0, .3, 5)
-    pool(-7.0, 1.6, .55)
-    pool(-7.9, 1.0, 1.9, 2.0, 3.4, .6)
-    for x, y, s, seed in ((-6.2, 4.1, .55, 3),):
-        rock(k, *on(x, y), s, seed)
-        pool(x, y, s * 1.25, s * 1.45, s * .4)
-    # Two crabs live at (-1.9, 4.6) and (1.5, 4.5): their own model (OceanView.CRABS).
-    # Where pools overlap, each takes the darkest one there, or the upper one's clear rim would cut into the lower.
-    for i in pools:
-        for c, away, long, wide, dark in laid:
-            d = ground.v[i].xy - c
-            q = math.hypot(d.dot(away) / long, d.dot(Vector((-away.y, away.x))) / wide)
-            pools[i] = max(pools[i], dark * (1 - L.smooth(.40, 1.0, q)))
-
-    def fix(me):
-        """The pools are lit exactly like the sand under them, or their rims would show."""
-        normals = [v.normal.copy() for v in me.vertices]
-        for i in pools:
-            at = ground.v[i]
-            near = [(1 / ((me.vertices[q].co - at).length + .01), q) for q in ground.f[land.ray_cast(at + Vector((0, 0, 5)), Vector((0, 0, -1)))[2]]]
-            normals[i] = sum((me.vertices[q].normal * w for w, q in near), Vector()).normalized()
-        return normals
-    return joined("island_beach", ground, k, pools, fix)
-
-
-def joined(name, ground, k, pools=None, fix=None):
+def joined(name, ground, k, pools=None, fix=None, wet_sand=P["sand_wet"]):
     """ground: the land (lib_character), with the soft shadow of everything that stands on it painted into its vertices
     (LT-5). k: what stands on it (lib_props), its light baked with the land around it. pools: {ground vertex: darkness}, for
     land too coarse to carry its own shadows (see pool). fix: fn(mesh) -> the land's normals."""
@@ -149,7 +89,7 @@ def joined(name, ground, k, pools=None, fix=None):
     me = ob.data
     normals = fix(me) if fix else [v.normal.copy() for v in me.vertices]
     attr, tris, cols, wet = me.color_attributes["Col"], [], [], []
-    soaked = L.rgb(P["sand_wet"])
+    soaked = L.rgb(wet_sand)
     for poly in list(me.polygons)[:len(ground.f)]:
         base, corner = L.rgb(whole.c[poly.index]), []
         damp = .52 if all(abs(a - b) < 1e-4 for a, b in zip(base, soaked)) else .05  # only the tide line shines
@@ -335,9 +275,10 @@ def build_raft():
     return k.finish("island_raft", shade=.60, cool=1.6, uv="loose")
 
 
-BUILD = {"palm": build_palm, "beach": build_beach, "sandbar": build_sandbar, "lighthouse": build_lighthouse, "raft": build_raft}
-for kind in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
-    S.reset_scene()
-    ob = BUILD[kind]()
-    ob.vertex_groups.clear()
-    export_glb("island_" + kind, [ob])
+BUILD = {"palm": build_palm, "sandbar": build_sandbar, "lighthouse": build_lighthouse, "raft": build_raft}
+if __name__ == "__main__":
+    for kind in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
+        S.reset_scene()
+        ob = BUILD[kind]()
+        ob.vertex_groups.clear()
+        export_glb("island_" + kind, [ob])

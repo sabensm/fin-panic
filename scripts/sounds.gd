@@ -19,7 +19,7 @@ const TAKES := {
 	&"rope": 2, &"net": 1, &"netfree": 1, &"whirl": 1,
 	&"megtell": 1, &"megwave": 1, &"megnow": 1, &"ride": 1, &"swamped": 1,
 	&"best": 1, &"goal": 1, &"bank": 1, &"buy": 1, &"wear": 1, &"tap": 3,
-	&"wake": 1, &"hop": 1, &"leap": 1, &"waves": 1,
+	&"wake": 1, &"snip": 1, &"hop": 1, &"leap": 1, &"waves": 1,
 	&"shell_0": 1, &"shell_1": 1, &"shell_2": 1, &"shell_3": 1, &"shell_4": 1,
 	&"shell_5": 1, &"shell_6": 1, &"shell_7": 1, &"shell_8": 1, &"shell_9": 1,
 }
@@ -44,6 +44,7 @@ const STRIKES: Array[StringName] = [&"gw_lunge", &"hh_leg", &"tg_charge", &"bl_c
 ## warning) or a rumble (buzz: strength = ms). No sound here = played from the shark's state, or by Feel itself.
 const EVENTS := {
 	&"wake": [&"wake", &"light", 0.8],
+	&"gag_crab": [&"snip", &"rigid", 0.7],  # what makes them run (gags.gd)
 	&"hop": [&"hop", &"soft", 0.6],
 	&"leap": [&"leap", &"", 0.0],
 	&"push_off": [&"splash", &"medium", 0.8],

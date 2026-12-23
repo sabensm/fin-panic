@@ -19,7 +19,7 @@ uniform float gloss = 0.22;
 // Far things pale: metres from the camera, colour in linear light.
 vec3 airy(vec3 c, float far) {
 	float k = smoothstep(31.0, 47.0, far) * 0.34;
-	if (air_far > 0.0) k = max(k, 1.0 - exp(-0.4 * far / air_far));
+	if (air_far > 0.0) k = max(k * smoothstep(400.0, 2000.0, air_far), 1.0 - exp(-0.4 * far / air_far));  // back to the swim's as the title's thins out
 	return mix(c, air_col, k);
 }
 

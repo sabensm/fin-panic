@@ -68,7 +68,7 @@ def jelly_b(k):
     jelly(k, .38, 12, False, 6)
 
 
-def crab(k, big=1.0):
+def crab(k, big=1.0, only=(-1, 1), look=(0, -.72, .50)):
     """A small sleepy local, facing the camera, with one claw it is very proud of."""
     shell_, dark, pale = "#FF8F3A", "#E0702A", "#FFD9B0"
     body = blend(ball((0, .02, .20), (.37, .25, .165)), ball((0, -.10, .17), (.30, .19, .12)), k=.06)
@@ -79,6 +79,9 @@ def crab(k, big=1.0):
         for i in range(3):  # knees up, toes in the sand
             y, fan_ = -.01 + i * .080, (i - 1.0) * .085
             k.pipe([((s * .28, y, .16), .048), ((s * .46, y + fan_, .235), .046), ((s * .585, y + fan_ * 1.7, .115), .036), ((s * .625, y + fan_ * 2.0, .012), .016)], dark, None, sides=5, n=5, wet=.6)
+        k.pipe([((s * .10, -.13, .27), .036), ((s * .115, -.17, .40), .032)], shell_, None, sides=6, n=2, wet=.6, caps=False)
+        if s not in only:
+            continue
         q = big * (1.28 if s > 0 else .92)
         c = np.array([s * (.44 + .05 * q), -.27 - .06 * q, .24])
         k.pipe([((s * .27, -.10, .18), .058), ((s * .42, -.13, .25), .060), (tuple(c + [s * .0, .08 * q, 0]), .062)], dark, None, sides=6, n=5, wet=.6)
@@ -87,9 +90,25 @@ def crab(k, big=1.0):
         nip = np.array(R) @ np.array([-s * .035 * q, -.17 * q, .02])
         claw = carve(claw, limb([(tuple(c + nip * .25), .012), (tuple(c + nip * 1.3), .052 * q)], n=2), k=.02)
         k.add(claw, .023, shell_, 190, [Paint(pale, lambda p, c=c, nip=nip, q=q: .085 * q - (p - c) @ nip / np.linalg.norm(nip), 0.0)], None, wet=.7)
-        k.pipe([((s * .10, -.13, .27), .036), ((s * .115, -.17, .40), .032)], shell_, None, sides=6, n=2, wet=.6, caps=False)
-    eyes(k, [(-.118, -.18, .465), (.118, -.18, .465)], .108, (0, -.72, .50), .52)
+    eyes(k, [(-.118, -.18, .465), (.118, -.18, .465)], .108, look, .52)
     k.pipe([((-.07, -.292, .175), .011), ((0, -.300, .155), .014), ((.07, -.292, .175), .011)], "#7A2E18", None, sides=5, n=4, wet=.2)
+
+
+NIP = (.50, -.24, .66)  # where the raised claw's jaw hinges
+
+
+def crab_raised(k):
+    """The same crab with its big claw up and open, for the title's gag: the jaw is a part of its own (crab_nip)."""
+    crab(k, 1.0, (-1,), (.80, -.62, .42))
+    c = np.array(NIP)
+    k.pipe([((.27, -.10, .18), .058), ((.47, -.13, .30), .064), (tuple(c - [0, 0, .06]), .070)], "#E0702A", None, sides=7, n=7, wet=.6)
+    palm_ = blend(ball(c + [.03, 0, .04], (.17, .115, .15)), limb([(tuple(c + [.09, 0, .10]), .10), (tuple(c + [.14, 0, .27]), .075), (tuple(c + [.06, 0, .40]), .035)]), k=.06)
+    k.add(palm_, .024, "#FF8F3A", 260, [Paint("#FFD9B0", lambda p: c[2] + .27 - p[:, 2], 0.0)], None, wet=.7, box_=((0, -.6, .4), (1, .2, 1.3)))
+
+
+def crab_nip(k):
+    """The jaw, hinged at its own origin, closing towards +X."""
+    k.add(limb([((-.02, 0, .0), .085), ((-.10, 0, .16), .075), ((-.06, 0, .30), .052), ((.02, 0, .385), .026)]), .022, "#FF8F3A", 160, [Paint("#FFD9B0", lambda p: .22 - p[:, 2], 0.0)], None, wet=.7, box_=((-.4, -.3, -.2), (.3, .3, .6)))
 
 
 def crab_b(k):

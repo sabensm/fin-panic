@@ -9,7 +9,6 @@ const SEA_FLOOR := preload("res://assets/materials/sea_floor.tres")
 const ISLAND := preload("res://assets/materials/island.tres")
 const MODELS := {
 	&"island_palm": preload("res://art/export/island_palm.glb"),
-	&"island_beach": preload("res://art/export/island_beach.glb"),
 	&"shell": preload("res://art/export/pickup_shell.glb"),
 	&"island_sandbar": preload("res://art/export/island_sandbar.glb"),
 	&"island_lighthouse": preload("res://art/export/island_lighthouse.glb"),
@@ -42,7 +41,7 @@ const BATCHES := {&"shell": 64, &"nut": 64, &"coconut": 16, &"jelly": 64, &"floa
 	&"ring": 16, &"ink": 8, &"barrel": 24, &"log": 24, &"seaweed": 24, &"floor_reef": 12, &"floor_kelp": 12, &"floor_anchor": 6, &"floor_star": 12,
 	&"crab": 6}
 ## The crabs that live on an island: where (x, height, z, as built) and which way they face.
-const CRABS := {&"beach": [[Vector3(-1.9, 0.645, -4.6), 0.5], [Vector3(1.5, 0.635, -4.5), -0.4]], &"palm": [[Vector3(1.75, 0.505, 1.35), 0.35]]}
+const CRABS := {&"beach": [[Vector3(4.6, 0.60, -3.6), 0.5]], &"palm": [[Vector3(1.75, 0.505, 1.35), 0.35]]}
 const SEAWEED_BUILT_AT := 2.6  ## m, its radius in build_props.py
 const BOATS := [&"boat_navy", &"boat_orange", &"boat_teal"]
 const NOISE := preload("res://assets/textures/water_noise.png")
@@ -61,6 +60,7 @@ const HALO := preload("res://assets/shaders/halo.gdshader")
 const LAMP := Vector3(-0.70, 3.65, -0.75)  ## the lighthouse's, as built
 const BEACH_HALF := Vector2(12.0, 7.0)  ## m, BEACH in build_islands.py
 const BEACH_BACK := 2.0  ## m the beach's middle lies behind its sim position
+const WARM_AT := Vector3(0, 1.6, 4.4)  ## in front of the title's camera
 const HURRY := 2.5  ## a second touch plays the opening this much faster
 const MAX_SHORES := 6  ## as in water.gdshader
 const FLOOR_Y := -2.6
@@ -179,7 +179,7 @@ func _ready() -> void:
 ## appearance uploads the mesh and builds the pipeline in the middle of a chase.
 func _warm_up() -> void:
 	var n := Node3D.new()
-	n.position = SwimmerView.LOUNGE
+	n.position = WARM_AT
 	n.scale = Vector3.ONE * 0.004
 	add_child(n)
 	_warm_node = n
@@ -264,6 +264,10 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
+	var seat: Array = Beaches.LIST[Beaches.current()].seat
+	_swimmer.seat = seat[0]
+	_swimmer.seat_yaw = seat[1]
+	_swimmer.seat_lean = seat[2]
 	add_child(_swimmer)
 	opening_t = -1.0
 	hurry = false
@@ -291,6 +295,7 @@ func play_opening() -> void:
 	hurry = false
 	card.start()
 	Feel.on_event({"kind": &"wake"})
+	Feel.on_event({"kind": StringName("gag_" + card.data.gag)})
 
 
 func opening_done() -> bool:
@@ -332,7 +337,7 @@ func _process(dt: float) -> void:
 	if _warm > 0 and dt > 0.0:
 		_warm -= 1
 		for key: StringName in BATCHES:
-			_put(key, SwimmerView.LOUNGE, Basis.from_scale(Vector3.ONE * 0.004))
+			_put(key, WARM_AT, Basis.from_scale(Vector3.ONE * 0.004))
 		if _warm == 0:
 			_warm_node.queue_free()
 	_sync_sharks(dt)
@@ -425,7 +430,7 @@ func _update_camera(dt: float, snap := false) -> void:
 	if sim.mode == RunSim.Mode.SWIM:
 		opening_t = -1.0
 	if card.turn < 1.0:
-		card.step(dt * (HURRY if hurry else 1.0))
+		card.step(dt * (HURRY if hurry else 1.0), _swimmer, sim.t)
 		card.pose_camera(cam, cam.transform, _swimmer.hips())
 		shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
 		if shop_k > 0.0:
@@ -829,7 +834,7 @@ func _make_island(isl: Dictionary) -> Node3D:
 	var r := float(isl.r)
 	n.position = w(Vector2(isl.x, isl.y))
 	if isl.kind == &"beach":
-		var beach := model(&"island_beach", ISLAND)
+		var beach := Postcard.near(Beaches.current())
 		beach.position.z = BEACH_BACK
 		n.add_child(beach)
 		return n
