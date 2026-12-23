@@ -132,6 +132,7 @@ var _nodes := {}  ## id -> Node3D (islands, items)
 var _sharks := {}  ## id -> Node3D
 var _lanes := {}  ## shark id -> strike-lane MeshInstance3D
 var _lane_shader: Shader
+var _was_thrown := false  ## a boat had the swimmer in the air last frame
 var _swimmer: SwimmerView
 var _batches := {}  ## name -> MultiMesh
 var _best_line: Node3D
@@ -1015,7 +1016,14 @@ func _sync_swimmer(dt: float) -> void:
 		s.rotation.y = 0.0
 	else:
 		s.rotation.y = -sim.heading  # the way they face is the way they swim
-		if sim.spin_t > 0.0:
+		var thrown := SwimmerView.fly(sim)
+		s.position.y = 9.6 * thrown * (1.0 - thrown)  # 2.4 m up
+		if _was_thrown and thrown <= 0.0:
+			splash(sim.pos, Color.WHITE, 1.8, 0.6)
+		_was_thrown = thrown > 0.0
+		if sim.daze_t > 0.0:
+			s.rotation.y += sin(sim.t * 2.0) * 0.3
+		elif sim.spin_t > 0.0:
 			s.rotation.y = fposmod(sim.t * 18.0, TAU)
 		elif sim.net_t > 0.0:
 			s.rotation.y += sin(sim.t * 26.0) * 0.3
@@ -1323,7 +1331,7 @@ func on_event(e: Dictionary) -> void:
 			shake = 0.8
 		&"boat_hit", &"boat_shark":
 			splash(Vector2(e.x, e.y), Color.WHITE, 1.6, 0.6)
-			shake = maxf(shake, 0.8 if e.kind == &"boat_hit" else 0.4)
+			shake = maxf(shake, 1.2 if e.kind == &"boat_hit" else 0.4)
 		&"net_caught", &"shark_netted":
 			splash(Vector2(e.x, e.y), Color("fff6e6"), 1.0, 0.5)
 			shake = maxf(shake, 0.3)

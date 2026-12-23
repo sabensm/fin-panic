@@ -125,8 +125,9 @@ func sync(sim: RunSim, dt: float) -> void:
 	stroked = arm != int(_stroke / PI) and sim.mode == RunSim.Mode.SWIM and not (surfing or riding or stunned or drifting)
 	_tube.visible = sim.has_tube or show_tube
 	_board.visible = surfing
-	_foam.visible = not resting and not caught
-	_kick.visible = _foam.visible and not surfing and not tired and not drifting
+	var thrown := fly(sim)
+	_foam.visible = not resting and not caught and thrown <= 0.0
+	_kick.visible = _foam.visible and not surfing and not tired and not drifting and sim.daze_t <= 0.0
 	flip_foam(_foam, sim.t)
 	_foam.scale.z = move_toward(_foam.scale.z, 0.5 if tired or stunned else (clampf(sim.speed / Tune.SWIM_SPEED, 0.05, 1.0) if drifting else 1.0), dt * 2.0)
 	if _kick.visible:
@@ -147,7 +148,13 @@ func sync(sim: RunSim, dt: float) -> void:
 	else:
 		_tube.position = Vector3(0, 0.02, 0.1)
 		at = Vector3(0, 0.08 + sin(_stroke * 2.0) * 0.03, 0)
-		if stunned:
+		if sim.daze_t > 0.0:  # run over by a boat: head over heels through the air, then out cold on their back
+			at.y = 0.16 + sin(sim.t * 3.5) * 0.05
+			want = PRONE * Basis(Vector3.UP, PI + sin(sim.t * 3.0) * 0.12)
+			if thrown > 0.0:
+				want = Basis(Vector3.RIGHT, -thrown * TAU) * want
+			_flop(sim, thrown, ease)
+		elif stunned:
 			want = PRONE * Basis(Vector3.UP, sin(sim.t * 17.0) * 0.5)
 			_flail(sim, ease)
 		elif tired:
@@ -176,6 +183,12 @@ func sync(sim: RunSim, dt: float) -> void:
 		var k := 1.0 - exp(-dt * 14.0)
 		_hold.basis = Basis(_hold.basis.get_rotation_quaternion().slerp(want.get_rotation_quaternion(), k))
 		_hold.position = _hold.position.lerp(at, k)
+
+
+## 0..1 through the flight a boat sends them on, 0 when they're not in the air.
+static func fly(sim: RunSim) -> float:
+	var k := (Tune.BOAT_DAZE - sim.daze_t) / Tune.BOAT_AIR
+	return k if sim.daze_t > 0.0 and k < 1.0 else 0.0
 
 
 ## Move to `at` without the body jumping: it flows over from where it was.
@@ -403,6 +416,21 @@ func _flail(sim: RunSim, ease: float) -> void:
 	turn("head", Vector3(-20, sin(sim.t * 9.0) * 50.0, sin(sim.t * 13.0) * 20.0), ease)
 
 
+## Knocked out: arms and legs flung wide, going limp once they've landed.
+func _flop(sim: RunSim, thrown: float, ease: float) -> void:
+	for side: String in ["L", "R"]:
+		var s := 1.0 if side == "L" else -1.0
+		var a := sin(sim.t * 21.0 + s) if thrown > 0.0 else sin(sim.t * 2.6 + s) * 0.25
+		turn("arm" + side, Vector3(a * 25.0, 0, s * (82.0 + a * 16.0)), ease)
+		turn("fore" + side, Vector3(0, 0, s * (12.0 + a * 25.0)), ease)
+		turn("thigh" + side, Vector3(a * 18.0, 0, s * 26.0), ease)
+		turn("shin" + side, Vector3(14.0 + a * 14.0, 0, 0), ease)
+		turn("foot" + side, Vector3(20, 0, 0), ease)
+	turn("hips", Vector3.ZERO, ease)
+	turn("chest", Vector3.ZERO, ease)
+	turn("head", Vector3(-6, 0, sin(sim.t * 4.0) * 12.0), ease)
+
+
 ## Crouched, arms out, wobbling. Returns where the feet go.
 func _surf(sim: RunSim, ease: float) -> Vector3:
 	var wob := sin(sim.t * 7.0)
@@ -426,8 +454,9 @@ func _surf(sim: RunSim, ease: float) -> Vector3:
 func _stand(sim: RunSim, ease: float) -> Vector3:
 	var hop := absf(sin(sim.t * 3.0))
 	var waving := fmod(sim.t, 5.0) < 3.0
-	turn("armL", Vector3(-10, 0, 150.0 + sin(sim.t * 9.0) * 14.0) if waving else Vector3(12, 0, 46), ease * 0.6)
-	turn("foreL", Vector3(0, 0, sin(sim.t * 9.0 + 0.6) * 24.0) if waving else Vector3(-20, 0, -92), ease * 0.6)
+	# The wave goes out to the side, bent at the elbow: the head is so big that a raised arm would go through it.
+	turn("armL", Vector3(-10, 0, 88.0 + sin(sim.t * 9.0) * 5.0) if waving else Vector3(12, 0, 46), ease * 0.6)
+	turn("foreL", Vector3(0, 0, 34.0 + sin(sim.t * 9.0 + 0.6) * 16.0) if waving else Vector3(-20, 0, -92), ease * 0.6)
 	turn("armR", Vector3(12, 0, -46), ease * 0.6)
 	turn("foreR", Vector3(-20, 0, 92), ease * 0.6)
 	for side: String in ["L", "R"]:

@@ -57,6 +57,7 @@ var _resume: Button
 var _quit: Button
 var _switches: Array[Callable] = []  ## refresh each on/off button
 var _bar_t := 0.0  ## the stamina bar glows after a perfect dodge
+var _hurt_t := 0.0  ## ...and flashes red after a boat takes a chunk out of it
 var first_run := true
 
 var _dist: Label
@@ -839,7 +840,8 @@ func on_event(e: Dictionary) -> void:
 		&"boat_horn":
 			_first_tip(&"boat", tr("Boat!"), tr("Swim behind it, or sprint past first"))
 		&"boat_hit":
-			say(tr("WHAM!"), "", 1.0)
+			_hurt_t = 1.2
+			say(tr("WHAM!"), "", 1.6, Say.DANGER)
 		&"boat_shark":
 			pop(tr("BOAT BONK!"), Vector2(e.x, e.y), GREEN)
 		&"rope_bump":
@@ -879,6 +881,7 @@ func _process(dt: float) -> void:
 		_place_sheet()
 	_pause_btn.visible = not _over.visible
 	_bar_t = maxf(0.0, _bar_t - dt)
+	_hurt_t = maxf(0.0, _hurt_t - dt)
 	_hint_t = maxf(0.0, _hint_t - dt)
 	_hint.visible = sim.mode == RunSim.Mode.REST and not _over.visible and not _pause.visible
 	_hint.modulate.a = clampf(_hint_t / 0.4, 0.0, 1.0)
@@ -944,6 +947,8 @@ func _draw_float(font: Font) -> void:
 	var free := sim.surf_t > 0.0 or sim.ride_t > 0.0
 	if _bar_t > 0.0:  # a perfect dodge just filled it
 		_box(bar.grow(16.0), GOLD, 33)
+	if _hurt_t > 0.0 and fmod(_hurt_t, 0.3) > 0.12:
+		_box(bar.grow(16.0), Color("ff2a1f"), 33)
 	_box(bar.grow(7.0), ORANGE if sim.is_tired() and beat else CREAM, 24, true)
 	_box(bar, Color(INK, 0.85), 17)
 	if k > 0.01:
