@@ -15,7 +15,7 @@ extends RefCounted
 const HOME: StringName = &"home"
 
 const LIST := {
-	&"home": {"name": "Lazy Crab Bay", "gag": &"crab", "sun": Vector2(50, 42),  # i18n
+	&"home": {"name": "Lazy Crab Bay", "gag": &"crab", "sun": Vector2(50, 42),
 		"key": Vector3(0.68, 0.56, 0.36), "fill": Vector3(0.38, 0.47, 0.68), "bounce": Vector3(0.40, 0.40, 0.46),
 		"air": Vector3(0.60, 0.88, 0.98), "haze": 190.0, "mood": Vector3.ONE,
 		"sky": [Color("d6f5fb"), Color("4cb7f1"), Color("bde3f7"), Color("aadff6")],
@@ -25,7 +25,7 @@ const LIST := {
 			{"part": "sail2", "kind": &"sail", "from": -17.0, "to": -7.0, "far": 47.0, "speed": 0.013, "at": 0.3, "size": 1.0},
 			{"part": "bird", "kind": &"glide", "deg": 8.0, "wide": 3.5, "far": 60.0, "up": 13.5, "speed": 0.5, "at": 0.0, "size": 1.3},
 			{"part": "bird", "kind": &"glide", "deg": 10.0, "wide": 2.5, "far": 64.0, "up": 16.0, "speed": -0.42, "at": 2.0, "size": 1.1}]},
-	&"cape": {"name": "Waddle Cove", "gag": &"penguin", "sun": Vector2(46, 32),  # i18n
+	&"cape": {"name": "Waddle Cove", "gag": &"penguin", "sun": Vector2(46, 32),
 		"key": Vector3(0.65, 0.50, 0.32), "fill": Vector3(0.38, 0.45, 0.66), "bounce": Vector3(0.46, 0.40, 0.46),
 		"air": Vector3(0.86, 0.80, 0.90), "haze": 420.0, "mood": Vector3(1.0, 0.98, 1.0),
 		"sky": [Color("ffd8bd"), Color("56b2ee"), Color("f6d3d6"), Color("cfe9f4")],

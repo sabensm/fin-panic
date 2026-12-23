@@ -12,7 +12,7 @@ const PRICES := {
 	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350,
 	&"suit_tangerine": 90, &"suit_bikini": 140, &"suit_gingham": 140, &"suit_dress": 160, &"suit_cherry": 160, &"suit_rash": 160,
 	&"hair_curls": 150, &"hair_curls_red": 150, &"hair_waves": 170, &"hair_waves_red": 170,
-	&"beach_tiki": 1000, &"beach_snow": 2500,  # the big things to save for
+	&"beach_cape": 300, &"beach_tiki": 1000, &"beach_snow": 2500,  # the big things to save for
 }
 
 

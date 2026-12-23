@@ -36,10 +36,14 @@ msgid "Home Beach"
 msgstr "Plage maison"
 
 #: scripts/cosmetics.gd:109
+msgid "Waddle Cove"
+msgstr "Crique aux manchots"
+
+#: scripts/cosmetics.gd:110
 msgid "Tiki Bar"
 msgstr "Bar tiki"
 
-#: scripts/cosmetics.gd:110
+#: scripts/cosmetics.gd:111
 msgid "Snow Day"
 msgstr "Jour de neige"
 
@@ -323,6 +327,10 @@ msgstr "Il te lance des débris. Guette ce qui tremble !"
 msgid "DONE!"
 msgstr "RÉUSSI !"
 
+#: scripts/ui/hud.gd:1004
+msgid "BEST IN %s m"
+msgstr "RECORD À %s m"
+
 #: scripts/ui/hud.gd:29
 msgid "The Great White got you"
 msgstr "Le Grand Blanc t'a eu"
@@ -371,7 +379,7 @@ msgstr "Il te dépasse, puis il charge"
 msgid "It rams junk at you"
 msgstr "Il te lance des débris"
 
-#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:801
+#: scripts/ui/hud.gd:458 scripts/ui/hud.gd:806
 msgid "NEW BEST!"
 msgstr "NOUVEAU RECORD !"
 
@@ -451,189 +459,185 @@ msgstr "MIAM !"
 msgid "SNACK TIME!"
 msgstr "À TABLE !"
 
-#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:875 scripts/ui/hud.gd:1115
+#: scripts/ui/hud.gd:691 scripts/ui/hud.gd:880 scripts/ui/hud.gd:1120
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:756
+#: scripts/ui/hud.gd:692 scripts/ui/hud.gd:761
 msgid "Best %s m"
 msgstr "Record %s m"
 
-#: scripts/ui/hud.gd:763
+#: scripts/ui/hud.gd:768
 msgid "Hold to swim!"
 msgstr "Maintiens pour nager !"
 
-#: scripts/ui/hud.gd:784
+#: scripts/ui/hud.gd:789
 msgid "Safe!"
 msgstr "Sauvé !"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Point any way, even back"
 msgstr "Dans tous les sens, même en arrière"
 
-#: scripts/ui/hud.gd:793
+#: scripts/ui/hud.gd:798
 msgid "Push further to sprint · Lift to float"
 msgstr "Pousse plus loin : sprint · Lâche : flotter"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:800
 msgid "Next up: %s"
 msgstr "À suivre : %s"
 
-#: scripts/ui/hud.gd:804
+#: scripts/ui/hud.gd:809
 msgid "+STAMINA"
 msgstr "+ÉNERGIE"
 
-#: scripts/ui/hud.gd:805
+#: scripts/ui/hud.gd:810
 msgid "INNER TUBE!"
 msgstr "BOUÉE !"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:811
 msgid "INK CLOUD!"
 msgstr "NUAGE D'ENCRE !"
 
-#: scripts/ui/hud.gd:807
+#: scripts/ui/hud.gd:812
 msgid "SURF'S UP!"
 msgstr "SURF !"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "CLOSE CALL!"
 msgstr "C'ÉTAIT JUSTE !"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "PHEW!"
 msgstr "OUF !"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "TOO CLOSE!"
 msgstr "TROP PRÈS !"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:814
 msgid "WHOA!"
 msgstr "WAOUH !"
 
-#: scripts/ui/hud.gd:812
+#: scripts/ui/hud.gd:817
 msgid "+%d shells"
 msgstr "+%d coquillages"
 
-#: scripts/ui/hud.gd:814 scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:819 scripts/ui/hud.gd:822
 msgid "PERFECT!"
 msgstr "PARFAIT !"
 
-#: scripts/ui/hud.gd:817
+#: scripts/ui/hud.gd:822
 msgid "Near misses give you stamina"
 msgstr "Esquiver de justesse rend de l'énergie"
 
-#: scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:824
 msgid "Too tired!"
 msgstr "Trop fatigué !"
 
-#: scripts/ui/hud.gd:823
+#: scripts/ui/hud.gd:828
 msgid "Turn hard when the red lane locks!"
 msgstr "Vire à fond quand la bande rouge se fige !"
 
-#: scripts/ui/hud.gd:825
+#: scripts/ui/hud.gd:830
 msgid "SAVED BY THE TUBE!"
 msgstr "SAUVÉ PAR LA BOUÉE !"
 
-#: scripts/ui/hud.gd:827
+#: scripts/ui/hud.gd:832
 msgid "Ouch! Jelly!"
 msgstr "Aïe ! Méduse !"
 
-#: scripts/ui/hud.gd:829
+#: scripts/ui/hud.gd:834
 msgid "BONK!"
 msgstr "BONG !"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Find an island or a coconut"
 msgstr "Trouve une île ou une noix de coco"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:836
 msgid "Out of breath!"
 msgstr "À bout de souffle !"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:838
 msgid "THE SEA IS DIPPING..."
 msgstr "LA MER SE CREUSE..."
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "MEGALODON WAVE!"
 msgstr "VAGUE DU MÉGALODON !"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:840
 msgid "Sprint as it reaches you"
 msgstr "Sprinte quand elle t'atteint"
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:842
 msgid "WAVE RIDER!"
 msgstr "ROI DE LA VAGUE !"
 
-#: scripts/ui/hud.gd:839
+#: scripts/ui/hud.gd:844
 msgid "SWAMPED!"
 msgstr "SUBMERGÉ !"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Boat!"
 msgstr "Bateau !"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:846
 msgid "Swim behind it, or sprint past first"
 msgstr "Passe derrière, ou sprinte devant"
 
-#: scripts/ui/hud.gd:844
+#: scripts/ui/hud.gd:849
 msgid "WHAM!"
 msgstr "VLAN !"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:851
 msgid "BOAT BONK!"
 msgstr "BING, LE BATEAU !"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Buoy line!"
 msgstr "Ligne de bouées !"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:853
 msgid "Swim through a green gap"
 msgstr "Passe entre les bouées vertes"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:855
 msgid "NET!"
 msgstr "FILET !"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Caught in a net!"
 msgstr "Pris dans un filet !"
 
-#: scripts/ui/hud.gd:851
+#: scripts/ui/hud.gd:856
 msgid "Push hard to tear free"
 msgstr "Pousse fort pour te libérer"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:858
 msgid "Free!"
 msgstr "Libre !"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:860
 msgid "Shark in the net!"
 msgstr "Requin dans le filet !"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:862
 msgid "WHIRLPOOL!"
 msgstr "TOURBILLON !"
 
-#: scripts/ui/hud.gd:859
+#: scripts/ui/hud.gd:864
 msgid "Dizzy shark!"
 msgstr "Requin étourdi !"
 
-#: scripts/ui/hud.gd:890
+#: scripts/ui/hud.gd:895
 msgid "SPRINT NOW!"
 msgstr "SPRINTE !"
 
-#: scripts/ui/hud.gd:965
+#: scripts/ui/hud.gd:970
 msgid "TIRED!"
 msgstr "FATIGUE !"
-
-#: scripts/ui/hud.gd:999
-msgid "BEST IN %s m"
-msgstr "RECORD À %s m"
 
 #: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
@@ -691,6 +695,6 @@ msgstr "Porté"
 msgid "Yours"
 msgstr "À toi"
 
-#: scripts/view/ocean_view.gd:706
+#: scripts/view/ocean_view.gd:769
 msgid "BEST"
 msgstr "RECORD"

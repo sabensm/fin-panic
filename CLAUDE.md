@@ -79,7 +79,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `Cosmetics.mesh_for` picks the cut: `<suit>__<m|f>_<body>.glb`, `<hair>_hat.glb` under a hat that `COVERS`; other hats are lifted by the hair (`LIFT`). A new suit: also add it to
   `SUITS` in `build_bodies.py` and build its body cuts. A new hair: also its `_hat` version. Bodies are one reshaping (`Shape.move`) of the Mighty one, so bones and poses are shared.
   Scripts: `build_her.py`, `build_bodies.py` (one Blender per part, 5-6 at once). `beach` items name a title screen (`place` = its line in `scripts/beaches.gd`). Tiki Bar and Snow Day: `build_starters.py` (sand only);
-  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. Waddle Cove (`cape`) has no shop item or price yet: `--beach=cape` only.
+  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. New beaches are paused (Mike, 2026-12-23): he has ideas of his own, so ask before building one.
   Wardrobe rooms sit top left (swimmer, beaches); Seas will be the third. Look: `SHOP=beach TRY=beach_tiki SHELLS=1000 DO=1 DONE=1` with shots.tscn; `-- --wear=who_her,body_swift,beach_snow`.
 - `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
   time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
@@ -111,7 +111,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   turn out of it late enough that it misses by `PERFECT_MARGIN` and it pays stamina and gap (`perfect`, slow motion).
   Rule to keep: watching the shark must beat sprinting or weaving blindly, and swimming straight (onward or back) or floating never saves you
   (`tools/tests/controls_test.gd` checks both).
-- **Title screens = postcards (Mike, 2026-12-23: "a postcard from the world's most beautiful beaches", each unlockable; ladder and prices not picked yet):** a low camera in the
+- **Title screens = postcards (Mike, 2026-12-23: "a postcard from the world's most beautiful beaches", each unlockable):** a low camera in the
   shallows looks back at the swimmer and a landmark; the first touch sets off a wordless joke that makes them run and dive (1.8 s) while the camera swings round into the swim's.
   One line per beach in `scripts/beaches.gd` (light, sky, seat, idle life), one joke in `scripts/view/gags.gd` (`CAST`), staged by `scripts/view/postcard.gd`. Finished: `home` (Lazy Crab Bay), `cape` (Waddle Cove);
   `-- --beach=cape` shows one. Models: `build_beaches.py` + `lib_vista.py` -> `art/export/beaches/<id>_near.glb` (the sand, stays for the start of a swim; same outline as `OceanView.SHORES`) and `<id>_vista.glb`
