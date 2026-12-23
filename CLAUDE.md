@@ -79,7 +79,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `Cosmetics.mesh_for` picks the cut: `<suit>__<m|f>_<body>.glb`, `<hair>_hat.glb` under a hat that `COVERS`; other hats are lifted by the hair (`LIFT`). A new suit: also add it to
   `SUITS` in `build_bodies.py` and build its body cuts. A new hair: also its `_hat` version. Bodies are one reshaping (`Shape.move`) of the Mighty one, so bones and poses are shared.
   Scripts: `build_her.py`, `build_bodies.py` (one Blender per part, 5-6 at once). `beach` items name a title screen (`place` = its line in `scripts/beaches.gd`). Tiki Bar and Snow Day: `build_starters.py` (sand only);
-  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. New beaches are paused (Mike, 2026-12-23): he has ideas of his own, so ask before building one.
+  they borrow a backdrop, light and joke (`vista`: home, cape) until they get their own. New beaches (Mike, 2026-12-23, from his photos): grand resorts, not nature coves. Rough frames `grand`, `riviera`, `cabana` wait for his pick; finish none before it.
   Wardrobe rooms sit top left (swimmer, beaches); Seas will be the third. Look: `SHOP=beach TRY=beach_tiki SHELLS=1000 DO=1 DONE=1` with shots.tscn; `-- --wear=who_her,body_swift,beach_snow`.
 - `scripts/ui/hud.gd` — the HUD, title, pause/settings card and results (Mike picked these from mockups, 2026-12-22). Rules to keep: one message at a
   time, in one slot under the stats (`say(head, sub, seconds, rank, ...)`: danger beats news beats praise); nothing below the swimmer mid-swim;
