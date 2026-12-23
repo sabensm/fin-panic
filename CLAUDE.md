@@ -25,14 +25,19 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Water set pieces (Mike, 2026-12-21: "boats going across, nets and buoys force you to take a certain path, currents
   and whirlpools"; he passed on a shadow-from-below and a splash meter): `Tune.SET_PIECES` brings them in by distance
   and mixes them later (`RunSim._set_pieces`, placed first in each gap). Boat: honks when you're `BOAT_SEE` m short of
-  its row, times its run to meet you (steer toward where it came from to slip behind, or sprint past), hits stun and
-  shove, its wake shoves you and the shark sideways, it rams sharks aside. Buoy line: a rope you can only cross at a
+  its row, times its run to meet you (steer toward where it came from to slip behind, or sprint past), a hit knocks you out
+  (next bullet), its wake shoves you and the shark sideways, it rams sharks aside. Buoy line: a rope you can only cross at a
   gap (green flag buoys); zigzag pairs, a gap hiding a net, a channel (`wall` ropes along the swim), rope + boat.
   Pressed against a rope or caught in a net, the shark closes faster (`ROPE_STUCK_CLOSE`). Net: catches you until you
   sprint (tears it) or wriggle out; catches sharks too. Whirlpool: pulls and swirls, the middle spins you out; a shark
   through the middle gets dizzy. Rip: a band that sweeps you sideways toward waiting jellies. Look:
   `-- --autoplay --far=600` fast-forwards a shark-free bot that far first. Per-run event counts:
   `tools/run_headless.sh 200 --path . --script res://tools/water_probe.gd`.
+- **Boat hits (Mike, 2026-12-22: "a lot more" than a jellyfish, but not the end of the run):** `RunSim._knock_out`: thrown 8 m, 1.6 s without control
+  (`daze_t`), 0.9 s groggy, -45% stamina (never below 15%), the shark comes to 4.5 m. Rule to keep: it can't bite or wind up until you can swim again.
+- **Islands are solid to sharks (Mike, 2026-12-22):** `_round_land` steers round them inside `_swim_to`, `_run_out` ends a strike before the shore (none starts
+  with land in the way), `_off_land` has the last word each frame. A new shark move must go through these. Both rules: `tools/tests/hits_test.gd`;
+  overlaps per state: `tools/island_probe.gd`. The arms are short and the head is big: `wave_test.gd` checks the island wave stays clear of it.
 - `scripts/sim/bot.gd` — autopilot (balance test, `-- --autoplay`, `--lazy` = no dodging).
 - `scripts/view/ocean_view.gd` — draws the world and places the characters. **Finished to the bible (Mike OK'd the test island 2026-12-21: "Felt really
   good, keep building!"):** everything on the water, the five islands and the sea floor. Real-time shadows are off (LT-12): every shadow is painted.

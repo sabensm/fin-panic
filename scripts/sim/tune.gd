@@ -69,6 +69,13 @@ const CHASE_BITE := 1.2  ## once the gap is down to this, it just bites
 const ATTACK_GAP := [0.5, 1.1]  ## s between special moves (min, max), shrinking a little with distance
 const BITE_RADIUS := 0.85  ## mouth to swimmer centre
 const BOUNCE_BACK := 6.0  ## an inner tube knocks the shark back this far
+# Islands are solid to a shark (Mike: sharks swimming through them was "the most noticeable breaking part of the game").
+const SHORE_BERTH := 2.2  ## m its middle keeps from the shore as it swims round (its side fins reach 1.9 m)
+const SHORE_SIDE := 1.6  ## m its middle can never come closer than
+const SHORE_TIP := 0.4  ## m its nose and tail can never come closer than
+const SHARK_NOSE := 2.0  ## m from its middle to the tip of its nose, as built
+const SHARK_TAIL := 3.2
+const BEACH_SHORE := [-8.8, 13.8]  ## the beach you start from: middle (m behind its own y) and radius of its sea edge
 const SULK_TIME := 2.6  ## circles once, then swims off
 const INK_TIME := 3.0  ## shark swims to where you were (brief)
 
@@ -185,8 +192,16 @@ const BOAT_SPEED := 17.0  ## m/s across
 const BOAT_START_X := 19.0  ## starts this far out to the side
 const BOAT_LEN := 4.6  ## along its travel (sideways)
 const BOAT_HALF_W := 1.0  ## half its beam (along the swim)
-const BOAT_HIT_STAMINA := 0.15
-const BOAT_SHOVE := 4.0  ## m a hit throws you along with it
+# A hit is the worst thing in the water short of a bite (Mike: "a lot more" than a jellyfish, but not the end of the run):
+# out cold, half the bar gone, the shark right behind you. It waits until you can swim straight again before it winds up.
+const BOAT_HIT_STAMINA := 0.45
+const BOAT_LEAVES := 0.15  ## ...but it never empties the bar: winded with a shark that close would be the end
+const BOAT_DAZE := 1.6  ## s you can't swim at all
+const BOAT_GROGGY := 0.9  ## s slow and wobbly after that
+const BOAT_GRACE := 0.5  ## s after coming round before the shark can bite
+const BOAT_SHARK_GAP := 4.5  ## m: it comes to this (nearer, and a hammerhead gives no time to react) while you're out
+const BOAT_AIR := 0.75  ## s of the daze spent flying (for the view)
+const BOAT_KICK := 15.0  ## m/s it throws you along with it: about 8 m
 const WAKE_HALF := 2.2  ## m either side of the boat's row
 const WAKE_LIFE := 1.8  ## s a wake keeps pushing after the boat passes
 const WAKE_PUSH := 7.0  ## m/s sideways, fading over its life (you and the shark)
