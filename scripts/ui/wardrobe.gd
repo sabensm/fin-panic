@@ -2,21 +2,26 @@ class_name Wardrobe
 extends Control
 ## The shop and dressing room in one: the swimmer on the beach above, one row of things to wear below, swiped sideways. A tap
 ## tries it on (nothing is spent); the big button buys it, wears it or takes it off. Shells only.
-## Room kept for later (Mike, 2026-12-22): Seas top left, a "+" for shell packs right of the wallet.
+## Two rooms, top left: the swimmer (who, body type, clothes) and the beaches.
+## Room kept for later (Mike, 2026-12-22): Seas as a third button top left, a "+" for shell packs right of the wallet.
 
 signal closed
 signal try_on(outfit: Dictionary, slot: StringName)
 
 const INK := UiBits.INK
-const SLOTS: Array[StringName] = [&"hat", &"suit", &"eyes", &"face", &"arms", &"feet", &"tube", &"board", &"skin"]
+const SLOTS: Array[StringName] = [&"who", &"body", &"hat", &"suit", &"hair", &"eyes", &"face", &"arms", &"feet", &"tube", &"board", &"skin"]
+const PICKED: Array[StringName] = [&"who", &"body", &"beach"]  ## chosen, not worn
 const TILE := Vector2(210, 232)
 const TAB := 92.0
+const ROOM := 104.0
 
 var _slot: StringName = &"hat"
 var _pick: StringName = &""  ## what's being tried on; "" = nothing in this slot
 var _panel: PanelContainer
 var _look: StyleBoxFlat
 var _tabs := {}
+var _rooms := {}  ## "swimmer", "beach" -> its button
+var _rooms_box: HBoxContainer
 var _tab_scroll: ScrollContainer
 var _scroll: ScrollContainer
 var _row: HBoxContainer
@@ -102,6 +107,22 @@ func _ready() -> void:
 	_act_price.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	for c: Control in [_act_words, _act_shell, _act_price]:
 		words.add_child(c)
+	_rooms_box = Slip3Ui.hbox(12)
+	for room: StringName in [&"swimmer", &"beach"]:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(ROOM, ROOM)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var p := UiBits.picture(ROOM - 16.0)
+		p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		b.add_child(p)
+		b.set_meta("pic", p)
+		b.pressed.connect(func() -> void:
+			Haptics.select()
+			_open_slot(&"beach" if room == &"beach" else &"who"))
+		_rooms_box.add_child(b)
+		_rooms[room] = b
+	add_child(_rooms_box)
 	_pill = make_pill()
 	_wallet = _pill.get_meta("label")
 	add_child(_pill)
@@ -171,6 +192,7 @@ func _layout() -> void:
 	_panel.custom_minimum_size.x = wide
 	_panel.size = Vector2(wide, h)
 	_panel.position = Vector2((size.x - wide) * 0.5, size.y - h)
+	_rooms_box.position = Vector2(22.0, maxf(i.y, 18.0) + 10.0)
 	_pill.position = Vector2(size.x - _pill.size.x - 22.0, maxf(i.y, 18.0) + 10.0)
 
 
@@ -190,12 +212,18 @@ func close() -> void:
 
 func _open_slot(slot: StringName) -> void:
 	_slot = slot
+	_tab_scroll.visible = slot != &"beach"
+	for room: StringName in _rooms:
+		for st: String in ["normal", "hover", "pressed"]:
+			_rooms[room].add_theme_stylebox_override(st, Slip3Ui.box(UiBits.NAVY if (room == &"beach") == (slot == &"beach") else UiBits.CREAM, 30, false))
 	for s: StringName in _tabs:
 		var b: Button = _tabs[s]
 		for st: String in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, Slip3Ui.box(UiBits.NAVY if s == slot else UiBits.SAND, 28, false))
 	_try(Cosmetics.outfit().get(slot, &""))
-	_show_in(_tab_scroll, _tabs[slot], true)
+	if _tabs.has(slot):
+		_show_in(_tab_scroll, _tabs[slot], true)
+	_layout.call_deferred()  # the beaches have no tabs: a shorter sheet
 
 
 func _try(id: StringName) -> void:
@@ -203,7 +231,7 @@ func _try(id: StringName) -> void:
 	if id != &"" and not Cosmetics.owned(id):
 		Shop.wish(id)
 	_refresh()
-	var look := Cosmetics.outfit()
+	var look := Cosmetics.outfit(id if _slot == &"who" else &"")
 	if id == &"":
 		look.erase(_slot)
 	else:
@@ -214,17 +242,26 @@ func _try(id: StringName) -> void:
 func _refresh() -> void:
 	_wallet.text = Slip3Ui.fmt_int(Shop.wallet())
 	var outfit := Cosmetics.outfit()
+	var who: StringName = outfit[&"who"]
 	for s: StringName in _tabs:  # each tab wears what they wear
-		(_tabs[s].get_meta("pic") as TextureRect).texture = UiPics.pic(outfit.get(s, Cosmetics.in_slot(s)[0]))
+		var all := Cosmetics.in_slot(s, who)
+		_tabs[s].visible = not all.is_empty()
+		if not all.is_empty():
+			(_tabs[s].get_meta("pic") as TextureRect).texture = _pic_of(outfit.get(s, all[0]), outfit) if outfit.get(s) != &"hat_none" else UiPics.pic(&"hat_red")
+	(_rooms[&"swimmer"].get_meta("pic") as TextureRect).texture = UiPics.pic(who)
+	(_rooms[&"beach"].get_meta("pic") as TextureRect).texture = UiPics.pic(outfit[&"beach"])
 	var new_slot: bool = _row.get_meta("slot", &"") != _slot
 	_row.set_meta("slot", _slot)
 	for c in _row.get_children():
 		_row.remove_child(c)
 		c.queue_free()
 	var worn: StringName = outfit.get(_slot, &"")
-	var ids := Cosmetics.in_slot(_slot)
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return Shop.price(a) < Shop.price(b))
-	if _slot in Cosmetics.OPTIONAL:
+	var ids := Cosmetics.in_slot(_slot, who)
+	if _slot in PICKED:
+		ids = Cosmetics.in_slot(_slot)
+	else:
+		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return Shop.price(a) < Shop.price(b))
+	if _slot in Cosmetics.OPTIONAL and not (_slot == &"hair" and who == &"who_her"):
 		ids.push_front(&"")
 	for id in ids:
 		var t := _tile(id, id == worn)
@@ -235,16 +272,16 @@ func _refresh() -> void:
 	if _pick == &"":
 		_name.text = "Nothing"
 	else:
-		_name.text = item.get("name", tr("Skin"))
+		_name.text = tr("No Hat") if _pick == &"hat_none" and outfit.has(&"hair") else item.get("name", tr("Skin"))
 	_act.disabled = false
 	var price := 0
 	if _pick == worn:
-		_say_act(tr("WEARING IT") if _pick != &"" else tr("ALL BARE"))
+		_say_act(tr("CHOSEN") if _slot in PICKED else (tr("WEARING IT") if _pick != &"" else tr("ALL BARE")))
 		_act.disabled = true
 	elif _pick == &"":
 		_say_act(tr("TAKE IT OFF"))
 	elif Cosmetics.owned(_pick):
-		_say_act(tr("WEAR IT"))
+		_say_act(tr("CHOOSE") if _slot in PICKED else tr("WEAR IT"))
 	elif Shop.wallet() >= Shop.price(_pick):
 		price = Shop.price(_pick)
 		_say_act(tr("BUY"), Slip3Ui.fmt_int(price))
@@ -289,13 +326,19 @@ func _tile(id: StringName, worn: bool) -> Button:
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_child(v)
-	v.add_child(UiBits.picture(148.0, id) if id != &"" else Bare.new())
+	var pic := _pic_of(id, Cosmetics.outfit()) if id != &"" else null
+	if pic:
+		var p := UiBits.picture(148.0)
+		p.texture = pic
+		v.add_child(p)
+	else:
+		v.add_child(Bare.new())
 	var row := Slip3Ui.hbox(6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.custom_minimum_size.y = 42
 	v.add_child(row)
 	if worn:
-		row.add_child(Slip3Ui.label("Wearing", 25, Color("14804a")))
+		row.add_child(Slip3Ui.label(tr("Chosen") if _slot in PICKED else tr("Wearing"), 25, Color("14804a")))
 	elif id == &"" or Cosmetics.owned(id):
 		row.add_child(Slip3Ui.label("Yours", 25, Color(INK, 0.75)))
 	else:
@@ -304,6 +347,15 @@ func _tile(id: StringName, worn: bool) -> Button:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		row.add_child(l)
 	return b
+
+
+## An item's picture on this swimmer. Null = "nothing" (no hat over a head of hair).
+static func _pic_of(id: StringName, outfit: Dictionary) -> Texture2D:
+	if id == &"hat_none" and outfit.has(&"hair"):
+		return null
+	if String(id).begins_with("body_"):
+		return UiPics.pic(StringName(id + ("_her" if outfit[&"who"] == &"who_her" else "_him")))
+	return UiPics.pic(id)
 
 
 func _do() -> void:

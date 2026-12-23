@@ -336,8 +336,9 @@ def build_raft():
 
 
 BUILD = {"palm": build_palm, "beach": build_beach, "sandbar": build_sandbar, "lighthouse": build_lighthouse, "raft": build_raft}
-for kind in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
-    S.reset_scene()
-    ob = BUILD[kind]()
-    ob.vertex_groups.clear()
-    export_glb("island_" + kind, [ob])
+if __name__ == "__main__":
+    for kind in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else BUILD:
+        S.reset_scene()
+        ob = BUILD[kind]()
+        ob.vertex_groups.clear()
+        export_glb("island_" + kind, [ob])

@@ -10,7 +10,7 @@
 - Device floor: 60 fps on iPhone 17 Pro (measured with today's characters, not yet with this world); iPhone 12 as the target for older phones (sv, untested).
 - Style family: 01 low-poly shapes, but rounded and smooth-shaded with no visible triangles (Mike, 2026-12-21). Finish: flat clean colour, soft painted crease shadow, light rim, small wet glint. No textures on models.
 - Base look: **Lagoon**. Bath Toys and Postcard are kept as themes (§16).
-- Asset count for Lagoon (sv): 5 islands (beach, sandbar, palm, lighthouse, raft), 6 pickups, 9 hazards and set pieces, 4 sea-floor pieces.
+- Asset count for Lagoon (sv): two swimmers with three body types each (Swift, Classic, Mighty), three starter beaches (home, Tiki Bar, Snow Day), 5 islands (beach, sandbar, palm, lighthouse, raft), 6 pickups, 9 hazards and set pieces, 4 sea-floor pieces.
 
 ## 1. Pillars (PL-)
 - PL-1 **Read it in a blink.** Shrunk to 200 px wide, a mid-swim frame still shows where the shark, the danger and the reward are.
@@ -52,6 +52,7 @@
 | CV-12 | Sea floor pieces | `#5DBFC6`, `#7CCDC2`, `#55AFC8`, `#90D6E0` | Within 16 ΔE of a water colour: never mistaken for a pickup |
 | CV-13 | Ink pickup | `#3B3F8F` | Moved off purple, which means sting |
 | CV-14 | Boats | white hull; stripes navy, `#FF8F3A` or `#2BA6A4` | No red boats |
+| CV-17 | Snow Day beach only | snow `#F1F6FA` / `#E4EEF6`, wet `#BFD9EA`, ice `#A9DDF0`, pine `#2F8F6B` / `#247558` | Never on the water |
 
 - CV-15 Contrast rule: every shark's back is at least 20 ΔE (CIE76) from the open water, in every theme. Lagoon with the final light, measured 2026-12-21: Great White 28, Hammerhead 29 (11 in the old water), Megalodon 45, Bull 80, Tiger 106.
 - CV-16 Value rule: water is light-to-middle (L 69-85). Rewards and foam are the lightest things, sharks the darkest.
@@ -112,7 +113,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 ## 11. Per-asset budgets (BU-), all (sv) except BU-1
 | ID | Asset class | Tris | Materials | Texture | Notes |
 |---|---|---|---|---|---|
-| BU-1 | Character | 10-19k | 1 shader | none | As built |
+| BU-1 | Character | shark 19k; dressed swimmer 30k, 40k with every slot filled | 1 shader | none | 60 fps on iPhone 17 Pro (2026-12-23); older phones untested |
 | BU-2 | Pickup, shell, buoy | 300-1,500 | 1 | none | Repeated ones drawn as MultiMesh. Ink may use 2,400, the full coconut 1,600 |
 | BU-3 | Jelly, junk, boat | 1-4k | 1 | none | Boats 4,100 |
 | BU-4 | Island | 12,200 at most | 1 | none | |

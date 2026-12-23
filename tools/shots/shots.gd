@@ -4,7 +4,7 @@ extends Node
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility \
 ##     res://tools/shots/shots.tscn --resolution 720x1560 -- --autoplay
 ## POSE=surf|tube|tired|ride|stun|behind|meg holds the swimmer in that state. OUT_DIR (default res://tools/out) lets runs go in parallel.
-## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, SHELLS=120 fills the wallet (use --debug-save=fresh).
+## SHOP=hat opens the wardrobe on that slot, TRY=hat_duck tries one on, DO=1 then presses the big button (buy, wear, choose), DONE=1 also goes back to the title, SHELLS=120 fills the wallet (use --debug-save=fresh).
 ## SHOW=boat|net|whirl|rip|current|seaweed|junk|ink|tube|surfboard|best puts the first one of those just ahead (with --autoplay --far=...).
 ## ISLAND=raft makes the first island that kind (palm|sandbar|lighthouse|raft).
 ## TOUCH=1.0,1.8 puts a thumb down at those times (s), held until the next one; RETRY=1 starts from "Swim again".
@@ -54,6 +54,10 @@ func _ready() -> void:
 		_main.shop._open_slot(StringName(OS.get_environment("SHOP")))
 		if OS.get_environment("TRY") != "":
 			_main.shop._try(StringName(OS.get_environment("TRY")))
+		if OS.get_environment("DO") != "":
+			_main.shop._do()
+		if OS.get_environment("DONE") != "":
+			_main.shop.close()
 
 
 func _process(dt: float) -> void:
