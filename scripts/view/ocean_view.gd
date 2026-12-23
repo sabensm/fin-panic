@@ -264,7 +264,7 @@ func set_sim(s: RunSim) -> void:
 		_meg_shadow = null
 	_swimmer = SwimmerView.new()
 	_swimmer.wear(Cosmetics.outfit())
-	var seat: Array = Beaches.LIST[Beaches.current()].seat
+	var seat: Array = Beaches.line(Beaches.current()).seat
 	_swimmer.seat = seat[0]
 	_swimmer.seat_yaw = seat[1]
 	_swimmer.seat_lean = seat[2]
@@ -429,8 +429,11 @@ func _update_camera(dt: float, snap := false) -> void:
 	cam.look_at(look + sh, Vector3.UP)
 	if sim.mode == RunSim.Mode.SWIM:
 		opening_t = -1.0
+	if card.visible:
+		card.step(dt * (HURRY if hurry else 1.0), _swimmer, sim.t, cam_y)
+		for f in card.feet():
+			_shade_top_at(Vector3(f.x, f.y + 0.03, f.z), Vector2(f.w, f.w * 0.8))
 	if card.turn < 1.0:
-		card.step(dt * (HURRY if hurry else 1.0), _swimmer, sim.t)
 		card.pose_camera(cam, cam.transform, _swimmer.hips())
 		shop_k = move_toward(shop_k, 1.0 if shop_mode else 0.0, dt * 3.0)
 		if shop_k > 0.0:
@@ -781,7 +784,7 @@ func _sync_islands() -> void:
 			deck.position.y = sin(sim.t * 1.3 + isl.id) * 0.05
 			deck.rotation = Vector3(sin(sim.t * 0.9 + isl.id) * 0.016, 0.0, sin(sim.t * 1.1) * 0.016)
 			_shade(n.position, Vector2.ONE * float(isl.r) * 1.18)
-		if CRABS.has(isl.kind) and absf(cam_y - float(isl.y)) < 60.0:
+		if CRABS.has(isl.kind) and absf(cam_y - float(isl.y)) < 60.0 and (isl.kind != &"beach" or card.id == Beaches.HOME):
 			for i in (CRABS[isl.kind] as Array).size():
 				_crab(isl, i)
 	if changed:

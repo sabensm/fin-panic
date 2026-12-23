@@ -174,7 +174,90 @@ def home_vista():
             part("bird", V.seabird, .2), part("crab", other_hand(H.crab_raised)), part("nip", other_hand(H.crab_nip))]
 
 
-BUILD = {"home": (home_near, home_vista)}
+# -- Waddle Cove: penguins, granite and a mountain with a cloth on it -----------------------------------------------------
+# After Boulders Beach and Table Mountain, both natural landmarks. The mountain is squeezed, stretched and moved into view.
+
+def cape_near():
+    """A flat granite slab to lie on with a round one behind it, and boulders the size of cars where the locals sit."""
+    b = Near("#F7E1BA", "#DDBB92", "#F9E8CB")
+    k, on, pool = b.k, b.on, b.pool
+    # The seat: hips at the height of the lounger's.
+    f = C.blend(C.trunk([(-1.45, .62, .30, -.4), (-1.0, 1.05, .47, -.4), (0, 1.30, .50, -.4), (.8, 1.45, .52, -.4), (1.5, 1.2, .4, -.4)], "y", 2.6, (.25, .3)),
+                C.ball((1.45, .55, .0), (.95, 1.05, .62)), C.ball((-1.35, 1.05, .1), (.80, .85, .75)), k=.12)  # wide and lopsided: from above it's a heap of rock
+    with k.at(on(0, 3.6), math.pi + .22):
+        k.add(f, .06, "#CDBBA9", 900, [C.Paint("#EADDCB", lambda p: .40 - p[:, 2], .30), C.Paint("#A08F8E", lambda p: p[:, 2] - .10, .12)], None, wet=.16, box_=((-2.4, -1.8, -.5), (2.6, 2.2, 1.1)))
+        K.boulder(k, .25, 2.0, -.05, 1.42, 4, 620, .90)
+    pool(.05, 3.0, 2.1, 2.7, .3, .75)
+    for x, y, r, seed, flat in ((3.35, 2.0, 1.45, 2, 1.0), (5.3, 3.6, 1.05, 7, .9), (-3.5, 1.5, 1.60, 5, 1.05), (-5.6, 3.2, 1.25, 8, .95), (6.6, .8, 1.9, 9, 1.0), (-7.4, .6, 2.0, 3, 1.0)):
+        K.boulder(k, *on(x, y), r, seed, 640 if r > 1.3 else 420, flat)
+        pool(x, y, r * 1.35, r * 1.55, r * .35)
+    for x, y, s, seed in ((2.15, 1.1, .50, 1), (4.7, 1.9, .62, 2), (-2.0, .8, .52, 3), (-4.9, 2.2, .55, 4)):
+        K.heath(k, *on(x, y), s, seed)
+        pool(x, y, s * 1.3, s * 1.4, .2, .6)
+    for x, y, s, yaw in ((2.35, 1.55, 1.05, .5), (1.95, .9, 1.25, -.4), (-1.75, 1.0, 1.15, .3), (-2.2, 1.35, .9, -.6)):
+        K.protea(k, on(x, y), s, yaw)
+    return b.done("near")
+
+
+def cape_vista():
+    k = K.Props()
+    rock, bands, G = "#E8C7A9", "#B99CA6", ("#4F9468", "#86BB74")
+    size, far = 22.5, 165
+    with_ = dict(voxel=.042, layers=5.5, tilt=.05, cap=.66, wet=False, join=.05)
+    # The table: seven buttresses, all cut off at one height.
+    row = [(1.62, .10, .34, 1.72), (1.14, -.04, .36, 1.77), (.62, .06, .38, 1.78), (.10, -.06, .37, 1.785), (-.42, .05, .38, 1.78), (-.92, -.05, .36, 1.77), (-1.38, .10, .33, 1.70)]
+    V.cliff(k, [V.stack(x, y, r, h, i + 3, taper=.10, soft=.07, lumps=.10) for i, (x, y, r, h) in enumerate(row)] + [C.ball((.1, -.35, 1.0), (1.7, .5, .755))], spot(-1.5, far), size, rock, bands, G, 3400, box_=((-2.2, -1.1, .15), (2.5, .8, 2.1)), seed=2, **with_)
+    # The sharp one to its left, and the one like a sugar loaf with a knob on top to its right.
+    V.cliff(k, [V.stack(0, 0, .80, 1.52, 21, taper=.95, soft=.03, lumps=.08), V.stack(-.42, .1, .5, .92, 22, taper=.6, soft=.1)], spot(-16.4, far - 6), size, rock, bands, G, 1300, box_=((-1.3, -1.1, .1), (1.2, 1.1, 1.7)), seed=5, **with_)
+    V.cliff(k, [V.stack(0, 0, .72, 1.02, 31, taper=.72, soft=.10, lumps=.05), V.stack(.0, 0, .20, 1.22, 32, taper=.25, soft=.10)], spot(15.4, far - 25), size * .86, rock, bands, G, 1100, box_=((-1.1, -1, .1), (1.1, 1, 1.6)), seed=8, **with_)
+
+    def skirt(p, n):
+        t = .5 + .5 * V.waves(p[:, 0], p[:, 1], 4, 12)
+        return mix(mix("#4F9463", "#86BD6E", t), "#D8B49A", smooth(.55, .95, V.waves(p[:, 0], p[:, 2], 6, 5)) * .5)
+    V.ridge(k, [(-38, 4), (-27, 5.8), (-20, 6.6), (-14, 5.0), (-8, 5.6), (-2, 4.6), (4, 5.4), (10, 4.3), (16, 5.8), (22, 3.6), (30, 2), (40, 1)], 118, 34, skirt, 76, 10, 3, .16, 11, .9)
+    rng = random.Random(4)
+    V.blobs(k, [(*spot(d, 117, rng.uniform(.6, 1.0)), rng.uniform(1.0, 1.9)) for d in np.linspace(-24, 22, 34) + np.array([rng.uniform(-.5, .5) for _ in range(34)])], "#3F8A58", "#74B567", 3, 7, 4)
+    # A white town along the water.
+    for i in range(46):
+        d = -23 + i * 1.0 + rng.uniform(-.4, .4)
+        f = rng.uniform(119, 126)
+        w = rng.uniform(1.7, 3.0)
+        V.block(k, spot(d, f, -.2 + (f - 119) * .28), w, w, rng.uniform(1.6, 3.6), rng.choice([WHITE, WHITE, P["cream"], "#FFD9C2", "#CDEBF2"]), rng.uniform(-.2, .2), .5, 12, rng.choice([P["coral"], P["cream"], "#E58A72"]))
+    # Whalebacks out in the bay.
+    for d, f, r, seed, flat in ((-13.5, 27, 2.0, 11, .8), (-17.5, 34, 3.2, 12, .9), (-9.6, 42, 1.7, 13, .8), (10.5, 30, 1.7, 14, .8), (14.6, 38, 3.4, 15, .9), (19, 30, 2.9, 16, 1.0)):
+        p = spot(d, f)
+        K.boulder(k, p.x, p.y, -.25, r, seed, 420, flat)
+        V.surf(k, p, r * 1.32, r * 1.2, seed)
+    land = k.finish("land", shade=.5, cool=1.4, uv="loose", samples=64)
+
+    def cloth(k):
+        """The tablecloth: cloud lying along the flat top and hanging over its edge in soft folds."""
+        r = random.Random(12)
+        fields = [C.limb([((-1.62, .05, 1.76), .10), ((0, .10, 1.80), .15), ((1.72, .05, 1.76), .10)], n=6, flat=.7)]
+        fields += [C.ball((-1.55 + 3.2 * i / 10, .05, 1.86 + r.uniform(-.02, .03)), (r.uniform(.20, .28), .26, r.uniform(.09, .15))) for i in range(11)]
+        for i in range(17):  # its hem, lower where the gullies are
+            x = -1.55 + 3.2 * i / 16
+            low = .10 + .13 * (.5 + .5 * math.sin(i * 1.45)) + r.uniform(0, .05)
+            fields.append(C.ball((x, .44, 1.80 - low * .5), (.155, .13, .09 + low * .5)))
+        with k.at(spot(-1.5, far), 0, size):
+            k.add(C.blend(*fields, k=.055), .040, WHITE, 2400, [C.Paint("#E3E4F6", lambda p: p[:, 2] - 1.60 + .1 * np.sin(p[:, 0] * 9), .30)], None, wet=0, box_=((-1.9, -.5, 1.2), (2.0, .9, 2.1)))
+
+    def drape(k):
+        """The towel as they lie on it, hanging over the slab's end within reach of a beak."""
+        path = C.curve([(1.0, .60), (.4, .565), (-.4, .56), (-1.05, .545), (-1.42, .42), (-1.56, .12), (-1.60, -.22)], 30)
+
+        def f(u, v):
+            s = u * 2 - 1
+            q = np.clip(v, 0, 1) * (len(path) - 1)
+            y, z = np.interp(q, range(len(path)), path[:, 0]), np.interp(q, range(len(path)), path[:, 1])
+            return np.stack([s * .66 * (1 - .02 * np.cos(v * 40)), y, z + .035 - .05 * np.clip((np.abs(s) - .9) / .1, 0, 1) - .06 * s * s], 1)
+        with k.at((0, -4.4, .63), math.pi + .22):
+            k.sheet(f, 8, 26, lambda u, v: P["cream"] if int(v * 13) % 2 else P["coral"], None, wet=.1, back=.02, flip=(0, 0, -3))
+    return [land, part("cloth", cloth, .22, .6), part("drape", drape), part("penguin", K.penguin), part("thief", lambda k: K.penguin(k, True)), part("sail", lambda k: V.sailboat(k, WHITE, WHITE, P["boat_teal"])),
+            part("towel", lambda k: K.towel(k, 0, 0, 0, 0, P["coral"], P["cream"], 1.0, True)), part("bird", V.seabird, .2)]
+
+
+BUILD = {"home": (home_near, home_vista), "cape": (cape_near, cape_vista)}
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     want = [a for a in args if a in BUILD] or list(BUILD)

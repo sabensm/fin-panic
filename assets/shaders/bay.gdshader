@@ -1,7 +1,7 @@
 shader_type spatial;
 // The sea out to the horizon round a title screen (scripts/view/postcard.gd): the swim's own water is a sheet 140 m long,
 // and every other camera looks down. Same colours as the sea floor seen through the surface, streaked flat by distance.
-render_mode unshaded, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled;
 #include "res://assets/shaders/light.gdshaderinc"
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;

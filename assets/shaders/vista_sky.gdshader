@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform vec3 low : source_color = vec3(0.84, 0.96, 0.98);
+uniform vec3 mid : source_color = vec3(0.62, 0.87, 0.97);  // a third of the way up
 uniform vec3 high : source_color = vec3(0.298, 0.718, 0.945);
 uniform vec3 shade : source_color = vec3(0.741, 0.890, 0.969);
 uniform vec3 cloud_top : source_color = vec3(1.0);
@@ -30,7 +31,7 @@ vec2 cloud(vec2 p, vec2 c, float s) {
 void fragment() {
 	vec3 d = normalize(dir);
 	vec2 p = degrees(vec2(atan(-d.x, d.z), asin(clamp(d.y, -1.0, 1.0))));  // the title camera looks along +Z: its right is -X
-	vec3 c = mix(low, high, smoothstep(-1.0, 38.0, p.y));
+	vec3 c = mix(mix(low, mid, smoothstep(-1.0, 14.0, p.y)), high, smoothstep(7.0, 40.0, p.y));
 	if (sun_at.z > 0.0) {
 		float r = length((p - sun_at.xy) * vec2(cos(radians(sun_at.y)), 1.0));
 		c = mix(c, sun_tint, exp(-r / (sun_at.z * 3.5)) * 0.75);

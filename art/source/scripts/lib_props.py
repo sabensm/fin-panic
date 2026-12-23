@@ -152,7 +152,7 @@ def umbrella(k, x, y, z, col, lean):
     k.sway(first, lambda p: np.full(len(p), .12))
 
 
-def towel(k, x, y, z, yaw, a, b, size=1.0):
+def towel(k, x, y, z, yaw, a, b, size=1.0, both=False):
     """A thick beach towel, a little rumpled."""
     def f(u, v):
         s, t = u * 2 - 1, v * 2 - 1
@@ -160,7 +160,7 @@ def towel(k, x, y, z, yaw, a, b, size=1.0):
         h = .085 + .016 * np.sin(t * 7 + s * 1.5) - .06 * rim ** 2
         return np.stack([s * .64 * (1 - .02 * np.cos(t * 9)), t * 1.24, h], 1)
     with k.at((x, y, z), yaw, size):
-        k.sheet(f, 6, 18, lambda u, v: b if v < .055 or v > .945 or int((v - .055) / .89 * 7) % 2 else a, None, wet=CLOTH, flip=(0, 0, -3))
+        k.sheet(f, 6, 18, lambda u, v: b if v < .055 or v > .945 or int((v - .055) / .89 * 7) % 2 else a, None, wet=CLOTH, flip=(0, 0, -3), back=.03 if both else False)
 
 
 def drink(k, at, size=1.0):
@@ -313,6 +313,78 @@ def gull(k, x, y, z, yaw, s=1.0):
         k.pipe([((0, -.38, .65), .066), ((0, -.52, .635), .056), ((0, -.61, .585), .028)], P["boat_orange"], None, sides=8, n=6, wet=.5)
         eyes(k, [(-.098, -.33, .80), (.098, -.33, .80)], .090, (0, -.66, .60))
     k.sway(first, lambda p: np.zeros(len(p)))
+
+
+PENGUIN = "#2B3448", "#FFFDF6", "#FF9FB0"  # coat, front, the pink patch over the eye
+
+
+def penguin(k, back=False):
+    """A round little African penguin, 1 m tall, facing -Y, very sure of itself. back: flippers flung back, leaning in."""
+    coat, front, pink = PENGUIN
+    R = Matrix.Rotation(-.30 if back else 0, 3, "X")
+    first = len(k.v)
+    body = blend(ball((0, .02, .42), (.285, .265, .40)), ball((0, -.02, .60), (.215, .205, .26)), ball((0, -.045, .845), (.205, .20, .185)), ball((0, .24, .13), (.10, .16, .06)), k=.07)
+    shirt = lambda p: ball((0, -.34, .37), (.235, .30, .36))(p)
+    band = lambda p: np.maximum(np.maximum(np.abs(np.hypot(p[:, 0] / .185, (p[:, 2] - .33) / .27) - 1) * .185 - .021, p[:, 1] + .05), .20 - p[:, 2])  # the black horseshoe on its front
+    cheek = lambda p: np.maximum(np.abs(np.hypot(p[:, 0], (p[:, 2] - .79) / .95) - .165) - .030, p[:, 1] + .03)
+    k.add(body, .024, coat, 1150, [Paint(front, shirt, 0.0), Paint(coat, band, 0.0), Paint(front, cheek, 0.0)], None, wet=.6, box_=near((0, 0, .5), .75))
+    for s in (-1, 1):
+        if back:
+            k.pipe([((s * .20, .02, .60), .07), ((s * .36, .20, .60), .085), ((s * .46, .40, .66), .03)], coat, None, sides=8, n=7, wet=.6, flat=.4)
+        else:
+            k.pipe([((s * .22, .02, .62), .06), ((s * .33, .02, .44), .085), ((s * .40, -.02, .24), .03)], coat, None, sides=8, n=7, wet=.6, flat=.45, up=(1, 0, .4))
+        k.dot((s * .13, -.09, .035), (.105, .15, .045), "#3A3240", None, seg=10, rings=5, wet=.5)
+        k.dot((s * .105, -.175, .935), (.075, .05, .04), pink, None, seg=9, rings=5, wet=.4, rot=Matrix.Rotation(s * .5, 3, "Y"))
+    k.pipe([((0, -.20, .815), .062), ((0, -.31, .80), .050), ((0, -.40, .765), .022)], "#3A3240", None, sides=8, n=6, wet=.75)
+    eyes(k, [(-.098, -.185, .90), (.098, -.185, .90)], .072, (0, -.80, .25), .55)
+    if back:
+        M = np.array(R)
+        for i in range(first, len(k.v)):
+            k.v[i], k.n[i] = (k.v[i] - [0, 0, .1]) @ M.T + [0, 0, .1], k.n[i] @ M.T
+
+
+def boulder(k, x, y, z, r, seed, tris=700, flat=1.0, pale="#EADDCB", stone="#CDBBA9", dark="#A08F8E"):
+    """A granite whaleback: huge, round, darker where the tide gets to it."""
+    g = random.Random(seed)
+    rx, ry, rz = r * g.uniform(.95, 1.15), r * g.uniform(.85, 1.05), r * g.uniform(.80, .95) * flat
+    a = g.uniform(0, 3.14)
+    main = blend(ball((x, y, z + rz * .28), (rx, ry, rz), Matrix.Rotation(a, 3, "Z")),
+                 ball((x + math.cos(a) * r * .55, y + math.sin(a) * r * .35, z), (r * .75, r * .7, rz * .72)), k=r * .22)
+    k.add(main, max(.05, r * .062), stone, tris, [Paint(pale, lambda p: z + rz * .62 - p[:, 2] + .10 * r * np.sin(p[:, 0] / r * 3 + seed), r * .55),
+                                               Paint(dark, lambda p: p[:, 2] - z - r * .10 - .04 * r * np.sin(p[:, 0] / r * 6 + p[:, 1] / r * 4), r * .10)], None, wet=DRY, box_=near((x, y, z), r * 1.9))
+    return main
+
+
+def heath(k, x, y, z, s, seed, dark="#6E9A6A", light="#A7C983"):
+    """A cushion of Cape heath: tight silver-green tufts."""
+    g = random.Random(seed)
+    for i in range(6):
+        a = i * 1.05 + g.uniform(-.2, .2)
+        d = 0 if i == 5 else s * .55
+        r = s * g.uniform(.42, .56)
+        h = z + r * .35 + (s * .28 if i == 5 else 0)
+        k.dot((x + math.cos(a) * d, y + math.sin(a) * d, h), (r, r, r * .88), dark, None, seg=9, rings=6, wet=DRY)
+        t = k.t[-1] - (k.count - len(k.v[-1]))
+        up = smooth(-.1, .8, (k.v[-1][:, 2] - h) / r)[:, None]
+        k.c[-1] = (np.array(C.rgb(dark)) * (1 - up) + np.array(C.rgb(light)) * up)[t]
+
+
+def protea(k, at, s=1.0, yaw=0.0, lean=.3):
+    """The big pink bloom of the Cape: a bowl of pointed petals round a pale dome."""
+    pinks = "#FF86A2", "#FFB3BF", "#FFE9DC"
+    at = Vector(at)
+    top = at + Vector((math.sin(yaw) * lean * s, math.cos(yaw) * lean * s, .95 * s))
+    k.pipe([(tuple(at), .05 * s), (tuple(at.lerp(top, .5) + Vector((0, 0, .08 * s))), .045 * s), (tuple(top), .06 * s)], "#7C9A5A", None, sides=6, n=5, wet=.2)
+    for i in range(5):
+        a = i * 1.257 + yaw
+        with k.at(at.lerp(top, .25 + .14 * i), a, s):
+            k.dot((.20, 0, .05), (.20, .085, .03), P["leaf_light"], None, seg=9, rings=4, wet=WAXY, rot=Matrix.Rotation(-.55, 3, "Y"))
+    with k.at(top, yaw, s, Matrix.Rotation(-.5, 3, "X").to_3x3() if False else None):
+        for ring_, (n, r, up, long, col) in enumerate(((10, .20, .15, .23, pinks[0]), (9, .15, .20, .22, pinks[1]))):
+            for i in range(n):
+                a = 2 * math.pi * (i + .5 * ring_) / n
+                k.dot((math.cos(a) * r, math.sin(a) * r, up), (.045, .085, long), col, None, seg=8, rings=5, wet=.25, rot=Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(.50 - .2 * ring_, 3, "Y"))
+        k.dot((0, 0, .20), (.145, .145, .17), pinks[2], None, seg=11, rings=7, wet=.1)
 
 
 # -- wood -----------------------------------------------------------------------------------------------------------------

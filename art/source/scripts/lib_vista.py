@@ -205,3 +205,24 @@ def cliff(k, fields, at, size, rock, bands, green, tris, voxel=.05, box_=((-3, -
     with k.at(at, turn, size):
         k.add(f, voxel, rock, tris, paint, None, wet=.12, box_=box_)
     return f
+
+
+def block(k, at, wide, deep, high, col, yaw=0.0, dome=0.0, seg=16, top=None):
+    """A little building with soft corners. dome: how far its roof bulges up."""
+    def f(u, v):
+        a = u * 2 * np.pi + np.pi / 4
+        q = np.clip((v - .72) / .28, 0, 1)
+        w = 1 - q ** 3
+        x, y = (np.abs(g) ** .30 * np.sign(g) for g in (np.cos(a), np.sin(a)))
+        return np.stack([x * wide / 2 * w, y * deep / 2 * w, np.minimum(v / .72, 1) * high + dome * np.sin(q * np.pi / 2)], 1)
+    with k.at(at, yaw):
+        k.sheet(f, seg, 5 if dome else 4, (lambda u, v: top if v > .72 else col) if top else col, None, wet=.15, loop=True, flip=(0, 0, high * .4))
+
+
+def cloudbank(k, pts, seed=1, seg=9, rings=6):
+    """A fat white cloud lying on something: pts (x, y, z, radius)."""
+    r = random.Random(seed)
+    for x, y, z, s in pts:
+        k.dot((x, y, z), (s * r.uniform(1.0, 1.25), s * .8, s * r.uniform(.75, .9)), WHITE, None, seg=seg, rings=rings, wet=0)
+        t = k.t[-1] - (k.count - len(k.v[-1]))
+        k.c[-1] = mix("#D6DDF2", WHITE, C.smooth(-.75, .15, (k.v[-1][:, 2] - z) / s))[t]
