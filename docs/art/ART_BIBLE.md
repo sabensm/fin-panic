@@ -75,7 +75,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 - LT-10 **Glow: off.** It is a daytime world and glow costs full-screen passes. The one lamp we have, in the lighthouse, gets a soft painted halo instead.
 - LT-11 **Baked light:** the vertex shadow and bounce in LT-6 are our bake; sun, sky and rim are never baked. No lightmaps: the course is generated as you swim.
 - LT-12 Real-time shadows go off once every prop has its painted one.
-- LT-13 A theme may change light colours and shadow tint, but keeps all three lights, contact and air.
+- LT-13 A theme or a title beach may change light colours and shadow tint, but keeps all three lights, contact and air. A title beach's own light is gone by the end of the turn into the swim.
 
 ## 6. Materials (MT-)
 - MT-1 Models: `character.gdshader`, unshaded with the three lights of §5 built in. No StandardMaterial3D in finished art.
@@ -108,8 +108,8 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 - CM-2 About 20 m of sea across the screen: roughly 18 pt per metre on a 390 pt wide phone.
 - CM-3 Smallest thing that matters in play: 18 pt across. Shells are therefore about 1.2 m wide in the model.
 - CM-4 Nothing on an island may hide the swimmer: tall things stand behind or beside the landing side.
-- CM-5 Title: close on the lounger, 9.8 m up and 5.2 m behind. The opening pulls out to the swim camera at the dive, lasts 2 s at most, and never plays on a retry.
-- CM-6 The ending: the camera drops to the waterline about 9 m off, on the sunny side, and never stands on an island. Bite to results takes 3 s at most and a touch skips it. Goofy, never gory. The only place the sky shows: horizon `#CDF3FB`, top `#4CB7F1`, fat flat-bottomed clouds.
+- CM-5 Title: low in the shallows, 1.7 m up, facing the swimmer with a landmark behind. The opening swings round into the swim camera, lasts 2.5 s at most, and never plays on a retry.
+- CM-6 The ending: the camera drops to the waterline about 9 m off, on the sunny side, and never stands on an island. Bite to results takes 3 s at most and a touch skips it. Goofy, never gory. The sky shows only on the title and in the ending; the ending's: horizon `#CDF3FB`, top `#4CB7F1`, fat flat-bottomed clouds.
 
 ## 11. Per-asset budgets (BU-), all (sv) except BU-1
 | ID | Asset class | Tris | Materials | Texture | Notes |
@@ -119,6 +119,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 | BU-3 | Jelly, junk, boat | 1-4k | 1 | none | Boats 4,100 |
 | BU-4 | Island | 12,200 at most | 1 | none | |
 | BU-5 | Sea floor piece | 1k at most | 1 | none | The anchor may use 1,300 |
+| BU-7 | Title scene | sand 19k, backdrop 32k with its actors, 110k on screen | 100 draw calls at most | none | Replaces BU-4 for title beaches. Cabana Cove: 86k, 85 draws, 60 fps on iPhone 17 Pro (2026-12-23) |
 | BU-6 | Whole screen | 150k at most | 120 draw calls at most | 1 x 256 px | Two full-screen water layers, no more |
 
 ## 12. Naming & export (NM-, EX-)
