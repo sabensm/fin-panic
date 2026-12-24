@@ -79,7 +79,7 @@ const ITEMS := {
 	&"suit_lagoon": {"slot": &"suit", "for": &"who_him", "name": "Lagoon", "mesh": "suit_trunks", "a": "7b4fd6", "b": "6ff0c2", "c": "fff6e0", "print": Print.WAVES, "size": 0.13},  # i18n
 	&"suit_frog": {"slot": &"suit", "name": "Frogman", "mesh": "suit_wet", "a": "2f3b52", "b": "ff7a2f", "c": "ffd23f"},  # i18n
 	&"suit_mint": {"slot": &"suit", "name": "Reef Diver", "mesh": "suit_wet", "a": "f25c84", "b": "34344f", "c": "8df0d2"},  # i18n
-	&"suit_shark": {"slot": &"suit", "name": "Open Wide", "mesh": "suit_shark", "a": "5b8fc4", "b": "fff9ec", "c": "e8647c"},  # i18n
+	&"suit_shark": {"slot": &"suit", "name": "Open Wide", "mesh": "suit_shark", "a": "ff8066", "b": "fff9ec", "c": "a8324a"},  # i18n
 	&"suit_strap": {"slot": &"suit", "for": &"who_him", "name": "Optimist", "mesh": "suit_mankini", "a": "a6f02c", "b": "a6f02c", "c": "a6f02c"},  # i18n
 	# Hats
 	&"hat_red": {"slot": &"hat", "name": "Club Cap", "mesh": "hat_racer", "free": true, "a": "f2412e", "b": "fff6e0", "c": "d2301f", "print": Print.CENTRE, "size": 0.15},  # i18n
