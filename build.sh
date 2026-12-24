@@ -22,9 +22,15 @@ export_project() {
   mkdir -p build/ios; touch build/.gdignore
   ios/plugins/build_all.sh   # builds any enabled plugin wrapper that isn't built yet
   godot --headless --import >/dev/null 2>&1 || true
-  # The export caches each resource's binary conversion keyed on the .tres alone, so a data script's changed
-  # Packed*Array defaults would ship stale values (Sorry Mayor, 2026-12-06): drop the cache when a data script is newer.
-  if [ -d .godot/exported ] && [ -n "$(find scripts/data -name '*.gd' -newer .godot/exported 2>/dev/null)" ]; then
+  # Godot 4.7.2's export cache (.godot/exported) goes stale two ways:
+  # - A resource's binary conversion is keyed on the .tres alone, so a data script's changed Packed*Array defaults
+  #   would ship old values (Sorry Mayor, 2026-12-06): drop the cache when a data script is newer.
+  # - The shader baker's list only grows, so shaders that have since changed still ship (4.3 MB on 2026-12-24): a
+  #   release export always starts empty (about 6 minutes); a debug one keeps the leftovers and the time. Don't clear
+  #   just the shader_baker folder: it only bakes for scenes that are exported again, so the pack would lose shaders
+  #   it needs (editor/export/shader_baker_export_plugin.cpp, _end_customize_resources, read 2026-12-24).
+  if [[ $1 == --export-release ]] || { [ -d .godot/exported ] &&
+      [ -n "$(find scripts/data -name '*.gd' -newer .godot/exported 2>/dev/null)" ]; }; then
     rm -rf .godot/exported
   fi
   # Not headless: the shader baker (export_presets.cfg shader_baker/enabled) needs a GPU to compile Metal shaders.

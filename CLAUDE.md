@@ -54,7 +54,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   `shark_view.gd` (all five types: swim wave, banking, bite, tells; `_gape` = the bite, `_expression` = eyes, lids, tongue).
   All motion is code, there are no animation clips. Models: `art/source/scripts/build_swimmer.py` and `build_sharks.py`
   (one recipe, a `SPECS` entry per shark) on `lib_character.py`; rebuild with `blender -b --factory-startup -P <script>`,
-  then `godot --headless --path . --import` (new GLBs: set `generate_lods` and `ensure_tangents` to false in the
+  then `godot --headless --path . --import` (new GLBs: `generate_lods`, `ensure_tangents` and `create_shadow_meshes` off in the
   `.import`). One shader (`assets/shaders/character.gdshader`: vertex colours, its own light, recolouring, prints), no
   textures, sharks up to 19k triangles, a dressed swimmer 19-30k, 40k with every slot filled (iPhone 17 Pro: 60 fps, `--perf` also logs every frame over 30 ms and its cause; older phones untested).
 - **Sharks (Mike, 2026-12-22): proper sharks designed for the top-down view.** Natural proportions, no underbite, big eyes that bulge from the sides and look ahead at the prey, never up at the camera:
