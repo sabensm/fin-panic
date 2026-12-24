@@ -35,6 +35,7 @@ var _paused_from := State.PLAY
 var _key_steer := 0.0
 var _over_t := -1.0
 var _was_best := 0.0
+var _calm := false  ## a screen where 30 fps will do once nobody touches it (saves battery)
 var _log_hitches := Slip3.flag("--perf")
 var _built := 0
 var _recent: Array = []
@@ -255,6 +256,7 @@ func _process(scaled_dt: float) -> void:
 	if _log_hitches:
 		_note_hitch(dt)
 	tunes.step(dt)
+	_set_calm(_is_still())
 	if state == State.PAUSE:
 		return
 	_key_steer = Input.get_axis(&"ui_left", &"ui_right")
@@ -305,6 +307,21 @@ func _process(scaled_dt: float) -> void:
 		_over_t += dt
 		if _over_t > 4.0:
 			_on_retry()
+
+
+## Nothing here needs 60 fps: the title, the wardrobe, the pause card, the results, a rest on an island. Never a swim or
+## the opening, and never a bot's run (recordings).
+func _is_still() -> bool:
+	if autoplay:
+		return false
+	return state in [State.TITLE, State.SHOP, State.PAUSE, State.OVER] or (state == State.PLAY and sim.mode == RunSim.Mode.REST)
+
+
+## The kit drops a calm screen to 30 fps after 3 s without a touch; a touch brings 60 back at once (addons/slip3/idle.gd).
+func _set_calm(on: bool) -> void:
+	if on != _calm:
+		_calm = on
+		Slip3Idle.calm(get_tree(), on)
 
 
 ## Debug (--perf): every frame over 30 ms goes in the frame log with what had just happened, and whether the graphics
