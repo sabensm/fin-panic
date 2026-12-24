@@ -115,8 +115,8 @@ class Shape:
         return clay
 
 
-SUITS = {"m": ["suit_onepiece", "suit_trunks", "suit_wet", "suit_mankini", "suit_rash"],
-         "f": ["suit_onepiece", "suit_wet", "suit_racer", "suit_bikini", "suit_dress", "suit_rash"]}
+SUITS = {"m": ["suit_onepiece", "suit_trunks", "suit_wet", "suit_mankini", "suit_rash", "suit_shark"],
+         "f": ["suit_onepiece", "suit_wet", "suit_racer", "suit_bikini", "suit_dress", "suit_rash", "suit_shark"]}
 
 
 def build(job):

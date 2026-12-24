@@ -13,6 +13,7 @@ const PRONE := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
 ## The opening: asleep on the beach's lounger, then up, over the back of it, down the sand and in. Metres in the world.
 const HOP_TO := 3.2  ## z where they land in front of it
 const TOE := Vector3(0.13, 0.08, 0.24)  ## model metres
+const HOOD_TOP := 1.97  ## the top of a costume's hood, beside its fin
 const CROWN := Vector3(0, 1.75, -0.04)  ## model metres, bareheaded or in the cap
 const SAND := 0.62  ## height of the sand they run down
 const DIVE_AT := Vector3(0, 0, 0.3)  ## where the swim starts (RunSim pushes off from here)
@@ -143,17 +144,18 @@ func wear(outfit: Dictionary) -> void:
 func keepsake() -> Array:
 	var slot := &"hat"
 	var id: StringName = _outfit.get(&"hat", &"hat_none")
-	if id == &"hat_none":
+	var hood := Cosmetics.hooded(_outfit)  # it burps up the hood: a shark dressed as a shark
+	if id == &"hat_none" and not hood:
 		for other: StringName in [&"face", &"eyes", &"hair"]:
 			if _worn.has(other):
 				id = _outfit[other]
 				slot = other if other != &"hair" else &"hat"  # hair goes where a hat would
 				break
 	var n := Node3D.new()
-	var mi := Cosmetics.make(id)
+	var mi := Cosmetics.make(id, _outfit if hood else {})
 	mi.skin = null
 	var box := mi.mesh.get_aabb()
-	mi.position = Vector3(0, -HAT_Y, 0) if slot == &"hat" else -box.get_center()
+	mi.position = Vector3(0, -HAT_Y + (0.3 if hood else 0.0), 0) if slot == &"hat" else -box.get_center()
 	n.add_child(mi)
 	return [slot, n]
 
@@ -309,7 +311,7 @@ func crown() -> Transform3D:
 	var top := CROWN
 	var hat: MeshInstance3D = _worn.get(&"hat")
 	if hat != null and hat.mesh != null:  # on top of whatever they're wearing
-		top.y = maxf(top.y, hat.mesh.get_aabb().end.y + hat.position.y - 0.10)
+		top.y = HOOD_TOP if Cosmetics.hooded(_outfit) else maxf(top.y, hat.mesh.get_aabb().end.y + hat.position.y - 0.10)
 	return Transform3D(bone.basis.orthonormalized(), bone * top)
 
 

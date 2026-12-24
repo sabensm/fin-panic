@@ -11,7 +11,7 @@ const PRICES := {
 	&"suit_sailor": 80, &"suit_dots": 80, &"arms_floaties": 90, &"hat_petal": 100, &"feet_flippers": 100,
 	&"face_captain": 110, &"face_ginger": 110, &"suit_palm": 120, &"suit_picnic": 120, &"hat_bucket": 120,
 	&"suit_lagoon": 140, &"eyes_snorkel": 140, &"board_shark": 150, &"eyes_star": 170, &"suit_frog": 180, &"suit_mint": 180,
-	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350,
+	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350, &"suit_shark": 900,
 	&"suit_tangerine": 90, &"suit_bikini": 140, &"suit_gingham": 140, &"suit_dress": 160, &"suit_cherry": 160, &"suit_rash": 160,
 	&"hair_curls": 150, &"hair_curls_red": 150, &"hair_waves": 170, &"hair_waves_red": 170,
 	&"beach_tiki": 150, &"beach_snow": 200, &"beach_cape": 300, &"beach_cats": 350, &"beach_lagoon": 400, &"beach_cabana": 450,

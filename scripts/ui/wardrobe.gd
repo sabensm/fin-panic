@@ -235,7 +235,7 @@ func _try(id: StringName) -> void:
 	if id == &"":
 		look.erase(_slot)
 	else:
-		look[_slot] = id
+		look = Cosmetics.put_on(look, id)
 	try_on.emit(look, _slot)
 
 
@@ -272,7 +272,7 @@ func _refresh() -> void:
 	if _pick == &"":
 		_name.text = "Nothing"
 	else:
-		_name.text = tr("No Hat") if _pick == &"hat_none" and outfit.has(&"hair") else item.get("name", tr("Skin"))
+		_name.text = tr("Hood Up") if _pick == &"hat_none" and Cosmetics.has_hood(outfit[&"suit"]) else tr("No Hat") if _pick == &"hat_none" and outfit.has(&"hair") else item.get("name", tr("Skin"))
 	_act.disabled = false
 	var price := 0
 	if _pick == worn:
@@ -351,6 +351,8 @@ func _tile(id: StringName, worn: bool) -> Button:
 
 ## An item's picture on this swimmer. Null = "nothing" (no hat over a head of hair).
 static func _pic_of(id: StringName, outfit: Dictionary) -> Texture2D:
+	if id == &"hat_none" and Cosmetics.has_hood(outfit[&"suit"]):
+		return UiPics.pic(outfit[&"suit"])
 	if id == &"hat_none" and outfit.has(&"hair"):
 		return null
 	if String(id).begins_with("body_"):
