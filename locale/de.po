@@ -36,20 +36,40 @@ msgid "Home Beach"
 msgstr "Heimatstrand"
 
 #: scripts/cosmetics.gd:109
-msgid "Waddle Cove"
-msgstr "Watschelbucht"
-
-#: scripts/cosmetics.gd:110
-msgid "Cabana Cove"
-msgstr "Cabana-Bucht"
-
-#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Tiki-Bar"
 
-#: scripts/cosmetics.gd:112
+#: scripts/cosmetics.gd:110
 msgid "Snow Day"
 msgstr "Schneetag"
+
+#: scripts/cosmetics.gd:111
+msgid "Waddle Cove"
+msgstr "Watschelbucht"
+
+#: scripts/cosmetics.gd:112
+msgid "Nine Cats Bay"
+msgstr "Neun-Katzen-Bucht"
+
+#: scripts/cosmetics.gd:113
+msgid "Hammock Lagoon"
+msgstr "Hängemattenlagune"
+
+#: scripts/cosmetics.gd:114
+msgid "Cabana Cove"
+msgstr "Cabana-Bucht"
+
+#: scripts/cosmetics.gd:115
+msgid "Red Roof Riviera"
+msgstr "Riviera der roten Dächer"
+
+#: scripts/cosmetics.gd:116
+msgid "Golden Harbour"
+msgstr "Goldener Hafen"
+
+#: scripts/cosmetics.gd:117
+msgid "Coral Grand"
+msgstr "Coral Grand"
 
 #: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
 msgid "Who's Swimming?"

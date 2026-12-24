@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bnnvei06r375t"
-path="res://.godot/imported/riviera_vista.glb-398b64dc9c8ece7f3050ac92b2d15b50.scn"
+uid="uid://bkbtx5q1bs86r"
+path="res://.godot/imported/lagoon_near.glb-612b0f5454ad95d59f3db5371d58f42b.scn"
 
 [deps]
 
-source_file="res://tools/shots/blockouts/riviera_vista.glb"
-dest_files=["res://.godot/imported/riviera_vista.glb-398b64dc9c8ece7f3050ac92b2d15b50.scn"]
+source_file="res://art/export/beaches/lagoon_near.glb"
+dest_files=["res://.godot/imported/lagoon_near.glb-612b0f5454ad95d59f3db5371d58f42b.scn"]
 
 [params]
 
@@ -23,8 +23,8 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=true
-meshes/generate_lods=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2

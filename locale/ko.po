@@ -36,20 +36,40 @@ msgid "Home Beach"
 msgstr "우리 해변"
 
 #: scripts/cosmetics.gd:109
-msgid "Waddle Cove"
-msgstr "뒤뚱뒤뚱 만"
-
-#: scripts/cosmetics.gd:110
-msgid "Cabana Cove"
-msgstr "카바나 만"
-
-#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "티키 바"
 
-#: scripts/cosmetics.gd:112
+#: scripts/cosmetics.gd:110
 msgid "Snow Day"
 msgstr "눈 오는 날"
+
+#: scripts/cosmetics.gd:111
+msgid "Waddle Cove"
+msgstr "뒤뚱뒤뚱 만"
+
+#: scripts/cosmetics.gd:112
+msgid "Nine Cats Bay"
+msgstr "아홉 고양이 만"
+
+#: scripts/cosmetics.gd:113
+msgid "Hammock Lagoon"
+msgstr "해먹 라군"
+
+#: scripts/cosmetics.gd:114
+msgid "Cabana Cove"
+msgstr "카바나 만"
+
+#: scripts/cosmetics.gd:115
+msgid "Red Roof Riviera"
+msgstr "빨간 지붕 리비에라"
+
+#: scripts/cosmetics.gd:116
+msgid "Golden Harbour"
+msgstr "황금 항구"
+
+#: scripts/cosmetics.gd:117
+msgid "Coral Grand"
+msgstr "코럴 그랜드"
 
 #: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
 msgid "Who's Swimming?"

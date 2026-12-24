@@ -95,6 +95,7 @@ def villa(k, at, yaw, w, col, roof, floors=2):
 
 
 GLASS, GLASS2 = "#4FA9BC", "#8FD6DC"
+THRIFTY = False  # fewer triangles where nobody can count them (build_resorts.py: bigger crowds than Cabana Cove's)
 
 
 def wing(k, at, yaw, w, d, h, wall, trim, floors, bays, roof=None, rise=.35, win=(GLASS, GLASS2), seed=0):
@@ -122,14 +123,14 @@ def wing(k, at, yaw, w, d, h, wall, trim, floors, bays, roof=None, rise=.35, win
     with k.at(at, yaw):
         k.sheet(f, n, m, col, None, wet=.15, flip=(0, -d, h * .5))
         lip = np.concatenate([path, path[::-1][:0]])
-        k.pipe([((x * 1.03, y * 1.03, h), .035 * h ** .7 + .22) for x, y in lip[1:-1]], trim, None, sides=6, n=len(lip), wet=.2)
+        k.pipe([((x * 1.03, y * 1.03, h), .035 * h ** .7 + .22) for x, y in lip[1:-1]], trim, None, sides=4 if THRIFTY else 6, n=len(lip), wet=.2)
         if roof:  # hipped, with eaves
             def hip(u, v):
                 a = u * 2 * np.pi + np.pi / 4
                 x, y = (np.abs(g) ** .28 * np.sign(g) for g in (np.cos(a), np.sin(a)))
                 t = 1 - v
                 return np.stack([x * (w * .5 * 1.08 * t + max(w - d, 0) * .5 * v), y * d * .5 * 1.12 * t, h + .1 + d * rise * v], 1)
-            k.sheet(hip, 24, 3, roof, None, wet=.25, loop=True, flip=(0, 0, h - 3))
+            k.sheet(hip, *((16, 2) if THRIFTY else (24, 3)), roof, None, wet=.25, loop=True, flip=(0, 0, h - 3))
         else:
             k.sheet(lambda u, v: np.stack([(u - .5) * w * .96, (v - .5) * d * .96, np.full(len(u), h)], 1), 2, 1, trim, None, wet=.1, flip=(0, 0, 0))
 
@@ -149,6 +150,7 @@ def far_palm(k, at, tall_, seed, leaves=8, dark="#2F8F45", light="#77C95A"):
     tx, ty = x + math.cos(way) * lean, y + math.sin(way) * lean * .4
     k.pipe([((x, y, z - .5), .055 * tall_), ((x + (tx - x) * .35, y, z + tall_ * .5), .038 * tall_), ((tx, ty, z + tall_), .030 * tall_)], P["wood"], None, sides=5, n=4, wet=.1)
     first = len(k.v)
+    leaves -= THRIFTY
     for i in range(leaves):
         a, L, up = 6.28 * i / leaves + r.uniform(-.2, .2), tall_ * r.uniform(.42, .54), r.uniform(.15, .55)
 
@@ -158,7 +160,7 @@ def far_palm(k, at, tall_, seed, leaves=8, dark="#2F8F45", light="#77C95A"):
             out = L * q * (1 - .12 * q)
             zz = tall_ + L * (up * q - (up + .62) * q ** 2.2) - np.abs(s) * w * .55
             return np.stack([tx + np.cos(a) * out - np.sin(a) * s * w, ty + np.sin(a) * out + np.cos(a) * s * w, z + zz], 1)
-        k.sheet(f, 5, 2, lambda u, v, i=i: light if (i + int(v * 2)) % 2 else dark, None, wet=.35, back=True, flip=(tx, ty, z - 9))
+        k.sheet(f, 4 if THRIFTY else 5, 2, lambda u, v, i=i: light if (i + int(v * 2)) % 2 else dark, None, wet=.35, back=True, flip=(tx, ty, z - 9))
     k.sway(first, lambda p: np.full(len(p), .25))
 
 
@@ -216,3 +218,91 @@ def lawn(k, a, b, far, deep, deg, seed, green=("#3FA050", "#7CCB4E")):
 
 def strand(k, far, deep, tone=("#FFF3DA", "#FBE3BA")):
     V.ridge(k, [(-40, .75), (0, .7), (40, .75)], far, deep, two(tone[0], tone[1], 3, 7), 44, 5, 4, .0, 9, .7)
+
+
+def recolour(k, first, swaps):
+    """Swap whole colours in everything made since part `first`: {old: new}."""
+    for old, new in swaps.items():
+        a, b = np.array(C.rgb(P.get(old, old))), np.array(C.rgb(P.get(new, new)))
+        for i in range(first, len(k.c)):
+            hit = np.abs(k.c[i] - a).max(-1) < 2e-3
+            k.c[i][hit] = b
+
+
+EVENING = ("#FFD98A", "#FFE9B8")  # a wing's `win` once the lamps are on
+
+
+def yacht(k, at, yaw, long, hull=WHITE, stripe="navy", decks=3, lit=True):
+    """A motor yacht, side on, bow towards +X: a long raked hull with a stripe, decks stepping back, and a mast of little domes."""
+    stripe = P.get(stripe, stripe)
+    with k.at(at, yaw, long / 10):
+        def side(u, v):  # stern .. bow
+            s = u * 2 - 1
+            half = 1.05 * np.clip(1 - np.clip(s, 0, 1) ** 2.4, 0, 1) ** .7 * (.62 + .38 * v ** .6)
+            a = v * 1.0
+            return np.stack([s * 5 + .85 * v * np.clip(s, 0, 1) ** 2, half, -.25 + a * (1.30 + .55 * np.clip(s, 0, 1) ** 1.6)], 1)
+        paint = lambda u, v: stripe if .58 < v < .74 else hull
+        k.sheet(side, 18, 7, paint, None, wet=.8, flip=(0, -3, .5))
+        k.sheet(lambda u, v: side(u, v) * [1, -1, 1], 18, 7, paint, None, wet=.8, flip=(0, 3, .5))
+        k.sheet(lambda u, v: np.stack([side(u, np.ones(len(u)))[:, 0], side(u, np.ones(len(u)))[:, 1] * (1 - 2 * v), side(u, np.ones(len(u)))[:, 2] - .10], 1), 14, 1, P["wood"], None, wet=.3, flip=(0, 0, -9))
+        for i in range(decks):
+            x0, x1, z, w = -4.1 + .55 * i, 2.5 - 1.35 * i, 1.02 + .92 * i, .84 - .10 * i
+
+            def deck(u, v, x0=x0, x1=x1, z=z, w=w):
+                a = u * 2 * np.pi + np.pi / 4
+                x, y = (np.abs(g) ** .32 * np.sign(g) for g in (np.cos(a), np.sin(a)))
+                rake = -.55 * v * (x > 0) * np.abs(x)
+                return np.stack([(x0 + x1) / 2 + x * (x1 - x0) / 2 + rake, y * w, z + v * .86], 1)
+            q = len(k.v)
+            k.sheet(deck, 28, 4, lambda u, v: ("#FFDF9A" if lit else "#2C5878") if .25 < v < .75 else WHITE, None, wet=.6, loop=True, flip=((x0 + x1) / 2, 0, z + .4))
+            if lit:
+                hot = np.zeros(len(k.v[q]))
+                hot[(k.v[q][:, 2] > z + .3) & (k.v[q][:, 2] < z + .6)] = .45
+                k.w[q] = {"glow": hot, "still": np.ones(len(hot))}
+            k.pipe([((x0 - .55, 0, z + .90), w * 1.10), ((x1 - .35, 0, z + .90), w * .95)], WHITE, None, sides=10, n=2, wet=.5, flat=.10)
+        top = 1.02 + .92 * decks
+        k.pipe([((-1.8, 0, top - .1), .16), ((-2.2, 0, top + .95), .09)], WHITE, None, sides=7, n=2, wet=.5)
+        k.pipe([((-2.65, 0, top + .62), .06), ((-1.55, 0, top + .62), .06)], WHITE, None, sides=6, n=2, wet=.5)
+        for x in (-2.55, -1.65):
+            k.dot((x, 0, top + .80), .20, WHITE, None, seg=10, rings=6, wet=.6)
+        k.pipe([((-5.1, 0, 1.0), .035), ((-5.5, 0, 1.75), .03)], P["wood"], None, sides=5, n=2)
+        k.sheet(lambda u, v: np.stack([-5.45 - u * .75, .07 * np.sin(u * 7), 1.30 + v * .42 - .10 * u], 1), 6, 2, lambda u, v: P["coral"] if v < .5 else P["cream"], None, wet=.1, back=True, flip=(-5, -9, 1))
+
+
+def bulbs(k, a, b, sag, n, r=.07, wire=.022, colour="#FFE7A6"):
+    """A string of lights."""
+    a, b = np.array(a, float), np.array(b, float)
+    f = lambda t: a + (b - a) * t - np.array([0, 0, sag * 4 * t * (1 - t)])
+    k.pipe([(tuple(f(t)), wire) for t in np.linspace(0, 1, 9)], P["navy"], None, sides=4, n=14, wet=.1, caps=False)
+    first = len(k.v)
+    for i in range(n):
+        p = f((i + .5) / n)
+        k.dot((p[0], p[1], p[2] - r), (r, r, r * 1.25), colour, None, seg=7, rings=5, wet=.6)
+    V.glow(k, first, .8)
+
+
+def water_villa(k, at, yaw, size, lit=True):
+    """A villa on stilts over the lagoon: a steep thatched roof, folding glass, a deck with its own steps down."""
+    with k.at(at, yaw, size):
+        for x in (-1.5, 1.5):
+            for y in (-1.2, 1.1, 2.3):
+                k.pipe([((x, y, -.6), .10), ((x, y, .95), .10)], P["wood_dark"], None, sides=5, n=2, wet=.3)
+        k.pipe([((-2.0, .5, .95), .16), ((2.0, .5, .95), .16)], P["wood"], None, sides=6, n=2, wet=.15)
+        k.sheet(lambda u, v: np.stack([(u - .5) * 4.2, -1.5 + v * 4.1, np.full(len(u), 1.08)], 1), 6, 1, lambda u, v: P["wood"] if int(u * 6) % 2 else "#CC9058", None, wet=.15, flip=(0, 0, -9))
+        k.sheet(lambda u, v: np.stack([(u - .5) * 4.2, np.full(len(u), 2.6), .84 + v * .26], 1), 2, 1, P["wood_dark"], None, wet=.15, flip=(0, -9, 1))
+        V.block(k, (0, -.2, 1.05), 3.0, 2.5, 1.65, "#E8BC85", 0, .05, 12)
+        first = len(k.v)
+        for x in (-.95, 0, .95):
+            k.dot((x, 1.08, 1.85), (.36, .05, .62), "#FFD98A" if lit else GLASS, None, seg=8, rings=5, wet=.6)
+        if lit:
+            V.glow(k, first, .7)
+
+        def roof(u, v):
+            a = u * 2 * np.pi
+            sq = 1 / (np.abs(np.cos(a)) ** 4 + np.abs(np.sin(a)) ** 4) ** .25
+            w = (.10 + .90 * v ** .85) * sq * (1 + .03 * np.sin(a * 13) * v)
+            return np.stack([np.cos(a) * w * 2.05, -.1 + np.sin(a) * w * 1.80, 2.40 + 2.0 * (1 - v) ** 1.15 - .10 * np.abs(np.sin(a * 6)) * v], 1)
+        k.sheet(roof, 24, 5, lambda u, v: P["sand_wet"] if v > .82 else ("#D5A661" if int(v * 5) % 2 else "#E0B873"), None, wet=.1, loop=True, flip=(0, 0, 0))
+        k.dot((0, -.1, 4.42), (.26, .26, .20), P["wood"], None, seg=8, rings=5)
+        for x in (.9, 1.35):  # steps into the water
+            k.pipe([((x, 2.6, 1.0), .05), ((x, 3.2, -.4), .05)], WHITE, None, sides=5, n=2)

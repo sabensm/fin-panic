@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://def1edd0871ie"
-path="res://.godot/imported/grand_vista.glb-71a0e8fddedc16083775997e38cbd84d.scn"
+uid="uid://c1hysiyy6vm53"
+path="res://.godot/imported/cats_vista.glb-ae254616c42be272afedf27f0fce0a9a.scn"
 
 [deps]
 
-source_file="res://tools/shots/blockouts/grand_vista.glb"
-dest_files=["res://.godot/imported/grand_vista.glb-71a0e8fddedc16083775997e38cbd84d.scn"]
+source_file="res://art/export/beaches/cats_vista.glb"
+dest_files=["res://.godot/imported/cats_vista.glb-ae254616c42be272afedf27f0fce0a9a.scn"]
 
 [params]
 
@@ -23,8 +23,8 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=true
-meshes/generate_lods=true
+meshes/ensure_tangents=false
+meshes/generate_lods=false
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2

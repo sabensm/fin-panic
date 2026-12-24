@@ -71,6 +71,11 @@ def wake(): return mix((0, slide([(0, 74), (0.13, 86), (0.2, 85)], .3, .6), 0.6)
 def snip(): return mix((0, clop(1.7), 0.9), (0.055, clop(2.0), 0.8), (0.0, knock(900, .02, .4, 1.0), .5))
 def bray(): return mix((0, swish(0.20, 900, 3400, 0.9, 0.5), 0.9), (0.16, slide([(0, 67), (0.09, 75)], .5, .4), .55), (0.29, slide([(0, 71), (0.05, 72), (0.26, 58)], .5, .5), .7))  # whisk, and a penguin's hee-haw
 def flop(): return mix((0, thup(150, .07, .6, .8), 1.0), (0, slap(0.03, 300, 2600), .7), (0.03, boing(57, .30, 14, 2.0, .8), .55), (0.09, slide([(0, 74), (0.05, 79), (0.17, 69)], .4, .5), .4))  # a belly full of iguana, and its squeak
+def meow(): return mix((0, thup(170, .05, .5, .7), .8), (0, slap(0.03, 400, 3000), .7), (0.10, slide([(0, 71), (0.07, 79), (0.16, 80), (0.34, 72)], .5, .6), .55), (0.24, slide([(0, 76), (0.06, 83), (0.22, 75)], .4, .5), .35))  # a wet fish, and two of the nine
+def slurpoff(): return mix((0, slurp(0), 1.0), (0.30, thup(190, .05, .5, .7), .7), (0.38, clop(1.2), .5), (0.46, clop(1.4), .5), (0.54, clop(1.6), .45))  # the last of the coconut, then tiptoe
+def whee(): return mix((0, swish(0.36, 700, 3800, 0.9, 0.6), .8), (0.02, slide([(0, 72), (0.16, 84), (0.34, 86)], .5, .5), .5), (0.36, thup(120, .08, .7, .8), 1.0), (0.38, boing(55, .30, 14, 2.0, .8), .6))  # down the slide; a very full rubber ring
+def shake(): return mix(*[(0.055 * i, swish(0.05, 900 + 260 * (i % 2), 3600, 0.9, 0.5), .9 - .05 * i) for i in range(9)], (0.0, slap(0.03, 300, 2600), .5), (0.50, slide([(0, 55), (0.04, 60), (0.10, 52)], .5, .7), .8))  # a wet coat, and one happy woof
+def topple(): return mix(*[(0.052 * i, clop(.8 + .16 * i), .8) for i in range(5)], (0.27, thup(150, .07, .6, .8), .9), (0.33, slide([(0, 74), (0.05, 70), (0.12, 77), (0.2, 69)], .4, .5), .45))  # five flamingos, one after the other
 def junkup(): return mix((0, bubble(200, 1.0, 1.4), 1.0), (0.07, bubble(290, 1.0, 1.5), .8), (0.12, clop(.7), .8), (0.12, splash(.45), .5))
 
 # name: (takes, level in LUFS for its loudest 0.1 s, maker(take)). Levels follow the brief's who-wins order.
@@ -86,7 +91,7 @@ ALL = dict(
     low=(1, -14, lambda i: low()), tired=(1, -13, lambda i: tired()), puff=(2, -18, puff),
     megtell=(1, -12, lambda i: megtell()), megwave=(1, -13, lambda i: megwave()), megnow=(1, -11, lambda i: megnow()), ride=(1, -12.5, lambda i: ride()), swamped=(1, -11, lambda i: swamped()),
     best=(1, -13, lambda i: best()), goal=(1, -14, lambda i: goal()), bank=(1, -16, lambda i: bank()), buy=(1, -14, lambda i: buy()), wear=(1, -17, lambda i: wear()), tap=(3, LEVEL["tap"], tap),
-    bray=(1, -14, lambda i: bray()), flop=(1, -14, lambda i: flop()), snip=(1, -14, lambda i: snip()), wake=(1, -15, lambda i: wake()), hop=(1, LEVEL["hop"], B.hop), leap=(1, LEVEL["leap"], B.leap), waves=(1, -30, lambda i: loop(waves, 6.4, .5)),
+    bray=(1, -14, lambda i: bray()), flop=(1, -14, lambda i: flop()), meow=(1, -14, lambda i: meow()), slurpoff=(1, -14, lambda i: slurpoff()), whee=(1, -14, lambda i: whee()), shake=(1, -14, lambda i: shake()), topple=(1, -14, lambda i: topple()), snip=(1, -14, lambda i: snip()), wake=(1, -15, lambda i: wake()), hop=(1, LEVEL["hop"], B.hop), leap=(1, LEVEL["leap"], B.leap), waves=(1, -30, lambda i: loop(waves, 6.4, .5)),
     **{f"shell_{s}": (1, LEVEL["shell"], (lambda s: lambda i: B.shell(s))(s)) for s in range(10)})
 LOOPS = ("circle", "waves"); FIXED = ("windup",) + LOOPS  # fixed length: never trimmed
 def build(k, i):

@@ -337,6 +337,8 @@ def cabana_vista():
 
 BUILD = {"home": (home_near, home_vista), "cape": (cape_near, cape_vista), "cabana": (cabana_near, cabana_vista)}
 if __name__ == "__main__":
+    import build_resorts  # five more; it uses Near and part from here
+    BUILD.update(build_resorts.BUILD)
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     want = [a for a in args if a in BUILD] or list(BUILD)
     for name in want:

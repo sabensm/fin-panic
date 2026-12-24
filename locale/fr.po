@@ -36,20 +36,40 @@ msgid "Home Beach"
 msgstr "Plage maison"
 
 #: scripts/cosmetics.gd:109
-msgid "Waddle Cove"
-msgstr "Crique aux manchots"
-
-#: scripts/cosmetics.gd:110
-msgid "Cabana Cove"
-msgstr "Crique Cabana"
-
-#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Bar tiki"
 
-#: scripts/cosmetics.gd:112
+#: scripts/cosmetics.gd:110
 msgid "Snow Day"
 msgstr "Jour de neige"
+
+#: scripts/cosmetics.gd:111
+msgid "Waddle Cove"
+msgstr "Crique aux manchots"
+
+#: scripts/cosmetics.gd:112
+msgid "Nine Cats Bay"
+msgstr "Crique aux neuf chats"
+
+#: scripts/cosmetics.gd:113
+msgid "Hammock Lagoon"
+msgstr "Lagon du hamac"
+
+#: scripts/cosmetics.gd:114
+msgid "Cabana Cove"
+msgstr "Crique Cabana"
+
+#: scripts/cosmetics.gd:115
+msgid "Red Roof Riviera"
+msgstr "Riviera aux toits rouges"
+
+#: scripts/cosmetics.gd:116
+msgid "Golden Harbour"
+msgstr "Port doré"
+
+#: scripts/cosmetics.gd:117
+msgid "Coral Grand"
+msgstr "Coral Grand"
 
 #: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
 msgid "Who's Swimming?"
