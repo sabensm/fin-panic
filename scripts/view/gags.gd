@@ -122,7 +122,7 @@ static func _iguana(it: MeshInstance3D, tail: MeshInstance3D, lids: MeshInstance
 	tail.transform = it.transform * Transform3D(Basis(Vector3.UP, wag) * Basis(Vector3.RIGHT, lift), TAIL)
 
 
-const HOVER := Vector3(-0.15, 4.0, 5.3)  ## the gull, over their head
+const HOVER := Vector3(-0.15, 3.85, 5.3)  ## the gull, over their head
 const SPLASH := Vector3(0.5, 0.05, -3.0)  ## where the fish gets away
 
 ## A gull has a fish and nine cats are looking at it. It drops it: on their head. Nine cats follow. The sea is the one place
@@ -196,7 +196,7 @@ static func _octopus(it: MeshInstance3D, drink: MeshInstance3D, time: float, t: 
 	var out := maxf(0.0, t - 1.30)
 	if out > 0.0:  # in it goes; only the coconut shows, making for the open sea
 		var hop := clampf(out / 0.35, 0.0, 1.0)
-		at = Vector3(TABLE.x, lerpf(0.60, -0.62, hop) + 1.6 * hop * (1.0 - hop), 1.45 - out * 2.7)
+		at = Vector3(TABLE.x - out * 0.9, lerpf(0.60, -0.62, hop) + 1.6 * hop * (1.0 - hop), 1.45 - minf(out, 0.8) * 2.2)
 		tip = 0.0
 	it.transform = Transform3D(Basis(Vector3.UP, lerp_angle(PI + 0.35, PI, k)) * Basis(Vector3.BACK, tip) * Basis.from_scale(Vector3(1.0, 1.0 + 0.10 * sin(steps * 2.0), 1.0)), at)
 	var worn := it.transform * Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.93, -0.04))
@@ -222,7 +222,8 @@ static func _pig(pig: MeshInstance3D, him: SwimmerView, time: float, t: float) -
 		var from := CHUTE[-1] + Vector3(0, -0.30, 0)
 		var after := him.crown().origin
 		var spin := (t - WHEE) * 9.0
-		var chase := Vector3(-0.55, 0.62, maxf(after.z + 1.15, 1.9))
+		var behind := maxf(after.z + 0.9, 1.9)
+		var chase := Vector3(lerpf(-1.75, -0.75, smoothstep(3.2, 2.2, behind)), 0.62, behind)  # round the lounger
 		var k := smoothstep(WHEE, 0.80, t)
 		var bounce := absf(sin((t - WHEE) * 8.5)) * 0.42
 		var at := from.lerp(chase, k) + Vector3(0, bounce, 0)
@@ -237,7 +238,7 @@ static func _pig(pig: MeshInstance3D, him: SwimmerView, time: float, t: float) -
 			tilt = -0.5 * sin(fly * PI)
 			if fly >= 1.0:
 				var bob := out - 0.62
-				at += Vector3(0, sin(bob * 7.0) * 0.28 * exp(-bob * 1.6), -0.5 * bob)
+				at += Vector3(0, sin(bob * 7.0) * 0.28 * exp(-bob * 1.6), 0.0) + Vector3(-0.9, 0, 0.3) * bob  # and out of the way
 			spin = (HOLD_TO - WHEE) * 9.0 + 9.0 * (1.0 - exp(-out * 0.8)) / 0.8
 		pig.transform = Transform3D(Basis(Vector3.UP, PI - 0.42 + spin) * Basis(Vector3.RIGHT, tilt), at)
 
@@ -269,7 +270,7 @@ static func _dog(dog: MeshInstance3D, tail: MeshInstance3D, drops: MeshInstance3
 			at = Vector3(-1.55, 0.50, 1.55).lerp(Vector3(-1.75, -0.72, -1.7), fly) + Vector3(0, 5.0 * fly * (1.0 - fly), 0)
 			tip = -0.25 + 0.5 * fly * float(fly < 1.0)
 			if fly >= 1.0:
-				at += Vector3(0, sin(time * 4.0) * 0.05, -0.45 * (out - 0.55))
+				at += Vector3(0, sin(time * 4.0) * 0.05, 0.0) + Vector3(-0.8, 0, -0.15) * (out - 0.55)
 		dog.transform = Transform3D(Basis(Vector3.UP, lerp_angle(DOG_YAW, PI, smoothstep(0.0, 0.25, k))) * Basis(Vector3.RIGHT, tip) * size, at)
 	var burst := clampf(t / (SHAKE + 0.15), 0.0, 1.0)
 	drops.transform = Transform3D(Basis(Vector3.UP, DOG_YAW + burst * 0.8) * Basis.from_scale(Vector3.ONE * (0.55 + 2.3 * sqrt(burst))), HEEL + Vector3(0.1, 0.85 - 1.1 * burst * burst, 0))
@@ -280,15 +281,15 @@ static func _dog(dog: MeshInstance3D, tail: MeshInstance3D, drops: MeshInstance3
 ## little too far; the last lands on the bed. Afterwards they get up and none of them has seen anything.
 static func flamingo(it: Node3D, l: Dictionary, time: float, t: float) -> void:
 	var n := int(l.n)
-	var toward := Vector3(1.0, 0, -0.10) if n == 4 else Vector3(0.60, 0, -1.0)
+	var toward := Vector3(1.0, 0, -0.10) if n == 4 else Vector3(0.75, 0, -0.80)
 	var nod := smoothstep(0.35, 1.0, sin(time * 1.15)) if n == 0 else 0.0
 	var lean := nod * 0.17 + sin(time * 1.3 + n * 1.9) * 0.025
 	if t >= 0.0:
-		var hit := n * 0.052
-		var down := smoothstep(hit, hit + 0.13, t)
+		var hit := n * 0.07
+		var down := smoothstep(hit, hit + 0.15, t)  # the last lands as they leave the bed (SwimmerView.WAKE)
 		var back := smoothstep(1.05 + 0.09 * (4 - n), 1.40 + 0.09 * (4 - n), t)
-		var far := 1.12 if n == 4 else 0.88
-		var settle := sin(maxf(0.0, t - hit - 0.13) * 30.0) * 0.07 * exp(-maxf(0.0, t - hit - 0.13) * 7.0)
+		var far := 1.22 if n == 4 else 0.88
+		var settle := sin(maxf(0.0, t - hit - 0.15) * 30.0) * 0.07 * exp(-maxf(0.0, t - hit - 0.15) * 7.0)
 		lean = lerpf(lean, far, down * down) + settle * down
 		lean *= 1.0 - back
 		lean -= sin(back * PI) * 0.12
