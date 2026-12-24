@@ -53,6 +53,10 @@ func _ready() -> void:
 		else:
 			mi = Cosmetics.make(id)
 		mi.skin = null
+		if Cosmetics.has_hood(id):  # the whole costume
+			var hood := Cosmetics.make(&"hat_none", Cosmetics.dressed([String(id)]))
+			hood.skin = null
+			mi.add_child(hood)
 		var flat := slot == &"tube" or slot == &"board"
 		await _shoot(String(id), mi, Vector3(0, 1.0, 0.35) if flat else Vector3(0.45, 0.42, 1.0))
 	for n: String in ["pickup_shell", "pickup_coconut", "pickup_ink", "island_palm"]:

@@ -35,6 +35,8 @@ const STARTER_HER := {
 const BUILDS := {&"body_swift": [1.07, 0.84], &"body_classic": [1.035, 0.92], &"body_mighty": [1.0, 1.0]}
 ## Hats that cover the hair; the others sit on top of it, this much higher (m).
 const COVERS: Array[String] = ["hat_racer", "hat_petal", "hat_shark", "hat_bucket"]
+## Suits with a hood of their own (suit mesh -> hood mesh). It's up when they wear no hat, and takes the suit's colours.
+const HOODS := {"suit_shark": "hat_hood"}
 const LIFT := {"hair_pony": 0.045, "hair_curls": 0.17, "hair_waves": 0.06}
 const BODY := "res://art/export/bodies/%s_%s.glb"
 
@@ -77,6 +79,7 @@ const ITEMS := {
 	&"suit_lagoon": {"slot": &"suit", "for": &"who_him", "name": "Lagoon", "mesh": "suit_trunks", "a": "7b4fd6", "b": "6ff0c2", "c": "fff6e0", "print": Print.WAVES, "size": 0.13},  # i18n
 	&"suit_frog": {"slot": &"suit", "name": "Frogman", "mesh": "suit_wet", "a": "2f3b52", "b": "ff7a2f", "c": "ffd23f"},  # i18n
 	&"suit_mint": {"slot": &"suit", "name": "Reef Diver", "mesh": "suit_wet", "a": "f25c84", "b": "34344f", "c": "8df0d2"},  # i18n
+	&"suit_shark": {"slot": &"suit", "name": "Open Wide", "mesh": "suit_shark", "a": "5b8fc4", "b": "fff9ec", "c": "e8647c"},  # i18n
 	&"suit_strap": {"slot": &"suit", "for": &"who_him", "name": "Optimist", "mesh": "suit_mankini", "a": "a6f02c", "b": "a6f02c", "c": "a6f02c"},  # i18n
 	# Hats
 	&"hat_red": {"slot": &"hat", "name": "Club Cap", "mesh": "hat_racer", "free": true, "a": "f2412e", "b": "fff6e0", "c": "d2301f", "print": Print.CENTRE, "size": 0.15},  # i18n
@@ -165,7 +168,27 @@ static func equip(id: StringName) -> bool:
 	if not owned(id) or not fits(id, who()):
 		return false
 	_store(ITEMS[id].slot, String(id))
+	if has_hood(id):
+		_store(&"hat", "hat_none")
 	return true
+
+
+static func has_hood(id: StringName) -> bool:
+	return ITEMS.has(id) and ITEMS[id].get("mesh", "") in HOODS
+
+
+## Is the hood of their suit up? Any hat puts it down.
+static func hooded(on: Dictionary) -> bool:
+	return has_hood(on.get(&"suit", &"")) and on.get(&"hat", &"hat_none") == &"hat_none"
+
+
+## The outfit with this put on over it. A suit with a hood takes the hat's place.
+static func put_on(on: Dictionary, id: StringName) -> Dictionary:
+	var out := on.duplicate()
+	out[ITEMS[id].slot] = id
+	if has_hood(id):
+		out[&"hat"] = &"hat_none"
+	return out
 
 
 ## Take off whatever is in a slot that may be empty.
@@ -214,7 +237,7 @@ static func dressed(ids: PackedStringArray, over := STARTER) -> Dictionary:
 		if id.begins_with("no_"):
 			out.erase(StringName(id.trim_prefix("no_")))
 		elif ITEMS.has(StringName(id)):
-			out[ITEMS[StringName(id)].slot] = StringName(id)
+			out = put_on(out, StringName(id))
 		else:
 			push_warning("Cosmetics: no item called " + id)
 	return out
@@ -252,9 +275,13 @@ static func mesh_for(id: StringName, on := {}) -> String:
 				return "%s__%s_%s" % [m, "f" if on.get(&"who", &"") == &"who_her" else "m", body]
 		&"hair":
 			var hat: StringName = on.get(&"hat", &"")
+			if hooded(on):
+				return ""
 			if hat != &"" and ITEMS[hat].mesh in COVERS:
 				return m + "_hat"
 		&"hat":
+			if hooded(on):
+				return HOODS[ITEMS[on[&"suit"]].mesh]
 			if m == "hat_tuft" and hair != &"":
 				return ""
 	return m
@@ -263,7 +290,7 @@ static func mesh_for(id: StringName, on := {}) -> String:
 ## How far a hat that doesn't cover the hair is lifted by it (m).
 static func lift_for(id: StringName, on: Dictionary) -> float:
 	var hair: StringName = on.get(&"hair", &"")
-	return 0.0 if ITEMS[id].slot != &"hat" or hair == &"" or ITEMS[id].mesh in COVERS else float(LIFT[ITEMS[hair].mesh])
+	return 0.0 if ITEMS[id].slot != &"hat" or hair == &"" or hooded(on) or ITEMS[id].mesh in COVERS else float(LIFT[ITEMS[hair].mesh])
 
 
 ## The bare swimmer: {"Skin", "Face" and, for her, "Brows": {mesh, skin}}. His Mighty body is the one in swimmer.glb.
@@ -298,5 +325,5 @@ static func make(id: StringName, on := {}) -> MeshInstance3D:
 		mi.skin = mi.skin.duplicate()
 		for i in mi.skin.get_bind_count():
 			mi.skin.set_bind_pose(i, mi.skin.get_bind_pose(i) * Transform3D(Basis.IDENTITY, Vector3(0, up, 0)))
-	mi.material_override = material(id)
+	mi.material_override = material(on[&"suit"] if ITEMS[id].slot == &"hat" and hooded(on) else id)
 	return mi

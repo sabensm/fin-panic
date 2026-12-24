@@ -56,7 +56,8 @@ static func pic_button(px: Vector2, text := "") -> Button:
 ## What the wardrobe button shows: the thing they're saving for, or the hat they wear once they own everything.
 static func wardrobe_pic() -> Texture2D:
 	var want := Shop.saving_for()
-	return UiPics.pic(want if want != &"" else Cosmetics.outfit().get(&"hat", &"hat_red"))
+	var on := Cosmetics.outfit()
+	return UiPics.pic(want if want != &"" else on[&"suit"] if Cosmetics.hooded(on) else on.get(&"hat", &"hat_red"))
 
 
 ## Long languages: smaller first (never under 22), then a second line.

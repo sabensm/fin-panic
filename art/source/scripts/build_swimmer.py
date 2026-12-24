@@ -471,7 +471,50 @@ def feet_flippers(k):
         k.add(side(f, s), .0185, "A", 950, [Paint("B", side(lambda p: np.maximum(-(p[:, 2] - (.105 - .20 * p[:, 1]) + .022), p[:, 1] * 0 - 1), s), 0.0)], w, wet=.7, hide=grow(side(LEG1, s), -.004))
 
 
-ITEMS = {f.__name__: f for f in (suit_onepiece, suit_trunks, suit_wet, suit_mankini, hat_racer, hat_petal, hat_shark, hat_duck, hat_bucket, hat_tuft,
+def shark_fin(at, u, v, size, thick=.05, rim=.09):
+    q = [(-.20, -.04), (-.12, .16), (.02, .34), (.17, .47), (.225, .46), (.175, .32), (.18, .14), (.22, -.04)]
+    return slab([(x * size, y * size) for x, y in q], C.frame(at, u, v), thick, rim)
+
+
+def suit_shark(k):
+    """Open Wide, Mike's pick of three: a cosy shark onesie. Its hood (hat_hood) is up unless they wear a hat. A blue, B cream, C gum."""
+    white = lambda p: np.maximum((np.hypot(p[:, 0] / .175, (p[:, 2] - .72) / .36) - 1) * .175, p[:, 1] + .06)
+    garment(k, BODY, z_above(1.10), .034, "A", torso_w, 2300, .016, "B", (.030, .020), wet=.25, paint=[Paint("B", white, 0.0)])
+    legs_of(k, .15, .040, "A", "B", .010, 460, wet=.25, hem_r=(.024, .016))
+    for s, sd in ((1, "L"), (-1, "R")):
+        garment(k, side(limb(ARM), s), z_below(.600), .030, "A", arm_w(sd), 420, .018, "B", (.022, .015), wet=.25)
+        f = slab([(-.07, .06), (.0, .16), (.10, .27), (.145, .26), (.13, .12), (.07, -.03)], C.frame((s * .37, .05, .80), (0, .55, -.83), (s * .55, .75, .35)), .020, .04)
+        k.add(f, .018, "A", 200, [], "fore" + sd, wet=.25, box_=((-1, -.6, .3), (1, .8, 1.4)))
+    tail = blend(limb([((0, .20, .52), .15), ((0, .46, .54), .10), ((0, .64, .62), .055)]),
+                 slab([(-.05, -.02), (.02, .20), (.12, .34), (.17, .33), (.12, .15), (.10, .02), (.13, -.12), (.17, -.24), (.12, -.25), (.02, -.14)],
+                      C.frame((0, .63, .62), (0, 1, 0), (0, 0, 1)), .03, .06), k=.06)
+    k.add(tail, .022, "A", 600, [], "hips", wet=.25)
+
+
+def hat_hood(k):
+    """The hood of suit_shark: a shark with its mouth wide open, and their face in it. Painted in the suit's colours; black = pupils."""
+    opening = ball((0, -.44, HZ - .015), (.410, .42, .375))
+    f = blend(grow(HEAD0, .075), ball((0, -.25, HZ + .40), (.33, .38, .15)), k=.12)
+    f = carve(blend(f, shark_fin((0, .10, HZ + .32), (0, 1, 0), (0, 0, 1), .95), k=.06), opening, k=.03)
+    jaw = lambda p: p[:, 2] - (HZ - .16) + .55 * np.maximum(0, p[:, 1] + .1)
+    k.add(f, .022, "A", 3000, [Paint("B", jaw, 0.0), Paint("C", lambda p: opening(p) - .035, 0.0)], "head", wet=.3, hide=grow(HEAD0, -.004), box_=((-.8, -.9, .9), (.8, .8, 2.5)))
+
+    def tooth(at, d, r):
+        k.turned([(r, -.01), (r * .85, r * .6), (r * .5, r * 1.35), (r * .10, r * 1.9)], "B", "head", seg=8, at=at, rot=C.look_at(d), wet=.9, squash=(1, .6))
+    for i in range(11):
+        q = math.radians(22 + 136 * i / 10)
+        x = math.cos(q) * .365
+        tooth((x, -.42 - .15 * math.sin(q) ** 2, HZ + math.sin(q) * .335), (-x * .35, -.12, -1), .036)
+    for i in range(7):
+        q = math.radians(-150 + 120 * i / 6)
+        x = math.cos(q) * .365
+        tooth((x, -.375, HZ - .015 + math.sin(q) * .345), (-x * .3, -.10, 1), .032)
+    for s in (1, -1):
+        k.dot((s * .300, -.20, HZ + .46), .088, "B", "head", seg=16, rings=10, wet=C.GLASS)
+        k.dot((s * .309, -.263, HZ + .486), (.046, .032, .048), "#000000", "head", seg=12, rings=6, wet=.4)
+
+
+ITEMS = {f.__name__: f for f in (suit_shark, hat_hood, suit_onepiece, suit_trunks, suit_wet, suit_mankini, hat_racer, hat_petal, hat_shark, hat_duck, hat_bucket, hat_tuft,
                                  eyes_goggles, eyes_mask, eyes_stars, face_moustache, face_beard, arms_floaties, feet_flippers)}
 
 

@@ -102,5 +102,16 @@ func _two_swimmers(save: Node, bather: SwimmerView) -> void:
 	for i in 5:
 		ok(Cosmetics.fits(Shop.saving_for(), &"who_her"), "saving for something she can't wear")
 		Cosmetics.unlock(Shop.saving_for())
+	# The shark costume: its hood is up until they put on a hat, for either swimmer, and the shark burps it up.
+	Cosmetics.unlock(&"suit_shark")
+	ok(Cosmetics.equip(&"suit_shark") and Cosmetics.hooded(Cosmetics.outfit()), "the hood isn't up")
+	bather.wear(Cosmetics.outfit())
+	ok(bather._worn.has(&"hat") and not bather._worn.has(&"hair"), "hood: no hood, or hair through it")
+	var spat := bather.keepsake()
+	ok(spat[0] == &"hat" and (spat[1].get_child(0) as MeshInstance3D).mesh == bather._worn[&"hat"].mesh, "the shark didn't get the hood")
+	spat[1].free()
+	ok(Cosmetics.equip(&"hat_duck") and not Cosmetics.hooded(Cosmetics.outfit()), "a hat must put the hood down")
+	bather.wear(Cosmetics.outfit())
+	ok(bather._worn.has(&"hair"), "her hair didn't come back")
 	Cosmetics.equip(&"who_him")
 	ok(Cosmetics.outfit()[&"suit"] == &"suit_strap" and not Cosmetics.outfit().has(&"hair"), "he lost his outfit")
