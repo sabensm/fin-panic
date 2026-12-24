@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bc05v8porbrmy"
-path="res://.godot/imported/riviera_near.glb-ec70a8006ac1a420c0a89c70e2fe9bca.scn"
+uid="uid://bxy8m5aitapwo"
+path="res://.godot/imported/costume_b_swim.glb-f56bf7c1e01ec8f2ddfb4a44a90398e4.scn"
 
 [deps]
 
-source_file="res://tools/shots/blockouts/riviera_near.glb"
-dest_files=["res://.godot/imported/riviera_near.glb-ec70a8006ac1a420c0a89c70e2fe9bca.scn"]
+source_file="res://tools/shots/blockouts/costume_b_swim.glb"
+dest_files=["res://.godot/imported/costume_b_swim.glb-f56bf7c1e01ec8f2ddfb4a44a90398e4.scn"]
 
 [params]
 

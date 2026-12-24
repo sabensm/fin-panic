@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://def1edd0871ie"
-path="res://.godot/imported/grand_vista.glb-71a0e8fddedc16083775997e38cbd84d.scn"
+uid="uid://h68p0011plvq"
+path="res://.godot/imported/costume_c.glb-aab85831e8e1ded1239d84e26639d0cb.scn"
 
 [deps]
 
-source_file="res://tools/shots/blockouts/grand_vista.glb"
-dest_files=["res://.godot/imported/grand_vista.glb-71a0e8fddedc16083775997e38cbd84d.scn"]
+source_file="res://tools/shots/blockouts/costume_c.glb"
+dest_files=["res://.godot/imported/costume_c.glb-aab85831e8e1ded1239d84e26639d0cb.scn"]
 
 [params]
 

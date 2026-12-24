@@ -21,6 +21,9 @@ const EYE_WIDE := Vector3(0.0, 1.8, -7.2)  ## ... on an iPad, where the logo and
 const SHOP_EYE := Vector3(0.0, 2.3, -4.0)
 const SHOP_SPOT := Vector3(0.0, 0.07, 2.6)  ## where they stand to try things on
 
+const PAWS := {"dog": 0.75, "pig": 0.80, "octo": 0.45}  ## a joke's cast -> how wide a shadow it throws
+const ON_SAND: Array[StringName] = [&"waddle", &"cat", &"domino"]  ## life that is there when a swim starts, too
+
 ## The swim's light: the same numbers as [shader_globals] in project.godot (tools/tests/postcard_test.gd checks).
 const SWIM := {&"sun_dir": Vector3(-0.396, 0.788, 0.472), &"sun_col": Vector3(0.64, 0.55, 0.35), &"sky_col": Vector3(0.38, 0.47, 0.68),
 	&"sea_col": Vector3(0.24, 0.40, 0.62), &"rim_dir": Vector3(0.35, 0.30, -0.89), &"air_col": Vector3(0.60, 0.88, 0.98), &"sea_mood": Vector3.ONE}
@@ -75,7 +78,7 @@ func _show(all: bool, gag: bool) -> void:
 	for part: String in actors:
 		(actors[part] as Node3D).visible = all or (gag and Gags.CAST[data.gag].has(part))
 	for pair: Array in _life:
-		(pair[0] as Node3D).visible = all or pair[1].kind == &"waddle"
+		(pair[0] as Node3D).visible = all or ON_SAND.has(pair[1].kind)
 
 
 func start() -> void:
@@ -108,10 +111,16 @@ func feet() -> Array[Vector4]:
 	if t < 0.87 and actors.has("thief") and actors.thief.visible:
 		var p: Vector3 = actors.thief.position
 		out.append(Vector4(p.x, 0.60, p.z, 0.42))
+	for who: String in PAWS:  # whoever is on the sand right now
+		if actors.has(who) and actors[who].visible and actors[who].position.y < 1.2 and actors[who].position.z > 1.6:
+			var p: Vector3 = actors[who].position
+			out.append(Vector4(p.x, 0.60, p.z, PAWS[who]))
 	for pair: Array in _life:
-		if pair[1].kind == &"waddle" and pair[0].visible:
+		if ON_SAND.has(pair[1].kind) and pair[0].visible:
 			var p: Vector3 = pair[1].at
-			out.append(Vector4(p.x, p.y, p.z, 0.36 * float(pair[1].size)))
+			if pair[1].kind == &"cat":
+				p = Vector3(pair[0].position.x, p.y if pair[0].position.is_equal_approx(p) else 0.48, pair[0].position.z)
+			out.append(Vector4(p.x, p.y, p.z, 0.36 * float(pair[1].get("size", 0.85))))
 	return out
 
 
@@ -258,6 +267,7 @@ func _build_vista() -> void:
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		parts[String(mi.name)] = _dress(mi, VISTA)
 	_set.add_child(scene)
+	var idle: Array[String] = []
 	for l: Dictionary in data.life:
 		var part: MeshInstance3D = parts[l.part]
 		var n := part
@@ -265,7 +275,14 @@ func _build_vista() -> void:
 			n = part.duplicate()
 			part.get_parent().add_child(n)
 		part.set_meta("used", true)
+		if l.has("run"):  # two shapes, one node
+			n.set_meta("sit", part.get_meta("sit", part.mesh))
+			n.set_meta("run", (parts[l.run] as MeshInstance3D).mesh)
+			(parts[l.run] as MeshInstance3D).visible = false
+			idle.append(l.run)
 		_life.append([n, l])
+	for part: String in idle:
+		parts.erase(part)
 	actors = parts
 	_live(0.0)
 
@@ -290,6 +307,13 @@ func _live(time: float) -> void:
 				n.transform.basis = Basis(Vector3.UP, a + PI * 0.5) * Basis(Vector3.BACK, 0.35 + 0.12 * sin(time * 1.7 + a)) * Basis.from_scale(Vector3(size, size * (1.0 + 0.8 * sin(time * 5.0 + float(l.at) * 3.0) * float(fmod(time + float(l.at) * 2.0, 5.0) < 1.3)), size))
 			&"flow":  # cloud pouring slowly over an edge
 				n.position = Vector3(sin(time * 0.10) * 2.2, sin(time * 0.17) * 0.35, 0)
+			&"mill":  # its sails
+				n.position = l.at
+				n.transform.basis = Basis(Vector3.BACK, time * float(l.speed))
+			&"cat":
+				Gags.cat(n, l, time, t)
+			&"domino":
+				Gags.flamingo(n, l, time, t)
 			&"waddle":  # shifting from foot to foot; now and then a good look round; a jump when something happens
 				var me := float(n.get_instance_id() % 97)
 				var shuffle := sin(time * 5.0 + me) * smoothstep(0.2, 0.6, sin(time * 0.6 + me))

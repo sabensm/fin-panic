@@ -36,20 +36,40 @@ msgid "Home Beach"
 msgstr "Playa de casa"
 
 #: scripts/cosmetics.gd:109
-msgid "Waddle Cove"
-msgstr "Cala Pingüina"
-
-#: scripts/cosmetics.gd:110
-msgid "Cabana Cove"
-msgstr "Cala Cabaña"
-
-#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "Bar tiki"
 
-#: scripts/cosmetics.gd:112
+#: scripts/cosmetics.gd:110
 msgid "Snow Day"
 msgstr "Día de nieve"
+
+#: scripts/cosmetics.gd:111
+msgid "Waddle Cove"
+msgstr "Cala Pingüina"
+
+#: scripts/cosmetics.gd:112
+msgid "Nine Cats Bay"
+msgstr "Cala de los Nueve Gatos"
+
+#: scripts/cosmetics.gd:113
+msgid "Hammock Lagoon"
+msgstr "Laguna de la Hamaca"
+
+#: scripts/cosmetics.gd:114
+msgid "Cabana Cove"
+msgstr "Cala Cabaña"
+
+#: scripts/cosmetics.gd:115
+msgid "Red Roof Riviera"
+msgstr "Riviera de Tejados Rojos"
+
+#: scripts/cosmetics.gd:116
+msgid "Golden Harbour"
+msgstr "Puerto Dorado"
+
+#: scripts/cosmetics.gd:117
+msgid "Coral Grand"
+msgstr "Coral Grand"
 
 #: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
 msgid "Who's Swimming?"

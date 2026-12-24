@@ -36,20 +36,40 @@ msgid "Home Beach"
 msgstr "いつものビーチ"
 
 #: scripts/cosmetics.gd:109
-msgid "Waddle Cove"
-msgstr "よちよち入り江"
-
-#: scripts/cosmetics.gd:110
-msgid "Cabana Cove"
-msgstr "カバナ入り江"
-
-#: scripts/cosmetics.gd:111
 msgid "Tiki Bar"
 msgstr "ティキバー"
 
-#: scripts/cosmetics.gd:112
+#: scripts/cosmetics.gd:110
 msgid "Snow Day"
 msgstr "雪の日"
+
+#: scripts/cosmetics.gd:111
+msgid "Waddle Cove"
+msgstr "よちよち入り江"
+
+#: scripts/cosmetics.gd:112
+msgid "Nine Cats Bay"
+msgstr "九匹ねこの入り江"
+
+#: scripts/cosmetics.gd:113
+msgid "Hammock Lagoon"
+msgstr "ハンモックのラグーン"
+
+#: scripts/cosmetics.gd:114
+msgid "Cabana Cove"
+msgstr "カバナ入り江"
+
+#: scripts/cosmetics.gd:115
+msgid "Red Roof Riviera"
+msgstr "赤い屋根のリビエラ"
+
+#: scripts/cosmetics.gd:116
+msgid "Golden Harbour"
+msgstr "黄金のハーバー"
+
+#: scripts/cosmetics.gd:117
+msgid "Coral Grand"
+msgstr "コーラル・グランド"
 
 #: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
 msgid "Who's Swimming?"

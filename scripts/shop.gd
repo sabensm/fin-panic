@@ -3,8 +3,8 @@ extends RefCounted
 ## What the wardrobe costs, in shells. Shells are only earned by swimming; there is no real-money price anywhere.
 ## A free item (Cosmetics.ITEMS "free") has no price; everything else must have one here.
 ## A run earns about 10 (casual) to 20 (decent) shells plus about 5 from goals. Beaches cost about what clothes do (Mike, 2026-12-23: "just
-## introductions, they're not worth a ton in gameplay"): all ten come to about one swimmer's whole wardrobe. Still to come: two at 350 and 400,
-## Red Roof Riviera 500, a yacht harbour 600, Coral Grand 800. Seas (5,000 and up) are the big thing to save for.
+## introductions, they're not worth a ton in gameplay"): all ten come to about one swimmer's whole wardrobe.
+## Seas (5,000 and up, not built) are the big thing to save for.
 
 const PRICES := {
 	&"hat_melon": 40, &"eyes_lime": 40, &"face_silver": 50, &"tube_donut": 60,
@@ -14,7 +14,8 @@ const PRICES := {
 	&"hat_duck": 220, &"hat_shark": 280, &"suit_strap": 350,
 	&"suit_tangerine": 90, &"suit_bikini": 140, &"suit_gingham": 140, &"suit_dress": 160, &"suit_cherry": 160, &"suit_rash": 160,
 	&"hair_curls": 150, &"hair_curls_red": 150, &"hair_waves": 170, &"hair_waves_red": 170,
-	&"beach_tiki": 150, &"beach_snow": 200, &"beach_cape": 300, &"beach_cabana": 450,
+	&"beach_tiki": 150, &"beach_snow": 200, &"beach_cape": 300, &"beach_cats": 350, &"beach_lagoon": 400, &"beach_cabana": 450,
+	&"beach_riviera": 500, &"beach_harbour": 600, &"beach_grand": 800,
 }
 
 

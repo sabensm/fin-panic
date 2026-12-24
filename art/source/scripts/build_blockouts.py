@@ -13,7 +13,7 @@ import lib_props as K  # noqa: E402
 import lib_sculpt as C  # noqa: E402
 import lib_style as S  # noqa: E402
 import lib_vista as V  # noqa: E402
-from lib_resort import cupola, falls, grove, lawn, parasols, slide, strand, two, wing  # noqa: E402
+from lib_resort import two  # noqa: E402
 from export_glb import export_glb  # noqa: E402
 from lib_sculpt import smooth  # noqa: E402
 from lib_vista import mix, spot  # noqa: E402
@@ -337,94 +337,7 @@ def palace():
     return near, k
 
 
-
-# Resorts after Mike's photos (2026-12-23), waiting for his go; the kit is lib_resort.py
-
-def grand():
-    """The coral grand hotel: one crescent with its arms round the beach, stepping up to a single domed tower."""
-    b = B.Near("#FCE4BE", "#E6B98C", "#FFF1D8")
-    k, on, pool = b.k, b.on, b.pool
-    lounger(b)
-    K.beach_ball(k, *on(2.6, 3.0), .48)
-    pool(2.6, 3.0, .52, .62, .35)
-    K.towel(k, *on(-2.7, 3.3), -.3, P["coral"], P["cream"])
-    pool(-2.65, 3.3, 1.0, 1.5, dark=.5)
-    near = b.done("near")
-    k = K.Props()
-    wall, wall2, trim, sea = "#FF9F87", "#FFB59A", "#FFF0DF", "#22A7A8"
-    # The arms, from the outside in: nearer and lower at the ends.
-    for s in (-1, 1):
-        for i, (d, f, w, h, fl, bays) in enumerate(((20.5, 92, 13, 12.5, 4, 4), (14.4, 103, 14, 20.5, 6, 4), (8.4, 113, 13.5, 28.5, 8, 4), (3.6, 120, 9, 36, 10, 3))):
-            o = spot(s * d, f, 1.0)
-            wing(k, o, s * math.radians(26 - i * 7), w, 8, h, wall if i % 2 else wall2, trim, fl, bays, seed=i + (s > 0) * 9)
-            for q in (-1, 1):
-                a = s * math.radians(26 - i * 7)
-                cupola(k, o.x + math.cos(a) * q * w * .40, o.y + math.sin(a) * q * w * .40 + 1.5, 1.0 + h, 1.7 + .15 * i, sea)
-    # The tower, and the shell it wears.
-    o = spot(0, 122, 1.0)
-    wing(k, o, 0, 13, 11, 41, wall2, trim, 12, 4, seed=30)
-    for q in (-1, 1):
-        cupola(k, o.x + q * 5.4, o.y + 4, 42, 1.9, sea)
-    k.turned([(5.0, 0), (5.0, 3.2), (5.7, 3.5), (5.7, 4.3)], [trim, wall, trim], None, seg=20, at=(o.x, o.y + 1, 41.5), wet=.2)
-    for i in range(12):  # a dome of twelve fat ribs
-        a = 6.2832 * i / 12
-        k.pipe([((o.x + math.cos(a) * 4.9, o.y + 1 + math.sin(a) * 4.9, 45.6), 1.35), ((o.x + math.cos(a) * 4.5, o.y + 1 + math.sin(a) * 4.5, 48.2), 1.30), ((o.x + math.cos(a) * 2.6, o.y + 1 + math.sin(a) * 2.6, 51.0), .95), ((o.x, o.y + 1, 52.3), .5)], sea if i % 2 else "#45C2BE", None, sides=8, n=6, wet=.4)
-    k.dot((o.x, o.y + 1, 54.0), (1.7, 1.7, 1.7), "#FFFDF4", None, seg=16, rings=10, wet=.95)
-    # Gardens, falls and a crowd of palms.
-    lawn(k, -40, 40, 72, 14, 1.5, 2)
-    for d in (-10.5, 10.5):
-        falls(k, spot(d, 68, .6), 11, 4, 1.15, 4.2)
-    V.blobs(k, [(*spot(d, 88 + (i % 3) * 3, 2.0), 1.9 + .5 * (i % 2)) for i, d in enumerate(np.linspace(-24, 24, 26))], "#2F8F45", "#69BE52", 5)
-    grove(k, -25, -15, 9, 60, 84, 7.5, 3, .8)
-    grove(k, 15, 25, 9, 60, 84, 7.5, 4, .8)
-    grove(k, -8, -2, 5, 74, 84, 6.5, 5, 1.0)
-    grove(k, 2, 8, 5, 74, 84, 6.5, 6, 1.0)
-    strand(k, 50, 9)
-    parasols(k, -22, -5, 5, 53, .5, [P["coral"], P["boat_teal"]], 1.05)
-    parasols(k, 5, 22, 5, 53, .5, [P["boat_teal"], P["coral"]], 1.05)
-    return near, k
-
-
-def riviera():
-    """Cream hotels with red roofs climbing a green hill, pools, palms, and a slide that ends in the sea."""
-    b = B.Near("#FBE6C2", "#E2BE90", "#FFF4DD")
-    k, on, pool = b.k, b.on, b.pool
-    lounger(b)
-    K.umbrella(k, *on(3.9, .9), P["boat_teal"], (.06, .05))
-    pool(3.9, .9, 1.2, 1.4, 1.2)
-    K.beach_ball(k, *on(-2.7, 3.3), .45)
-    pool(-2.7, 3.3, .5, .6, .3)
-    near = b.done("near")
-    k = K.Props()
-    cream, cream2, trim, red = "#FFEBCB", "#FFDDB4", WHITE, "#F0603C"
-    V.ridge(k, [(-40, 5), (-26, 7), (-14, 5.5), (-4, 7.5), (8, 6), (20, 8.5), (30, 7), (40, 6)], 140, 34, two("#4E9E68", "#86C46A", 3, 10), 70, 8, 5, .10, 18, .8)
-    for i, (d, f, w, dp, h, fl, bays) in enumerate((
-            (-15.5, 124, 15, 10, 23, 9, 6), (-9.4, 120, 11, 10, 31, 12, 4), (-4.6, 126, 10, 9, 19, 7, 4), (1.5, 128, 13, 9, 13, 5, 5), (7.2, 122, 11, 10, 21, 8, 4), (13.4, 116, 13, 11, 28, 11, 5), (19.6, 112, 13, 9, 17, 6, 5), (-22, 108, 13, 9, 13, 5, 5), (25, 104, 12, 9, 11, 4, 5),
-            (-17.5, 90, 10, 7, 7.5, 3, 4), (-6.2, 94, 11, 7, 7.5, 3, 4), (5.4, 94, 11, 7, 8.5, 3, 4), (21, 86, 9, 7, 7, 3, 3))):
-        o = spot(d, f, 2.0)
-        wing(k, o, math.radians(d) * .7, w, dp, h, cream if i % 2 else cream2, trim, fl, bays, red, .42, seed=i)
-        if h > 20:  # a lantern on the tall ones
-            wing(k, (o.x, o.y, 2 + h + dp * .22), math.radians(d) * .7, w * .42, dp * .5, 3.6, cream, trim, 1, 2, red, .60, seed=i)
-    lawn(k, -40, 40, 70, 22, 1.7, 2)
-    falls(k, spot(-9.5, 66, .6), 13, 3, 1.1, 5)
-    # The slide.
-    o = spot(13, 74)
-    k.turned([(2.1, 0), (1.9, 11.0), (2.5, 11.3), (2.5, 12.0)], [WHITE, WHITE, WHITE], None, seg=14, at=(o.x, o.y, 0), wet=.2)
-    k.turned([(2.9, 0), (1.2, 1.9), (0, 2.9)], [P["coral"], P["coral"]], None, seg=14, at=(o.x, o.y, 14.6), wet=.3)
-    for q in range(4):
-        a = 1.57 * q + .78
-        k.pipe([((o.x + math.cos(a) * 1.9, o.y + math.sin(a) * 1.9, 11.8), .18), ((o.x + math.cos(a) * 1.9, o.y + math.sin(a) * 1.9, 15.0), .18)], WHITE, None, sides=5, n=2, wet=.2)
-    slide(k, [(o.x + 2, o.y + 1.5, 12.0), (o.x + 6.5, o.y + 5, 10.6), (o.x + 7.5, o.y + 9.5, 9.0), (o.x + 2.5, o.y + 12, 7.6), (o.x - 3.5, o.y + 11.5, 6.2), (o.x - 5.5, o.y + 15, 4.8), (o.x - 1, o.y + 18, 3.4), (o.x + 4, o.y + 20, 2.0), (o.x + 6, o.y + 26, 1.0)], 1.15, "#FFC23A", "#FFE28A")
-    slide(k, [(o.x - 2, o.y + 1.5, 12.0), (o.x - 6.5, o.y + 3, 9.8), (o.x - 7.5, o.y + 9, 7.0), (o.x - 9, o.y + 15, 4.0), (o.x - 9, o.y + 22, 1.6)], 1.05, P["boat_teal"], "#7FE0D8")
-    grove(k, -25, -13, 9, 62, 84, 7.5, 3, .8)
-    grove(k, -6, 6, 10, 70, 84, 7.0, 5, .8)
-    grove(k, 17, 26, 7, 60, 82, 7.5, 4, .8)
-    strand(k, 50, 9)
-    parasols(k, -23, -4, 6, 53, .5, [P["boat_teal"], P["shell_light"]], 1.05)
-    return near, k
-
-
-ALL = dict(crater=crater, tortoise=tortoise, towers=towers, loaf=loaf, steps=steps, puffin=puffin, jade=jade, palace=palace, grand=grand, riviera=riviera)
+ALL = dict(crater=crater, tortoise=tortoise, towers=towers, loaf=loaf, steps=steps, puffin=puffin, jade=jade, palace=palace)
 
 if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(ALL)

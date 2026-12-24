@@ -109,7 +109,12 @@ const ITEMS := {
 	&"beach_tiki": {"slot": &"beach", "name": "Tiki Bar", "place": &"tiki", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 	&"beach_snow": {"slot": &"beach", "name": "Snow Day", "place": &"snow", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 	&"beach_cape": {"slot": &"beach", "name": "Waddle Cove", "place": &"cape", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_cats": {"slot": &"beach", "name": "Nine Cats Bay", "place": &"cats", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_lagoon": {"slot": &"beach", "name": "Hammock Lagoon", "place": &"lagoon", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 	&"beach_cabana": {"slot": &"beach", "name": "Cabana Cove", "place": &"cabana", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_riviera": {"slot": &"beach", "name": "Red Roof Riviera", "place": &"riviera", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_harbour": {"slot": &"beach", "name": "Golden Harbour", "place": &"harbour", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
+	&"beach_grand": {"slot": &"beach", "name": "Coral Grand", "place": &"grand", "a": "ffffff", "b": "ffffff", "c": "ffffff"},  # i18n
 }
 
 const SHADER := preload("res://assets/shaders/character.gdshader")
