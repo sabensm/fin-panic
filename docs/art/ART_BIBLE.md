@@ -10,7 +10,7 @@
 - Device floor: 60 fps on iPhone 17 Pro (measured with today's characters, not yet with this world); iPhone 12 as the target for older phones (sv, untested).
 - Style family: 01 low-poly shapes, but rounded and smooth-shaded with no visible triangles (Mike, 2026-12-21). Finish: flat clean colour, soft painted crease shadow, light rim, small wet glint. No textures on models.
 - Base look: **Lagoon**. Bath Toys and Postcard are kept as themes (§16).
-- Asset count for Lagoon (sv): two swimmers with three body types each (Swift, Classic, Mighty), three starter beaches (home, Tiki Bar, Snow Day), 5 islands (beach, sandbar, palm, lighthouse, raft), 6 pickups, 9 hazards and set pieces, 4 sea-floor pieces.
+- Asset count for Lagoon (sv): two swimmers with three body types each (Swift, Classic, Mighty), ten title beaches (three of them starters: home, Tiki Bar, Snow Day), 5 islands (beach, sandbar, palm, lighthouse, raft), 6 pickups, 9 hazards and set pieces, 4 sea-floor pieces.
 
 ## 1. Pillars (PL-)
 - PL-1 **Read it in a blink.** Shrunk to 200 px wide, a mid-swim frame still shows where the shark, the danger and the reward are.
@@ -119,7 +119,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 | BU-3 | Jelly, junk, boat | 1-4k | 1 | none | Boats 4,100 |
 | BU-4 | Island | 12,200 at most | 1 | none | |
 | BU-5 | Sea floor piece | 1k at most | 1 | none | The anchor may use 1,300 |
-| BU-7 | Title scene | sand 19k, backdrop 32k with its actors, 110k on screen | 100 draw calls at most | none | Replaces BU-4 for title beaches. Cabana Cove: 86k, 85 draws, 60 fps on iPhone 17 Pro (2026-12-23) |
+| BU-7 | Title scene | sand 19k, backdrop 33k, 42k with its actors, 110k on screen | 100 draw calls at most | none | Replaces BU-4 for title beaches. Cabana Cove: 86k, 85 draws, 60 fps on iPhone 17 Pro (2026-12-23) |
 | BU-6 | Whole screen | 150k at most | 120 draw calls at most | 1 x 256 px | Two full-screen water layers, no more |
 
 ## 12. Naming & export (NM-, EX-)
