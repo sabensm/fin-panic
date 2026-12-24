@@ -8,224 +8,228 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: scripts/cosmetics.gd:100
-msgid "Floaties"
-msgstr "Manguitos"
-
-#: scripts/cosmetics.gd:101
-msgid "Flippers"
-msgstr "Aletas"
-
-#: scripts/cosmetics.gd:103
-msgid "Lifebuoy"
-msgstr "Salvavidas"
-
-#: scripts/cosmetics.gd:104
-msgid "Donut"
-msgstr "Dona"
-
-#: scripts/cosmetics.gd:105
-msgid "Sunset"
-msgstr "Atardecer"
-
-#: scripts/cosmetics.gd:106
-msgid "Shark Board"
-msgstr "Tabla tiburón"
-
-#: scripts/cosmetics.gd:108
-msgid "Home Beach"
-msgstr "Playa de casa"
-
-#: scripts/cosmetics.gd:109
-msgid "Tiki Bar"
-msgstr "Bar tiki"
-
-#: scripts/cosmetics.gd:110
-msgid "Snow Day"
-msgstr "Día de nieve"
-
-#: scripts/cosmetics.gd:111
-msgid "Waddle Cove"
-msgstr "Cala Pingüina"
-
-#: scripts/cosmetics.gd:112
-msgid "Nine Cats Bay"
-msgstr "Cala de los Nueve Gatos"
-
-#: scripts/cosmetics.gd:113
-msgid "Hammock Lagoon"
-msgstr "Laguna de la Hamaca"
-
-#: scripts/cosmetics.gd:114
-msgid "Cabana Cove"
-msgstr "Cala Cabaña"
-
-#: scripts/cosmetics.gd:115
-msgid "Red Roof Riviera"
-msgstr "Riviera de Tejados Rojos"
-
-#: scripts/cosmetics.gd:116
-msgid "Golden Harbour"
-msgstr "Puerto Dorado"
-
-#: scripts/cosmetics.gd:117
-msgid "Coral Grand"
-msgstr "Coral Grand"
-
-#: scripts/cosmetics.gd:42 scripts/cosmetics.gd:43
-msgid "Who's Swimming?"
-msgstr "¿Quién nada?"
-
-#: scripts/cosmetics.gd:45
-msgid "Swift"
-msgstr "Ágil"
-
-#: scripts/cosmetics.gd:46
-msgid "Classic"
-msgstr "Clásico"
-
-#: scripts/cosmetics.gd:47
-msgid "Mighty"
-msgstr "Imponente"
-
-#: scripts/cosmetics.gd:56 scripts/cosmetics.gd:57 scripts/cosmetics.gd:58 scripts/cosmetics.gd:59
-msgid "Ponytail"
-msgstr "Coleta"
-
-#: scripts/cosmetics.gd:60 scripts/cosmetics.gd:61
-msgid "Big Curls"
-msgstr "Rizos"
-
-#: scripts/cosmetics.gd:62
-msgid "Silver Screen"
-msgstr "Cine clásico"
-
-#: scripts/cosmetics.gd:63
-msgid "Red Carpet"
-msgstr "Alfombra roja"
-
-#: scripts/cosmetics.gd:65
-msgid "Racer"
-msgstr "De carreras"
-
-#: scripts/cosmetics.gd:66
-msgid "Tangerine"
-msgstr "Mandarina"
-
-#: scripts/cosmetics.gd:67
-msgid "Dotty"
-msgstr "Lunares"
-
-#: scripts/cosmetics.gd:68
-msgid "Gingham"
-msgstr "Cuadritos"
-
-#: scripts/cosmetics.gd:69
-msgid "Swim Dress"
-msgstr "Vestido de baño"
-
-#: scripts/cosmetics.gd:70
-msgid "Cherry"
-msgstr "Cereza"
-
-#: scripts/cosmetics.gd:71
-msgid "Surf Top"
-msgstr "Camiseta de surf"
-
-#: scripts/cosmetics.gd:72
-msgid "Old-Timer"
-msgstr "Clásico"
-
-#: scripts/cosmetics.gd:73
-msgid "Sailor"
-msgstr "Marinero"
-
-#: scripts/cosmetics.gd:74
-msgid "Polka"
-msgstr "Lunares"
-
-#: scripts/cosmetics.gd:75
-msgid "Beach Bum"
-msgstr "Playero"
-
-#: scripts/cosmetics.gd:76
-msgid "Picnic"
-msgstr "Pícnic"
-
-#: scripts/cosmetics.gd:77
-msgid "Lagoon"
-msgstr "Laguna"
-
-#: scripts/cosmetics.gd:78
-msgid "Frogman"
-msgstr "Hombre rana"
-
-#: scripts/cosmetics.gd:79
-msgid "Reef Diver"
-msgstr "Buzo de arrecife"
-
-#: scripts/cosmetics.gd:80
-msgid "Optimist"
-msgstr "Optimista"
-
-#: scripts/cosmetics.gd:82
-msgid "Club Cap"
-msgstr "Gorro del club"
-
-#: scripts/cosmetics.gd:83
-msgid "Melon Cap"
-msgstr "Gorro sandía"
-
-#: scripts/cosmetics.gd:84
-msgid "Petal Cap"
-msgstr "Gorro de pétalos"
-
-#: scripts/cosmetics.gd:85
-msgid "Shark Bait"
-msgstr "Carnada"
-
-#: scripts/cosmetics.gd:86
-msgid "Quackers"
-msgstr "Cuacuá"
-
-#: scripts/cosmetics.gd:87
-msgid "Bucket Hat"
-msgstr "Gorro pescador"
-
-#: scripts/cosmetics.gd:88
-msgid "Three Hairs"
-msgstr "Tres pelos"
-
-#: scripts/cosmetics.gd:90
-msgid "Goggles"
-msgstr "Gafas de nadar"
-
-#: scripts/cosmetics.gd:91
-msgid "Lime Goggles"
-msgstr "Gafas lima"
-
-#: scripts/cosmetics.gd:92
-msgid "Snorkel"
-msgstr "Esnórquel"
-
-#: scripts/cosmetics.gd:93
-msgid "Film Star"
-msgstr "Estrella de cine"
-
-#: scripts/cosmetics.gd:95
-msgid "Walrus"
-msgstr "Morsa"
-
-#: scripts/cosmetics.gd:96
-msgid "Silver Fox"
-msgstr "Zorro plateado"
-
-#: scripts/cosmetics.gd:97
 msgid "Sea Captain"
 msgstr "Capitán"
 
-#: scripts/cosmetics.gd:98
+#: scripts/cosmetics.gd:101
 msgid "Ginger Beard"
 msgstr "Barba pelirroja"
+
+#: scripts/cosmetics.gd:103
+msgid "Floaties"
+msgstr "Manguitos"
+
+#: scripts/cosmetics.gd:104
+msgid "Flippers"
+msgstr "Aletas"
+
+#: scripts/cosmetics.gd:106
+msgid "Lifebuoy"
+msgstr "Salvavidas"
+
+#: scripts/cosmetics.gd:107
+msgid "Donut"
+msgstr "Dona"
+
+#: scripts/cosmetics.gd:108
+msgid "Sunset"
+msgstr "Atardecer"
+
+#: scripts/cosmetics.gd:109
+msgid "Shark Board"
+msgstr "Tabla tiburón"
+
+#: scripts/cosmetics.gd:111
+msgid "Home Beach"
+msgstr "Playa de casa"
+
+#: scripts/cosmetics.gd:112
+msgid "Tiki Bar"
+msgstr "Bar tiki"
+
+#: scripts/cosmetics.gd:113
+msgid "Snow Day"
+msgstr "Día de nieve"
+
+#: scripts/cosmetics.gd:114
+msgid "Waddle Cove"
+msgstr "Cala Pingüina"
+
+#: scripts/cosmetics.gd:115
+msgid "Nine Cats Bay"
+msgstr "Cala de los Nueve Gatos"
+
+#: scripts/cosmetics.gd:116
+msgid "Hammock Lagoon"
+msgstr "Laguna de la Hamaca"
+
+#: scripts/cosmetics.gd:117
+msgid "Cabana Cove"
+msgstr "Cala Cabaña"
+
+#: scripts/cosmetics.gd:118
+msgid "Red Roof Riviera"
+msgstr "Riviera de Tejados Rojos"
+
+#: scripts/cosmetics.gd:119
+msgid "Golden Harbour"
+msgstr "Puerto Dorado"
+
+#: scripts/cosmetics.gd:120
+msgid "Coral Grand"
+msgstr "Coral Grand"
+
+#: scripts/cosmetics.gd:44 scripts/cosmetics.gd:45
+msgid "Who's Swimming?"
+msgstr "¿Quién nada?"
+
+#: scripts/cosmetics.gd:47
+msgid "Swift"
+msgstr "Ágil"
+
+#: scripts/cosmetics.gd:48
+msgid "Classic"
+msgstr "Clásico"
+
+#: scripts/cosmetics.gd:49
+msgid "Mighty"
+msgstr "Imponente"
+
+#: scripts/cosmetics.gd:58 scripts/cosmetics.gd:59 scripts/cosmetics.gd:60 scripts/cosmetics.gd:61
+msgid "Ponytail"
+msgstr "Coleta"
+
+#: scripts/cosmetics.gd:62 scripts/cosmetics.gd:63
+msgid "Big Curls"
+msgstr "Rizos"
+
+#: scripts/cosmetics.gd:64
+msgid "Silver Screen"
+msgstr "Cine clásico"
+
+#: scripts/cosmetics.gd:65
+msgid "Red Carpet"
+msgstr "Alfombra roja"
+
+#: scripts/cosmetics.gd:67
+msgid "Racer"
+msgstr "De carreras"
+
+#: scripts/cosmetics.gd:68
+msgid "Tangerine"
+msgstr "Mandarina"
+
+#: scripts/cosmetics.gd:69
+msgid "Dotty"
+msgstr "Lunares"
+
+#: scripts/cosmetics.gd:70
+msgid "Gingham"
+msgstr "Cuadritos"
+
+#: scripts/cosmetics.gd:71
+msgid "Swim Dress"
+msgstr "Vestido de baño"
+
+#: scripts/cosmetics.gd:72
+msgid "Cherry"
+msgstr "Cereza"
+
+#: scripts/cosmetics.gd:73
+msgid "Surf Top"
+msgstr "Camiseta de surf"
+
+#: scripts/cosmetics.gd:74
+msgid "Old-Timer"
+msgstr "Clásico"
+
+#: scripts/cosmetics.gd:75
+msgid "Sailor"
+msgstr "Marinero"
+
+#: scripts/cosmetics.gd:76
+msgid "Polka"
+msgstr "Lunares"
+
+#: scripts/cosmetics.gd:77
+msgid "Beach Bum"
+msgstr "Playero"
+
+#: scripts/cosmetics.gd:78
+msgid "Picnic"
+msgstr "Pícnic"
+
+#: scripts/cosmetics.gd:79
+msgid "Lagoon"
+msgstr "Laguna"
+
+#: scripts/cosmetics.gd:80
+msgid "Frogman"
+msgstr "Hombre rana"
+
+#: scripts/cosmetics.gd:81
+msgid "Reef Diver"
+msgstr "Buzo de arrecife"
+
+#: scripts/cosmetics.gd:82
+msgid "Open Wide"
+msgstr "Boca abierta"
+
+#: scripts/cosmetics.gd:83
+msgid "Optimist"
+msgstr "Optimista"
+
+#: scripts/cosmetics.gd:85
+msgid "Club Cap"
+msgstr "Gorro del club"
+
+#: scripts/cosmetics.gd:86
+msgid "Melon Cap"
+msgstr "Gorro sandía"
+
+#: scripts/cosmetics.gd:87
+msgid "Petal Cap"
+msgstr "Gorro de pétalos"
+
+#: scripts/cosmetics.gd:88
+msgid "Shark Bait"
+msgstr "Carnada"
+
+#: scripts/cosmetics.gd:89
+msgid "Quackers"
+msgstr "Cuacuá"
+
+#: scripts/cosmetics.gd:90
+msgid "Bucket Hat"
+msgstr "Gorro pescador"
+
+#: scripts/cosmetics.gd:91
+msgid "Three Hairs"
+msgstr "Tres pelos"
+
+#: scripts/cosmetics.gd:93
+msgid "Goggles"
+msgstr "Gafas de nadar"
+
+#: scripts/cosmetics.gd:94
+msgid "Lime Goggles"
+msgstr "Gafas lima"
+
+#: scripts/cosmetics.gd:95
+msgid "Snorkel"
+msgstr "Esnórquel"
+
+#: scripts/cosmetics.gd:96
+msgid "Film Star"
+msgstr "Estrella de cine"
+
+#: scripts/cosmetics.gd:98
+msgid "Walrus"
+msgstr "Morsa"
+
+#: scripts/cosmetics.gd:99
+msgid "Silver Fox"
+msgstr "Zorro plateado"
 
 #: scripts/game_services.gd:150
 msgid ""
@@ -666,6 +670,10 @@ msgstr "¡AGOTADO!"
 #: scripts/ui/wardrobe.gd:273
 msgid "Nothing"
 msgstr "Nada"
+
+#: scripts/ui/wardrobe.gd:275
+msgid "Hood Up"
+msgstr "Capucha puesta"
 
 #: scripts/ui/wardrobe.gd:275
 msgid "No Hat"
