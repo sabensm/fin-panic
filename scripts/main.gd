@@ -50,6 +50,7 @@ var _counts := true  ## false in debug runs that start far out: they earn nothin
 
 
 func _ready() -> void:
+	Faces.install()
 	Slip3Ui.fit_ui_scale(get_window())
 	feel = Feel.new()
 	add_child(feel)

@@ -1,6 +1,6 @@
 # Chomp Chase: name, logo and icon concepts (2026-12-24, waiting for Mike's pick)
 
-Everything is made from the game's own models and Fredoka's outlines. Output: `art/source/brand/` (`svg/`, `png/`, `icons/`, `comps/`).
+Everything is made from the game's own models and Fredoka's outlines. Output: `art/source/brand/` (`svg/`, `png/`, `icons/`, `comps/`). Those were the first-round marks (not used); Fredoka left the game on 2026-12-25, so to rerun `glyphs.gd` first restore `assets/fonts/fredoka-700.woff2` from commit c7ea164.
 
 1. `SIZE=2048 godot --path . res://tools/brand/poses.tscn --resolution 320x240` : posed characters, transparent (`tools/out/brand/`; `SHOT=smug` for one)
 2. `godot --headless --path . --script res://tools/brand/glyphs.gd` : letter outlines -> `glyphs.json` (only if the font changes)

@@ -122,7 +122,7 @@ func _picker() -> Control:
 	c.clip_contents = true
 	var head := _text(c, "Where to?", 72, Rect2(0, 120, 720, 90), Color.WHITE, true)
 	var ls := LabelSettings.new()
-	ls.font = load("res://assets/fonts/fredoka-700.woff2")
+	ls.font = Faces.shout()
 	ls.font_size = 72
 	ls.outline_size = 22
 	ls.outline_color = UiBits.INK

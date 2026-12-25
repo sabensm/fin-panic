@@ -75,7 +75,9 @@ static func fit(l: Label, text: String, fs: int, room: float) -> void:
 ## The same for a button's one line of (translated) text.
 static func fit_button(b: Button, text: String, fs: int, room: float) -> void:
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	while fs > 22 and Slip3Ui.font(900).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+	var f := Faces.button(fs)
+	b.add_theme_font_override("font", f)
+	while fs > 22 and f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
 		fs -= 1
 	b.add_theme_font_size_override("font_size", fs)
 	b.text = text

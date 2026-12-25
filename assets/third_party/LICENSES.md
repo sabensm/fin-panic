@@ -6,7 +6,9 @@ CC0 preferred. CC-BY only with the credit text shown in-game or in the App Store
 | Asset | Source URL | Author | Licence | Date | Files |
 |---|---|---|---|---|---|
 | Godot Engine | https://godotengine.org | Godot contributors | MIT (credit in About screen) | 2026-12-21 | engine |
-| Fredoka (Bold, latin subset via Fontsource) | https://github.com/hafontia/Fredoka-One | The Fredoka Project Authors | SIL OFL 1.1 (licence text in assets/fonts/Fredoka-OFL.txt) | 2026-12-21 | assets/fonts/fredoka-700.woff2 |
+| Shrikhand | https://github.com/google/fonts/tree/main/ofl/shrikhand | Jonny Pinhorn | SIL OFL 1.1 (licence text in assets/fonts/Shrikhand-OFL.txt) | 2026-12-25 | assets/fonts/shrikhand.ttf |
+| Caprasimo | https://github.com/google/fonts/tree/main/ofl/caprasimo | The Caprasimo Project Authors | SIL OFL 1.1 (licence text in assets/fonts/Caprasimo-OFL.txt) | 2026-12-25 | assets/fonts/caprasimo.ttf |
+| Nunito (variable, used at Black) | https://github.com/google/fonts/tree/main/ofl/nunito | The Nunito Project Authors | SIL OFL 1.1 (licence text in assets/fonts/Nunito-OFL.txt) | 2026-12-25 | assets/fonts/nunito.ttf |
 | Spanish Classical Guitar (FreePats) | https://freepats.zenvoid.org/Guitar/acoustic-guitar.html | FreePats project | CC0 1.0 | 2026-12-22 | source samples not in git or shipped; heard in assets/audio/music |
 | Electric Guitar FSBS, clean, bridge pickup (FreePats) | https://github.com/freepats/electric-guitar-FSBS-clean | FreePats project | CC0 1.0 | 2026-12-22 | source samples not in git or shipped; heard in assets/audio/music |
 | Picked Bass YR (FreePats) | https://github.com/freepats/electric-bass-YR | Andrea Biasior, FreePats project | CC0 1.0 | 2026-12-22 | source samples not in git or shipped; heard in assets/audio/music |

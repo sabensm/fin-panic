@@ -127,7 +127,8 @@ const TERMS_URL := ""
 ## (defaults in Slip3Ui.DEFAULT_STYLE). Example: {"accent": Color("3a6fd8")}.
 const UI_STYLE := {}
 ## Font names tried in order (system fonts), or one "res://...ttf" path. Empty = Avenir Next on iOS.
-const UI_FONTS := ["res://assets/fonts/fredoka-700.woff2"]
+## This is the small text; the big faces are in scripts/ui/faces.gd.
+const UI_FONTS := ["res://assets/fonts/nunito_black.tres"]
 ## Panels and lists never grow wider than this (base units), so an iPad gets a centred column.
 const UI_COLUMN_MAX := 680.0
 ## Slip3Ui.fit_ui_scale never shrinks the UI below this on an iPad.

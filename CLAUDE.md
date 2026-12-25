@@ -95,7 +95,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Item pictures: `assets/ui/items/<id>.png` through `UiPics.pic(id)`, rendered from the real models by `tools/shots/items.tscn` (command in `items.gd`).
   After adding or recolouring an item: run it, import, set `mipmaps/generate=true` in new `.import` files, import again.
 - Words: all UI text goes through `tr()` / `# i18n` and is translated in `locale/*.po` (de es fr ja ko pt_BR; no native speaker has checked them).
-  Fredoka has no Japanese or Korean: `assets/fonts/fallback_*.tres` (iOS system fonts) are set as its fallbacks in the `.import`.
+  Fonts (Mike, 2026-12-25; bible UI-1): `scripts/ui/faces.gd`: `shout()` Shrikhand, `head()` Caprasimo, `text()` Nunito Black. `Faces.install()` maps them onto the kit's weights (900, 800, 700);
+  a label under 44 gets the small text face unless `Faces.set_on` says otherwise. None has Japanese or Korean: `assets/fonts/fallback_*.tres` (iOS system fonts) are set as fallbacks in each `.import`.
 - **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are earned by swimming; Mike wants
   Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.

@@ -67,7 +67,7 @@ func _ready() -> void:
 			_open_slot(slot))
 		tabs.add_child(b)
 		_tabs[slot] = b
-	_name = Slip3Ui.label("", 36, INK)
+	_name = Faces.set_on(Slip3Ui.label("", 36, INK), Faces.head())
 	v.add_child(_name)
 	_scroll = _side_scroll()
 	v.add_child(_scroll)
@@ -100,10 +100,10 @@ func _ready() -> void:
 	words.offset_bottom = -8
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_act.add_child(words)
-	_act_words = Slip3Ui.label("", 44, Color.WHITE)
+	_act_words = Faces.set_on(Slip3Ui.label("", 44, Color.WHITE), Faces.shout())
 	_act_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_act_shell = ShellIcon.new(62.0)
-	_act_price = Slip3Ui.label("", 44, Color.WHITE)
+	_act_price = Faces.set_on(Slip3Ui.label("", 44, Color.WHITE), Faces.shout())
 	_act_price.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	for c: Control in [_act_words, _act_shell, _act_price]:
 		words.add_child(c)
@@ -173,7 +173,7 @@ static func make_pill() -> PanelContainer:
 	var h := Slip3Ui.hbox(8)
 	p.add_child(h)
 	h.add_child(ShellIcon.new(46.0))
-	var l := Slip3Ui.label("0", 34, INK)
+	var l := Faces.set_on(Slip3Ui.label("0", 34, INK), Faces.head())
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	h.add_child(l)
 	p.set_meta("label", l)
