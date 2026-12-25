@@ -15,4 +15,4 @@ files=[]
 
 [plist]
 
-NSPhotoLibraryAddUsageDescription:string="Save your Fin Panic cards to Photos."
+NSPhotoLibraryAddUsageDescription:string="Save your Chomp Chase cards to Photos."

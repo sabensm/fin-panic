@@ -1,4 +1,8 @@
-# Fin Panic
+# Chomp Chase (called Fin Panic until 2026-12-24)
+
+**The name:** players see Chomp Chase everywhere (`config/name`, title logo, icon). Code, repo, Xcode scheme and bundle id keep "finpanic" on purpose (Mike: "We don't need to update everything in code").
+**Icon and logo (Mike picked them 2026-12-25):** `icon.png` (App Store, not in the pack), `assets/ui/brand/logo.png` (title: the letters alone), `splash.png` (loading screen: the full logo with shark and splash; the same picture is in `ios/launch/` for the iOS launch screen, change both), `app_icon.png` (small copy). Made in Blender by `tools/brand/r3/` (its README has the commands), full size in `art/source/brand/round3/`.
+Rules he set: the title screen gets the plain letters, no shark, foam or drops ("something more basic"); friendly, never scary (no open throat, nobody in a mouth, round teeth), no pool or floats, and no letter drawn as a shark's mouth.
 
 Godot 4.7.2 game for the iOS App Store, made from `sabensm/godot-ios-template` on 2026-12-21. One-thumb endless swim:
 get as far as you can while goofy sharks hunt you one at a time; rest on islands to refill stamina. Score = metres.
@@ -211,7 +215,7 @@ Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3
 - 720×1280 base viewport, `canvas_items` + `expand`: lay out UI with anchors, never hardcode the size. Touch via `InputEventScreenTouch/Drag`.
 - `application/short_version` is the marketing version; bump it per App Store release.
 - iOS Simulator arm64 template patch: after a Godot upgrade, rebuild (`scons platform=ios target=template_debug simulator=yes arch=arm64` in `~/Development/godot-src`) and lipo into `export_templates/<ver>/ios.zip`.
-- `icon.png` (1024², no alpha) comes from `tools/make_icon.gd` until real art replaces it. First App Store submission needs the bundle id registered + an ASC app record.
+- `icon.png` (1024², no alpha) is the real icon, from `tools/brand/r3/`; don't run `tools/make_icon.gd`, it overwrites it with the placeholder. First App Store submission needs the bundle id registered + an ASC app record.
 
 ## Art direction
 @docs/art/ART_BIBLE.md

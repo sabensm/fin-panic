@@ -139,10 +139,10 @@ const UI_SCALE_MIN := 0.6
 const BOOT_MAIN := "res://scenes/main.tscn"
 ## The loading screen's colour: keep it equal to export_presets.cfg storyboard/custom_bg_color and project.godot
 ## boot_splash/bg_color, so the launch screen, Godot's splash and this are one colour.
-const BOOT_BG := Color("1d8fb0")
+const BOOT_BG := Color("3fa0ee")
 ## Launch art (portrait PNG, import it VRAM-compressed so it shows without a decode), drawn cover-cropped. Use the
-## same picture for the iOS launch storyboard (export_presets.cfg storyboard/custom_image@2x/@3x). Empty = colour.
-const BOOT_ART := ""
+## same picture for the iOS launch storyboard (export_presets.cfg storyboard/custom_image@2x/@3x): ios/launch/, kept apart so the pack holds it once. Empty = colour.
+const BOOT_ART := "res://assets/ui/brand/splash.png"
 const BOOT_BAR := Color("ffcf40")
 ## Seconds the loading screen takes to fade out.
 const BOOT_FADE := 0.3

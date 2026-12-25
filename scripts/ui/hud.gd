@@ -14,6 +14,8 @@ signal feel_changed
 signal song_changed
 signal shop_pressed
 
+const LOGO := preload("res://assets/ui/brand/logo.png")
+const LOGO_TALL := 330.0  ## on a tall phone; less on short screens, to keep off the swimmer's face
 const INK := Color("13324a")
 const CREAM := Color("fff6e6")
 const GREEN := Color("2fc97e")
@@ -105,6 +107,7 @@ var _over_best: Label
 var _title_best: Label
 var _title_pill: PanelContainer
 var _title_box: VBoxContainer
+var _logo: TextureRect
 var _title_tag: Label
 var _shells: PanelContainer  ## top right: this run's shells, or on the title what there is to spend
 var _shells_n := -1
@@ -177,7 +180,8 @@ func _layout() -> void:
 	_place_goals()
 	for c in [_title, _over, _pause]:
 		c.size = size
-	_title_box.offset_top = _top + 34.0
+	_title_box.offset_top = _top + 74.0  # clear of the gear and the shells
+	_logo.custom_minimum_size.y = clampf(size.y * 0.20 + 18.0, 265.0, LOGO_TALL)
 	_place_sheet()
 	_place_pause()
 
@@ -385,26 +389,25 @@ func _build_title() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_title_box = box
-	box.add_theme_constant_override("separation", -34)  # the swimmer's face is just below
+	box.add_theme_constant_override("separation", 10)  # the swimmer's face is just below
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(box)
-	var t1 := _label("FIN", 150, Color.WHITE, 26)
-	var t2 := _label("PANIC!", 130, Color("ffd23f"), 26)
-	t2.rotation_degrees = -4.0
-	t2.pivot_offset = Vector2(360, 70)
+	var logo := TextureRect.new()  # tools/brand/r3
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(logo)
+	_logo = logo
 	var tag := _label(tr("How far can you swim before\nthe shark gets you?"), 30, Color.WHITE, 10)
 	_title_tag = tag
 	_title_best = Slip3Ui.label("", 28, INK)
 	_title_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title_pill = _pill_of(_title_best, CREAM)
-	for l: Label in [t1, t2, tag]:
-		l.get_parent().remove_child(l)
-		box.add_child(l)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 64
+	tag.get_parent().remove_child(tag)
+	box.add_child(tag)
 	box.add_child(_title_pill)
-	box.add_child(gap)
-	box.move_child(gap, 2)
 
 
 ## A label in a small round pill, centred.
