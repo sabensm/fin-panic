@@ -97,7 +97,7 @@ Three lights, all worked out inside the model shader, so they cost no light pass
 - MO-5 The world moves slower than the danger: palms sway under 4 degrees over 3 s or more (sv). Only strike warnings may flash.
 
 ## 9. UI & type (UI-)
-- UI-1 Font: Fredoka Bold (SIL OFL 1.1), ink `#13324A`.
+- UI-1 Fonts (all SIL OFL 1.1), ink `#13324A`: **Shrikhand** shouts (CHOMP!, Perfect!, buttons from size 40), **Caprasimo** informs (distance, headings, shell count), **Nunito Black** is all small text. Slanted = something just happened or press me; upright = information. Set in `scripts/ui/faces.gd`.
 - UI-2 Sizes on the 720-wide base: distance 76, headings 44-84, buttons 28-48, body 24-32, never under 22.
 - UI-3 Cards: cream `#FFF6E6`, corner radius 44; bottom sheets the same cream, radius 56 at the top only. Panels inside a card: sand `#F0E4D0`. Buttons: rounded with a darker lower lip; coral `#FF6B4A` for swim, green `#2FC97E` for yes, navy `#1F3F66` for the wardrobe (purple means sting, CV-6). Taps at least 44 pt.
 - UI-4 Layout (Mike's picks, 2026-12-22): **HUD** one floating cream bar with the stamina bar under it, one message at a time below that, nothing below the swimmer mid-swim. **Title** logo on top, goals low, wardrobe as a picture button. **Results** the bite stays in view above a sheet with a big low "Swim again". **Wardrobe** one swiped row of real item pictures. Shells are always the gold shell (CV-4).

@@ -1,4 +1,4 @@
-# Fin Panic
+# Chomp Chase
 
 Godot 4.7 iOS game (Mobile renderer, portrait). Bundle id `com.slip3studios.finpanic`. Made from `sabensm/godot-ios-template`.
 

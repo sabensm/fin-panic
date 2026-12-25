@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 L = OUT + "/listen"; os.makedirs(L, exist_ok=True); C_ = OUT + "/cards"; os.makedirs(C_, exist_ok=True)
 SAY = dict(splash="Splash", stroke="Swimming", sprint="Sprint", arrive="Shark arrives", windup="Wind-up, then strike", perfect="Perfect dodge", shell="A run of shells", coconut="Coconut", island="Island", caught="Caught")
 def font(px):
-    for f in (HERE_ + "/../../assets/fonts/fredoka-700.woff2", "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+    for f in (HERE_ + "/../../assets/fonts/caprasimo.ttf", "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf", "/System/Library/Fonts/Helvetica.ttc"):
         try: return ImageFont.truetype(f, px)
         except OSError: pass
 HERE_ = os.path.dirname(os.path.abspath(__file__))

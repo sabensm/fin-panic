@@ -14,6 +14,8 @@ signal feel_changed
 signal song_changed
 signal shop_pressed
 
+const LOGO := preload("res://assets/ui/brand/logo.png")
+const LOGO_TALL := 330.0  ## on a tall phone; less on short screens, to keep off the swimmer's face
 const INK := Color("13324a")
 const CREAM := Color("fff6e6")
 const GREEN := Color("2fc97e")
@@ -105,7 +107,7 @@ var _over_best: Label
 var _title_best: Label
 var _title_pill: PanelContainer
 var _title_box: VBoxContainer
-var _title_tag: Label
+var _logo: TextureRect
 var _shells: PanelContainer  ## top right: this run's shells, or on the title what there is to spend
 var _shells_n := -1
 var _shells_pop := 0.0
@@ -122,9 +124,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_fill.set_corner_radius_all(17)
-	_dist = _label("", 60, INK, 0)
+	_dist = Faces.set_on(_label("", 60, INK, 0), Faces.head())
 	_dist.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_hint = _label("", 38, Color.WHITE, 12)
+	_hint = _label("", 46, Color.WHITE, 13)
 	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_msg()
@@ -177,7 +179,8 @@ func _layout() -> void:
 	_place_goals()
 	for c in [_title, _over, _pause]:
 		c.size = size
-	_title_box.offset_top = _top + 34.0
+	_title_box.offset_top = _top + 74.0  # clear of the gear and the shells
+	_logo.custom_minimum_size.y = clampf(size.y * 0.20 + 18.0, 265.0, LOGO_TALL)
 	_place_sheet()
 	_place_pause()
 
@@ -231,13 +234,13 @@ func _build_msg() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(v)
-	_msg_head = Slip3Ui.label("", 34, INK)
+	_msg_head = Faces.set_on(Slip3Ui.label("", 34, INK), Faces.head())
 	_msg_sub = Slip3Ui.label("", 26, Color(INK, 0.85))
 	for l: Label in [_msg_head, _msg_sub]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # say() gets it translated
 		v.add_child(l)
 	_msg_pay = Slip3Ui.hbox(4)
-	_msg_pay.add_child(Slip3Ui.label("", 32, INK))
+	_msg_pay.add_child(Faces.set_on(Slip3Ui.label("", 32, INK), Faces.head()))
 	_msg_pay.add_child(ShellIcon.new(44.0))
 	h.add_child(_msg_pay)
 	_msg.resized.connect(_place_msg)
@@ -329,7 +332,7 @@ func _build_goals() -> void:
 	var words := Slip3Ui.vbox(2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	_next_head = Slip3Ui.label("", 32, INK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_next_head = Faces.set_on(Slip3Ui.label("", 32, INK, HORIZONTAL_ALIGNMENT_LEFT, true), Faces.head())
 	_next_tip = Slip3Ui.label("", 26, Color(INK, 0.85), HORIZONTAL_ALIGNMENT_LEFT, true)
 	for l: Label in [_next_head, _next_tip]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -385,26 +388,21 @@ func _build_title() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_title_box = box
-	box.add_theme_constant_override("separation", -34)  # the swimmer's face is just below
+	box.add_theme_constant_override("separation", 10)  # the swimmer's face is just below
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(box)
-	var t1 := _label("FIN", 150, Color.WHITE, 26)
-	var t2 := _label("PANIC!", 130, Color("ffd23f"), 26)
-	t2.rotation_degrees = -4.0
-	t2.pivot_offset = Vector2(360, 70)
-	var tag := _label(tr("How far can you swim before\nthe shark gets you?"), 30, Color.WHITE, 10)
-	_title_tag = tag
-	_title_best = Slip3Ui.label("", 28, INK)
+	var logo := TextureRect.new()  # tools/brand/r3
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(logo)
+	_logo = logo
+	_title_best = Faces.set_on(Slip3Ui.label("", 28, INK), Faces.head())
 	_title_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title_pill = _pill_of(_title_best, CREAM)
-	for l: Label in [t1, t2, tag]:
-		l.get_parent().remove_child(l)
-		box.add_child(l)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 64
 	box.add_child(_title_pill)
-	box.add_child(gap)
-	box.move_child(gap, 2)
 
 
 ## A label in a small round pill, centred.
@@ -436,7 +434,7 @@ func _build_over() -> void:
 	_over.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_over)
 	_over_head = _label("", 130, Color.WHITE, 30)
-	_over_by = _label("", 32, Color.WHITE, 11)
+	_over_by = Faces.set_on(_label("", 32, Color.WHITE, 11), Faces.text())
 	for l: Label in [_over_head, _over_by]:
 		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		l.get_parent().remove_child(l)
@@ -455,7 +453,7 @@ func _build_over() -> void:
 	_over_best = Slip3Ui.label("", 32, Color(INK, 0.8))
 	_over_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	h.add_child(_over_best)
-	_over_new = _pill_of(Slip3Ui.label("NEW BEST!", 34, INK), GOLD)
+	_over_new = _pill_of(Faces.set_on(Slip3Ui.label("NEW BEST!", 34, INK), Faces.shout()), GOLD)
 	h.add_child(_over_new)
 	var earned := Slip3Ui.hbox(8)
 	earned.add_child(ShellIcon.new(64.0))
@@ -549,6 +547,7 @@ func _place_pause() -> void:
 ## A big on/off button: green when on.
 func _switch(text: String, key: String, setter: Callable) -> Button:
 	var b := Slip3Ui.button("", GREEN, 30)
+	b.add_theme_font_override("font", Faces.button(30))
 	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	b.custom_minimum_size.y = 128
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -727,9 +726,11 @@ func _worth_showing(goals: Array[Dictionary]) -> Array[Dictionary]:
 ## first comes up costs frames.
 func _warm_type() -> void:
 	var made: Array[Label] = []
-	# size, outline: the distance, the hint, the pops, then the message slot and the cards
-	for like: Array in [[60, 0], [130, 30], [38, 12], [40, 16], [34, 0], [32, 0], [28, 0], [26, 0]]:
+	# size, outline, face: the distance, the hint, the pops, then the message slot and the cards
+	for like: Array in [[60, 0, Faces.head()], [130, 30, Faces.shout()], [46, 13, Faces.shout()], [40, 16, Faces.shout()],
+			[34, 0, Faces.head()], [32, 11, Faces.text()], [32, 0, Faces.head()], [28, 0, Faces.head()], [26, 0, Faces.text()]]:
 		var l := _label("ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n0123456789 !?.,:'·+-", like[0], Color.WHITE, like[1])
+		Faces.set_on(l, like[2])
 		l.modulate.a = 0.012
 		made.append(l)
 	for i in 3:
@@ -756,7 +757,6 @@ func reset(s: RunSim, v: OceanView, title: bool) -> void:
 	_over.visible = false
 	_pause.visible = false
 	_title.visible = title
-	_title_tag.visible = s.best <= 0.0
 	_title_pill.visible = s.best > 0.0
 	_title_best.text = tr("Best %s m") % Slip3Ui.fmt_int(int(s.best))
 	refresh_shop()
@@ -771,7 +771,7 @@ func _go_words() -> String:
 # --- Messages --------------------------------------------------------------------------------------------------
 
 func hint(text: String, seconds := 3.0) -> void:
-	UiBits.fit(_hint, text, 38, 340.0 if show_title else size.x - 80.0)  # the title has the wardrobe button beside it
+	UiBits.fit(_hint, text, 46, 340.0 if show_title else size.x - 80.0)  # the title has the wardrobe button beside it
 	_hint_t = seconds
 
 
@@ -914,10 +914,10 @@ func _draw() -> void:
 			_draw_arc_low()
 			_draw_shark_marker()
 			_draw_boat_markers()
-			_draw_best(font)
-			_draw_island_tag(font)
+			_draw_best(Faces.head())
+			_draw_island_tag(Faces.head())
 		_draw_held()
-		_draw_float(font)
+		_draw_float(Faces.text())
 	if _thumb_on and not _over.visible and not _pause.visible:
 		_draw_thumb()
 	for p in _pops:

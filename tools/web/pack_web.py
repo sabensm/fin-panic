@@ -10,7 +10,7 @@ exported it; this step is only for hosts with these limits.
 """
 import base64, gzip, os, shutil, sys
 
-SHIM = r"""<meta name="claude:search" content="Fin Panic is a one-thumb arcade swimming game: swim as far as you can while goofy cartoon sharks chase you one at a time, and rest on little islands to refill your stamina. Drag to steer, flick up to dash. An endless runner played top-down on bright tropical water.">
+SHIM = r"""<meta name="claude:search" content="Chomp Chase is a one-thumb arcade swimming game: swim as far as you can while goofy cartoon sharks chase you one at a time, and rest on little islands to refill your stamina. Drag to steer, flick up to dash. An endless runner played top-down on bright tropical water.">
 <script>window.FP_DATA = {};</script>
 <script src="index.wasm.js"></script>
 <script src="index.pck.js"></script>

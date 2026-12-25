@@ -1,4 +1,8 @@
-# Fin Panic
+# Chomp Chase (called Fin Panic until 2026-12-24)
+
+**The name:** players see Chomp Chase everywhere (`config/name`, title logo, icon). Code, repo, Xcode scheme and bundle id keep "finpanic" on purpose (Mike: "We don't need to update everything in code").
+**Icon and logo (Mike picked them 2026-12-25):** `icon.png` (App Store, not in the pack), `assets/ui/brand/logo.png` (title: the letters alone), `splash.png` (loading screen: the full logo with shark and splash; the same picture is in `ios/launch/` for the iOS launch screen, change both), `app_icon.png` (small copy). Made in Blender by `tools/brand/r3/` (its README has the commands), full size in `art/source/brand/round3/`.
+Rules he set: the title screen gets the plain letters, no shark, foam or drops ("something more basic"); friendly, never scary (no open throat, nobody in a mouth, round teeth), no pool or floats, and no letter drawn as a shark's mouth.
 
 Godot 4.7.2 game for the iOS App Store, made from `sabensm/godot-ios-template` on 2026-12-21. One-thumb endless swim:
 get as far as you can while goofy sharks hunt you one at a time; rest on islands to refill stamina. Score = metres.
@@ -91,7 +95,8 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 - Item pictures: `assets/ui/items/<id>.png` through `UiPics.pic(id)`, rendered from the real models by `tools/shots/items.tscn` (command in `items.gd`).
   After adding or recolouring an item: run it, import, set `mipmaps/generate=true` in new `.import` files, import again.
 - Words: all UI text goes through `tr()` / `# i18n` and is translated in `locale/*.po` (de es fr ja ko pt_BR; no native speaker has checked them).
-  Fredoka has no Japanese or Korean: `assets/fonts/fallback_*.tres` (iOS system fonts) are set as its fallbacks in the `.import`.
+  Fonts (Mike, 2026-12-25; bible UI-1): `scripts/ui/faces.gd`: `shout()` Shrikhand, `head()` Caprasimo, `text()` Nunito Black. `Faces.install()` maps them onto the kit's weights (900, 800, 700);
+  a label under 44 gets the small text face unless `Faces.set_on` says otherwise. None has Japanese or Korean: `assets/fonts/fallback_*.tres` (iOS system fonts) are set as fallbacks in each `.import`.
 - **Shells, goals, wardrobe (2026-12-21, Mike OK'd):** the reason to swim again. Shells are earned by swimming; Mike wants
   Seas (whole-world themes, very expensive) and paid shell packs later (bible TH-5), neither built yet. `RunSim._add_shells` puts them on the risky line (buoy gaps, the net, whirlpools, boat rows, trails away from the
   island) with their own seeded rng, so they never change a seed's course; a perfect dodge pays `PERFECT_SHELLS`.
@@ -211,7 +216,7 @@ Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3
 - 720×1280 base viewport, `canvas_items` + `expand`: lay out UI with anchors, never hardcode the size. Touch via `InputEventScreenTouch/Drag`.
 - `application/short_version` is the marketing version; bump it per App Store release.
 - iOS Simulator arm64 template patch: after a Godot upgrade, rebuild (`scons platform=ios target=template_debug simulator=yes arch=arm64` in `~/Development/godot-src`) and lipo into `export_templates/<ver>/ios.zip`.
-- `icon.png` (1024², no alpha) comes from `tools/make_icon.gd` until real art replaces it. First App Store submission needs the bundle id registered + an ASC app record.
+- `icon.png` (1024², no alpha) is the real icon, from `tools/brand/r3/`; don't run `tools/make_icon.gd`, it overwrites it with the placeholder. First App Store submission needs the bundle id registered + an ASC app record.
 
 ## Art direction
 @docs/art/ART_BIBLE.md

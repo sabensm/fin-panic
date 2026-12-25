@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dm60870lmymgl"
-path="res://.godot/imported/fredoka-700.woff2-d796e118baa75951e46ee4fdc77198f3.fontdata"
+uid="uid://qwsiw4n4a31r"
+path="res://.godot/imported/caprasimo.ttf-45491dd0d4ba2aa15b7f1c7f5b902a87.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/fredoka-700.woff2"
-dest_files=["res://.godot/imported/fredoka-700.woff2-d796e118baa75951e46ee4fdc77198f3.fontdata"]
+source_file="res://assets/fonts/caprasimo.ttf"
+dest_files=["res://.godot/imported/caprasimo.ttf-45491dd0d4ba2aa15b7f1c7f5b902a87.fontdata"]
 
 [params]
 

@@ -10,13 +10,13 @@ config_version=5
 
 [application]
 
-config/name="Fin Panic"
+config/name="Chomp Chase"
 config/version="1.0.0"
 run/main_scene="res://addons/slip3/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-boot_splash/bg_color=Color(0.1137, 0.5608, 0.6902, 1)
+boot_splash/bg_color=Color(0.2471, 0.6275, 0.9333, 1)
 boot_splash/show_image=false
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/brand/app_icon.png"
 
 [autoload]
 
@@ -75,7 +75,7 @@ rim_dir={
 }
 rim_col={
 "type": "vec3",
-"value": Vector3(0.8, 0.95, 1.0)
+"value": Vector3(0.8, 0.95, 1)
 }
 air_col={
 "type": "vec3",
