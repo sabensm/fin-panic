@@ -108,7 +108,6 @@ var _title_best: Label
 var _title_pill: PanelContainer
 var _title_box: VBoxContainer
 var _logo: TextureRect
-var _title_tag: Label
 var _shells: PanelContainer  ## top right: this run's shells, or on the title what there is to spend
 var _shells_n := -1
 var _shells_pop := 0.0
@@ -400,13 +399,9 @@ func _build_title() -> void:
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(logo)
 	_logo = logo
-	var tag := _label(tr("How far can you swim before\nthe shark gets you?"), 30, Color.WHITE, 10)
-	_title_tag = tag
 	_title_best = Slip3Ui.label("", 28, INK)
 	_title_best.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title_pill = _pill_of(_title_best, CREAM)
-	tag.get_parent().remove_child(tag)
-	box.add_child(tag)
 	box.add_child(_title_pill)
 
 
@@ -759,7 +754,6 @@ func reset(s: RunSim, v: OceanView, title: bool) -> void:
 	_over.visible = false
 	_pause.visible = false
 	_title.visible = title
-	_title_tag.visible = s.best <= 0.0
 	_title_pill.visible = s.best > 0.0
 	_title_best.text = tr("Best %s m") % Slip3Ui.fmt_int(int(s.best))
 	refresh_shop()
