@@ -52,11 +52,22 @@ static BOOL s3a_sdk_started = NO;
 @property(nonatomic) BOOL earned;
 @property(nonatomic) BOOL loading;
 @property(nonatomic) double retry;
+@property(nonatomic, strong) NSDate *loadedAt;
+- (void)dropIfStale;
 - (void)load;
 - (void)showFrom:(UIViewController *)vc;
 @end
 
 @implementation S3AdSlot
+
+// A loaded ad is good for an hour (developers.google.com/admob/ios/rewarded and /interstitial, read 2026-12-26):
+// let it go a little before that and fetch a fresh one.
+- (void)dropIfStale {
+	if (self.ad != nil && -self.loadedAt.timeIntervalSinceNow > 55.0 * 60.0) {
+		self.ad = nil;
+		[self load];
+	}
+}
 
 - (void)loaded:(id<GADFullScreenPresentingAd>)ad error:(NSError *)error {
 	self.loading = NO;
@@ -71,6 +82,7 @@ static BOOL s3a_sdk_started = NO;
 	}
 	self.retry = 0.0;
 	self.ad = ad;
+	self.loadedAt = [NSDate date];
 	self.ad.fullScreenContentDelegate = self;
 }
 
@@ -208,6 +220,7 @@ void Slip3Ads::emit_tracking_done(bool p_allowed) {
 
 bool Slip3Ads::is_ready(const String &p_placement) {
 	S3AdSlot *slot = s3a_slots[s3a_ns(p_placement)];
+	[slot dropIfStale];
 	return slot != nil && slot.ad != nil;
 }
 

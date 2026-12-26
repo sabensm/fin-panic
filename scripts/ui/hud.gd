@@ -13,6 +13,7 @@ signal pause_pressed
 signal feel_changed
 signal song_changed
 signal shop_pressed
+signal double_pressed  ## watch an ad for the run's shells again
 
 const LOGO := preload("res://assets/ui/brand/logo.png")
 const LOGO_TALL := 330.0  ## on a tall phone; less on short screens, to keep off the swimmer's face
@@ -116,6 +117,10 @@ var _goals_box: PanelContainer  ## shown while resting
 var _goals_list: GoalList
 var _over_shells: Label
 var _over_goals: GoalList
+var _double: Button  ## "watch an ad" for the shells again
+var _double_words: Label
+var _double_shell: ShellIcon
+var _earned := 0
 var _top := 0.0  ## safe-area top inset
 
 
@@ -358,7 +363,7 @@ func show_goals(goals: Array[Dictionary]) -> void:
 
 ## A goal was just finished: it says so in the message slot, with what it paid.
 func goal_done(g: Dictionary) -> void:
-	say(Goals.text(g), "", 2.4, Say.NEWS, {"look": &"green", "pay": int(g.pay), "wait": true})
+	say(Goals.text(g), "", 2.4, Say.NEWS, {"look": &"green", "pay": int(g.pay) * Deals.mult(), "wait": true})
 
 
 func _step_goals(dt: float) -> void:
@@ -368,7 +373,7 @@ func _step_goals(dt: float) -> void:
 		if box.is_visible_in_tree() and box.size.y > box.get_combined_minimum_size().y + 1.0:
 			box.reset_size()
 	_shells.visible = not _over.visible
-	var n := Shop.wallet() if show_title else sim.shells
+	var n := Shop.wallet() if show_title else sim.shells * Deals.mult()
 	if n != _shells_n:
 		if n > _shells_n and _shells_n >= 0 and not show_title:
 			_shells_pop = 1.0
@@ -471,7 +476,9 @@ func _build_over() -> void:
 	_over_goals = GoalList.new()
 	well.add_child(_over_goals)
 	v.add_child(well)
-	v.add_child(Slip3Ui.spacer(10))
+	_build_double()
+	v.add_child(_double)
+	v.add_child(Slip3Ui.spacer(4))
 	var foot := Slip3Ui.hbox(16)
 	_over_shop = UiBits.pic_button(Vector2(146, 164))
 	_over_shop.pressed.connect(func() -> void:
@@ -489,6 +496,46 @@ func _build_over() -> void:
 	foot.add_child(_retry)
 	v.add_child(foot)
 	_sheet.resized.connect(_place_sheet)
+
+
+## Says what it is before it's pressed: an ad, and how many shells it pays (AdMob's rewarded policy,
+## support.google.com/admob/answer/7313578, read 2026-12-26).
+func _build_double() -> void:
+	_double = Slip3Ui.button("", GREEN, 34)
+	UiBits.paint(_double, GREEN, Color.WHITE, 32, 8)
+	_double.add_theme_stylebox_override("disabled", Slip3Ui.box(UiBits.SAND, 32, false))
+	_double.custom_minimum_size.y = 100
+	_double.pressed.connect(func() -> void:
+		if _sheet_t > TAP_GUARD:
+			double_pressed.emit())
+	var h := Slip3Ui.hbox(10)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_bottom = -6
+	_double.add_child(h)
+	_double_words = Slip3Ui.label("", 34, Color.WHITE)
+	_double_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	h.add_child(_double_words)
+	_double_shell = ShellIcon.new(52.0)
+	h.add_child(_double_shell)
+
+
+## The offer to double what the run earned; on = false hides it.
+func offer_double(on: bool) -> void:
+	_double.visible = on
+	_double.disabled = false
+	_double_shell.visible = true
+	_double_words.label_settings.font_color = Color.WHITE
+	UiBits.fit(_double_words, tr("Watch an ad: +%s") % Slip3Ui.fmt_int(_earned), 34, 500.0)
+
+
+## The ad paid: the number counts up to twice what it was.
+func doubled() -> void:
+	_double.disabled = true
+	_double_shell.visible = false
+	_double_words.label_settings.font_color = Color("14804a")
+	UiBits.fit(_double_words, tr("Shells doubled!"), 34, 500.0)
+	create_tween().tween_method(func(k: float) -> void: _over_shells.text = "+%s" % Slip3Ui.fmt_int(roundi(_earned * k)), 1.0, 2.0, 0.6)
 
 
 func _place_sheet() -> void:
@@ -682,6 +729,7 @@ func set_paused(on: bool, from_title := false) -> void:
 ## `earned`: shells from this run, goals included. `goals`: how the three stood at the end.
 func show_over(by: StringName, new_best: bool, best: float, earned: int, goals: Array[Dictionary]) -> void:
 	_clear_msgs()
+	_earned = earned
 	_over_shells.text = "+%s" % Slip3Ui.fmt_int(earned)
 	_over_goals.show_goals(_worth_showing(goals))
 	var words := [tr("GULP!"), tr("CHOMP!"), tr("NOM!"), tr("SNACK TIME!")]
@@ -814,7 +862,7 @@ func on_event(e: Dictionary) -> void:
 			say([tr("CLOSE CALL!"), tr("PHEW!"), tr("TOO CLOSE!"), tr("WHOA!")][randi() % 4], "", 0.9)
 		&"perfect":
 			_bar_t = 0.6
-			pop(tr("+%d shells") % Tune.PERFECT_SHELLS, Vector2(e.x, e.y), GOLD)
+			pop(tr("+%d shells") % (Tune.PERFECT_SHELLS * Deals.mult()), Vector2(e.x, e.y), GOLD)
 			if _tips_seen.has(&"perfect"):
 				say(tr("PERFECT!"), "", 0.9, Say.PRAISE, {"look": &"gold"})
 			else:

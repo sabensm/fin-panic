@@ -45,7 +45,12 @@ var shop: Wardrobe
 var tunes: Tunes
 var feel: Feel
 var _banked := 0  ## shells of this run already in the wallet
+var _swim_t0 := 0.0  ## the sim's clock when this swim began (it also runs on the title)
 var _bonus := 0  ## shells this run's goals paid (already in the wallet)
+var _earned := 0  ## what the results say this run made
+var _new_best := false
+var _leaving := false  ## between the results and the next swim: an ad or the starter offer may be up
+var _asked := false  ## the tracking question has had its turn this launch
 var _counts := true  ## false in debug runs that start far out: they earn nothing
 
 
@@ -74,14 +79,80 @@ func _ready() -> void:
 	hud.feel_changed.connect(_apply_settings)
 	hud.song_changed.connect(func() -> void: tunes.choose())
 	hud.shop_pressed.connect(_open_shop)
+	hud.double_pressed.connect(_double_shells)
 	shop = Wardrobe.new()
 	layer.add_child(shop)
 	shop.closed.connect(_close_shop)
+	shop.shells_pressed.connect(func() -> void: _open_shells())
 	shop.try_on.connect(func(outfit: Dictionary, slot: StringName) -> void:
 		view.wear(outfit)
 		view.show_slot(slot, outfit))
 	goals = Goals.new(Save.get_value("goals", {}), float(Save.get_value("best", 0)))
+	Store.changed.connect(_on_store)
 	_new_run(true)
+	_start_services()
+
+
+# --- Shop and ads ------------------------------------------------------------------------------------------------
+
+## Once the title is up: the App Store's prices, then Apple's tracking question and the ads. The question comes at the same early
+## point every launch until it's answered (RELEASE.md, "Tracking question"); if they've already dived in, after that run instead.
+func _start_services() -> void:
+	while Slip3Boot.current != null:
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	Store.start()
+	Deals.settle()
+	if state in [State.TITLE, State.SHOP]:
+		await _ask_tracking()
+
+
+func _ask_tracking() -> void:
+	if _asked or autoplay:
+		return
+	_asked = true
+	await Ads.ask_tracking_early()
+
+
+func _on_store() -> void:
+	Deals.settle()
+	hud.refresh_shop()
+
+
+## The shell shop, or only the starter pack. Returns once it's closed.
+func _open_shells(starter := false) -> void:
+	var s := ShellShop.new()
+	hud.get_parent().add_child(s)
+	if starter:
+		s.pitch()
+	s.open()
+	await s.closed
+
+
+## An ad they asked for pays the run's shells a second time.
+func _double_shells() -> void:
+	if _leaving or state != State.OVER:
+		return
+	_leaving = true
+	var paid: bool = await Ads.show_rewarded(&"double_shells")
+	_leaving = false
+	if paid:
+		Save.add("shells", _earned)
+		Save.flush()
+		hud.doubled()
+		Feel.play(&"bank")
+
+
+## Between the results and the next swim: the starter offer when it's due, else an ad when one is due (never in the first 10
+## runs, never right after a new best; pacing in GameServices). A natural break, as AdMob asks of interstitials
+## (support.google.com/admob/answer/6066980, read 2026-12-26).
+func _between_swims() -> void:
+	await _ask_tracking()
+	var slot := Deals.starter_slot()
+	if slot != ReviewRules.SLOT_NONE:
+		Deals.note_shown(slot)
+		await _open_shells(true)
+	await Ads.break_moment(slot == ReviewRules.SLOT_NONE and not _new_best)
 
 
 ## The tuning sliders, from the saved settings.
@@ -119,6 +190,7 @@ func _new_run(title: bool) -> void:
 		title = false
 	_banked = 0
 	_bonus = 0
+	_swim_t0 = 0.0
 	_counts = Slip3.arg("--far") == ""
 	goals.start_run()
 	_apply_settings()
@@ -146,12 +218,20 @@ func _new_run(title: bool) -> void:
 
 
 func _on_retry() -> void:
+	if _leaving:
+		return
+	if state == State.OVER and not autoplay:
+		_leaving = true
+		await _between_swims()
+		_leaving = false
 	hud.hide_over()
 	Save.add("runs", 1)
 	_new_run(false)
 
 
 func _open_shop() -> void:
+	if _leaving:
+		return
 	if state == State.OVER:
 		hud.hide_over()
 		_new_run(true)
@@ -274,6 +354,7 @@ func _process(scaled_dt: float) -> void:
 			state = State.PLAY
 			_want_leave = true
 			hud.reset(sim, view, false)
+			_swim_t0 = sim.t
 			Save.add("runs", 1)
 	elif state == State.PLAY and sim.mode == RunSim.Mode.CAUGHT:  # nothing over the ending
 		hud.modulate.a = move_toward(hud.modulate.a, 0.0, dt / 0.12)
@@ -361,15 +442,18 @@ func _on_event(e: Dictionary) -> void:
 ## Finished goals pay at once.
 func _pay(done: Array[Dictionary]) -> void:
 	for g in done:
-		_bonus += int(g.pay)
-		Save.add("shells", int(g.pay))
+		var pay := int(g.pay) * Deals.mult()
+		_bonus += pay
+		Save.add("shells", pay)
 		hud.goal_done(g)
+		if not autoplay:
+			Analytics.track(&"goal_done", {"goal": String(g.id), "need": int(g.need), "pay": pay})
 
 
 ## Puts what this run has earned so far in the wallet and saves, so nothing is lost if the app goes away.
 func _bank() -> void:
 	if _counts and sim.shells > _banked:
-		Save.add("shells", sim.shells - _banked)
+		Save.add("shells", (sim.shells - _banked) * Deals.mult())
 		_banked = sim.shells
 	Save.set_value("goals", goals.to_dict())
 	Save.flush()
@@ -384,7 +468,20 @@ func _record_run() -> Array[Dictionary]:
 		Save.set_value("islands_best", sim.islands_reached)
 	var stood := goals.end_run(float(Save.get_value("best", 0)))
 	_bank()
+	_track_run()
 	return stood
+
+
+## Analytics: one event per swim, never a bot's or a debug run that started far out. Seconds include resting on islands.
+## The privacy policy (slip3studios.com/chomp-chase/privacy/) lists every kind of event: a new kind needs a line there.
+func _track_run() -> void:
+	if autoplay or not _counts:
+		return
+	var caught := sim.mode == RunSim.Mode.CAUGHT
+	Analytics.track(&"run_end", {"run": int(Save.get_value("runs", 0)), "distance": int(sim.dist),
+		"seconds": roundi(sim.t - _swim_t0), "how": "caught" if caught else "quit",
+		"shark": String(_caught_by) if caught else "", "shells": sim.shells * Deals.mult(), "goal_shells": _bonus,
+		"new_best": sim.dist > _was_best and sim.dist > 0.0, "islands": sim.islands_reached, "perfects": sim.perfects})
 
 
 func _finish_run() -> void:
@@ -393,7 +490,11 @@ func _finish_run() -> void:
 	var new_best := sim.dist > _was_best and sim.dist > 0.0
 	var stood := _record_run()
 	hud.first_run = int(Save.get_value("runs", 0)) < 2
-	hud.show_over(_caught_by, new_best and _was_best > 0.0, maxf(_was_best, sim.dist), sim.shells + _bonus, stood)
-	if sim.shells + _bonus > 0:
+	_new_best = new_best and _was_best > 0.0
+	_earned = sim.shells * Deals.mult() + _bonus if _counts else 0
+	Deals.note_run(int(Save.get_value("runs", 0)), _new_best)
+	hud.show_over(_caught_by, _new_best, maxf(_was_best, sim.dist), _earned, stood)
+	hud.offer_double(_earned >= Deals.DOUBLE_FROM and Ads.can_reward(&"double_shells") and (Ads.has_sdk() or OS.is_debug_build()))
+	if _earned > 0:
 		Feel.play(&"bank")
 	_over_t = 0.01 if autoplay else -1.0

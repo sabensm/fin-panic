@@ -104,7 +104,13 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
   not done in `GIVE_UP` runs (or one that adds up and hasn't moved for as long) is swapped and comes back a step easier: goals should keep paying about 5 a run for good. `scripts/shop.gd`: `PRICES`; every item that isn't free needs one (tested).
   `scripts/ui/wardrobe.gd`: try on for free, buy, wear. main.gd pays goals at once and banks shells at the end, on quit and when the
   app goes away (`_bank`). Bots earn about 10 (casual) to 20 (decent) a run, plus goals. Beaches cost what clothes do (Mike, 2026-12-23: "just introductions"): the ladder is in `shop.gd`. Look: `SHOP=hat TRY=hat_duck SHELLS=230` with shots.tscn; also `PAUSE=1`, `BEST=640`, `NOHUD=1`.
-  Kept free for later: Seas as the third button at the wardrobe's top left (and the title's left side), a "+" for shell packs by the wallet.
+  Kept free for later: Seas as the third button at the wardrobe's top left (and the title's left side).
+- **Purchases and ads (2026-12-26):** `scripts/deals.gd` = the rules (doubler, starter pack and its one 48 h window, what is never sold: anything that changes distance);
+  products, amounts, placements and pacing in `game_services.gd`; screens in `scripts/ui/shell_shop.gd` (the shop, `pitch()` = the starter offer). Shell amounts shown anywhere go through
+  `Deals.mult()`. `main.gd` "Shop and ads": the tracking question after the title is up, `_double_shells` (rewarded), `_between_swims` (offer or interstitial, only on "Swim again": none in the first 10 runs, none after a new best).
+  App Store Connect app 6852534602 "Chomp Chase: Shark Swim" (SKU chompchase); its 8 purchases are priced and Ready to Submit, sold everywhere except mainland China, South Korea and Vietnam (copied from Sorry, Mayor).
+  RevenueCat project proj121937b8, app app1b2fc27465, entitlements `no_ads` and `doubler`. AdMob app "Chomp Chase" ca-app-pub-8021562128267909~7682384471 (Slip3 account), two units in `AD_UNITS`; debug builds load Google's test ads. `./build.sh archive` refuses empty or sample ids. PostHog project "Chomp Chase" 847829 (IPs discarded); the game's own events: `run_end`, `goal_done`, `item_bought`, `song_picked`, `shells_bought`, `starter_offer_opened`; a new kind also needs a line in the privacy policy (slip3-site). Desktop debug fakes the store and ads.
+  Look: `MONEY=shop|starter|both` or `WHEN=caught DOUBLED=1` with shots.tscn. Test: `tools/tests/deals_test.gd`.
 - **Controls (2026-12-21, Mike rejected fixed-distance flick darts: "I don't like the swipes that go a set amount of space";
   he compared hold with a drag scheme and picked **hold**: "Hold feels better", with "full range of motion"; drag is gone):**
   thumb down swims, it points any way round (even back), further = faster for more stamina (he likes this), lifted =
@@ -167,7 +173,7 @@ goofy not scary, arcade, simple with room to grow; not made for or marketed to k
 # Template notes (from godot-ios-template)
 
 Godot 4.7 game, **Mobile renderer**, iOS-first, portrait, **60 fps target on device**. Made from `sabensm/godot-ios-template`.
-Bundle id `com.slip3studios.finpanic` · Xcode scheme `FinPanic` · team `668BC3L62G` · GitHub `sabensm/finpanic` (private).
+Bundle id `com.slip3studios.chompchase` · Xcode scheme `FinPanic` · team `668BC3L62G` · GitHub `sabensm/finpanic` (private).
 
 ## Folder map
 - `scenes/main.tscn` main scene · `scenes/test/art_test.tscn` art test bed (game camera, default env) · `scripts/` GDScript

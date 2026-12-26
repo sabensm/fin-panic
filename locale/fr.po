@@ -231,13 +231,45 @@ msgstr "Morse"
 msgid "Silver Fox"
 msgstr "Renard argenté"
 
-#: scripts/game_services.gd:150
+#: scripts/game_services.gd:164
 msgid ""
 "Getting things ready.\n"
 "This only happens once."
 msgstr ""
 "Préparation en cours.\n"
 "Cela n'arrive qu'une fois."
+
+#: scripts/game_services.gd:88 scripts/ui/shell_shop.gd:166
+msgid "Remove Ads"
+msgstr "Supprimer les pubs"
+
+#: scripts/game_services.gd:89
+msgid "Shell Doubler"
+msgstr "Doubleur de coquillages"
+
+#: scripts/game_services.gd:90
+msgid "New Swimmer Pack"
+msgstr "Pack de bienvenue"
+
+#: scripts/game_services.gd:92
+msgid "Handful of Shells"
+msgstr "Poignée de coquillages"
+
+#: scripts/game_services.gd:93
+msgid "Bucket of Shells"
+msgstr "Seau de coquillages"
+
+#: scripts/game_services.gd:94
+msgid "Beach Bag of Shells"
+msgstr "Sac de plage de coquillages"
+
+#: scripts/game_services.gd:95
+msgid "Boatload of Shells"
+msgstr "Bateau de coquillages"
+
+#: scripts/game_services.gd:96
+msgid "Treasure Chest of Shells"
+msgstr "Coffre de coquillages"
 
 #: scripts/goals.gd:17
 msgid "Swim %d m in one run"
@@ -355,79 +387,91 @@ msgstr "Il te lance des débris. Guette ce qui tremble !"
 msgid "DONE!"
 msgstr "RÉUSSI !"
 
-#: scripts/ui/hud.gd:1001
+#: scripts/ui/hud.gd:1018
+msgid "TIRED!"
+msgstr "FATIGUE !"
+
+#: scripts/ui/hud.gd:1052
 msgid "BEST IN %s m"
 msgstr "RECORD À %s m"
 
-#: scripts/ui/hud.gd:31
+#: scripts/ui/hud.gd:32
 msgid "The Great White got you"
 msgstr "Le Grand Blanc t'a eu"
 
-#: scripts/ui/hud.gd:317
+#: scripts/ui/hud.gd:322
 msgid "Wardrobe"
 msgstr "Garde-robe"
 
-#: scripts/ui/hud.gd:32
+#: scripts/ui/hud.gd:33
 msgid "The Hammerhead got you"
 msgstr "Le Requin-Marteau t'a eu"
 
-#: scripts/ui/hud.gd:33
+#: scripts/ui/hud.gd:34
 msgid "The Tiger Shark got you"
 msgstr "Le Requin-Tigre t'a eu"
 
-#: scripts/ui/hud.gd:34
+#: scripts/ui/hud.gd:35
 msgid "The Bull Shark got you"
 msgstr "Le Requin-Bouledogue t'a eu"
 
-#: scripts/ui/hud.gd:35
+#: scripts/ui/hud.gd:36
 msgid "A shark got you"
 msgstr "Un requin t'a eu"
 
-#: scripts/ui/hud.gd:41
+#: scripts/ui/hud.gd:42
 msgid "Swerve when its fin sinks"
 msgstr "Vire quand son aileron plonge"
 
-#: scripts/ui/hud.gd:42
+#: scripts/ui/hud.gd:43
 msgid "Slip behind its head"
 msgstr "Passe derrière sa tête"
 
-#: scripts/ui/hud.gd:43
+#: scripts/ui/hud.gd:44
 msgid "It gets ahead, then charges"
 msgstr "Il te dépasse, puis il charge"
 
-#: scripts/ui/hud.gd:44
+#: scripts/ui/hud.gd:45
 msgid "It rams junk at you"
 msgstr "Il te lance des débris"
 
-#: scripts/ui/hud.gd:456 scripts/ui/hud.gd:803
+#: scripts/ui/hud.gd:461 scripts/ui/hud.gd:854
 msgid "NEW BEST!"
 msgstr "NOUVEAU RECORD !"
 
-#: scripts/ui/hud.gd:485
+#: scripts/ui/hud.gd:492
 msgid "SWIM AGAIN"
 msgstr "REJOUER"
 
-#: scripts/ui/hud.gd:516 scripts/ui/hud.gd:673
+#: scripts/ui/hud.gd:529
+msgid "Watch an ad: +%s"
+msgstr "Regarder une pub : +%s"
+
+#: scripts/ui/hud.gd:537
+msgid "Shells doubled!"
+msgstr "Coquillages doublés !"
+
+#: scripts/ui/hud.gd:563 scripts/ui/hud.gd:721
 msgid "Paused"
 msgstr "Pause"
 
-#: scripts/ui/hud.gd:520
+#: scripts/ui/hud.gd:567
 msgid "Sound"
 msgstr "Son"
 
-#: scripts/ui/hud.gd:521
+#: scripts/ui/hud.gd:568
 msgid "Haptics"
 msgstr "Vibrations"
 
-#: scripts/ui/hud.gd:525
+#: scripts/ui/hud.gd:572
 msgid "Back to the beach"
 msgstr "Retour à la plage"
 
-#: scripts/ui/hud.gd:528
+#: scripts/ui/hud.gd:575
 msgid "More settings"
 msgstr "Plus de réglages"
 
-#: scripts/ui/hud.gd:531
+#: scripts/ui/hud.gd:578
 msgid ""
 "Hold to swim, point any way.\n"
 "Push further to sprint, lift to float."
@@ -435,297 +479,322 @@ msgstr ""
 "Maintiens pour nager, dans tous les sens.\n"
 "Pousse plus loin pour sprinter, lâche pour flotter."
 
-#: scripts/ui/hud.gd:556 scripts/ui/hud.gd:577
+#: scripts/ui/hud.gd:604 scripts/ui/hud.gd:625
 msgid "Off"
 msgstr "Non"
 
-#: scripts/ui/hud.gd:556
+#: scripts/ui/hud.gd:604
 msgid "On"
 msgstr "Oui"
 
-#: scripts/ui/hud.gd:571
+#: scripts/ui/hud.gd:619
 msgid "Music"
 msgstr "Musique"
 
-#: scripts/ui/hud.gd:577
+#: scripts/ui/hud.gd:625
 msgid "Random"
 msgstr "Aléatoire"
 
-#: scripts/ui/hud.gd:673
+#: scripts/ui/hud.gd:721
 msgid "Settings"
 msgstr "Réglages"
 
-#: scripts/ui/hud.gd:676
+#: scripts/ui/hud.gd:724
 msgid "DONE"
 msgstr "OK"
 
-#: scripts/ui/hud.gd:676
+#: scripts/ui/hud.gd:724
 msgid "RESUME"
 msgstr "REPRENDRE"
 
-#: scripts/ui/hud.gd:686
+#: scripts/ui/hud.gd:735
 msgid "CHOMP!"
 msgstr "CROC !"
 
-#: scripts/ui/hud.gd:686
+#: scripts/ui/hud.gd:735
 msgid "GULP!"
 msgstr "GLOUPS !"
 
-#: scripts/ui/hud.gd:686
+#: scripts/ui/hud.gd:735
 msgid "NOM!"
 msgstr "MIAM !"
 
-#: scripts/ui/hud.gd:686
+#: scripts/ui/hud.gd:735
 msgid "SNACK TIME!"
 msgstr "À TABLE !"
 
-#: scripts/ui/hud.gd:689 scripts/ui/hud.gd:877 scripts/ui/hud.gd:1117
+#: scripts/ui/hud.gd:738 scripts/ui/hud.gd:928 scripts/ui/hud.gd:1168
 msgid "%s m"
 msgstr "%s m"
 
-#: scripts/ui/hud.gd:690 scripts/ui/hud.gd:758
+#: scripts/ui/hud.gd:739 scripts/ui/hud.gd:809
 msgid "Best %s m"
 msgstr "Record %s m"
 
-#: scripts/ui/hud.gd:765
+#: scripts/ui/hud.gd:816
 msgid "Hold to swim!"
 msgstr "Maintiens pour nager !"
 
-#: scripts/ui/hud.gd:786
+#: scripts/ui/hud.gd:837
 msgid "Safe!"
 msgstr "Sauvé !"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:846
 msgid "Point any way, even back"
 msgstr "Dans tous les sens, même en arrière"
 
-#: scripts/ui/hud.gd:795
+#: scripts/ui/hud.gd:846
 msgid "Push further to sprint · Lift to float"
 msgstr "Pousse plus loin : sprint · Lâche : flotter"
 
-#: scripts/ui/hud.gd:797
+#: scripts/ui/hud.gd:848
 msgid "Next up: %s"
 msgstr "À suivre : %s"
 
-#: scripts/ui/hud.gd:806
+#: scripts/ui/hud.gd:857
 msgid "+STAMINA"
 msgstr "+ÉNERGIE"
 
-#: scripts/ui/hud.gd:807
+#: scripts/ui/hud.gd:858
 msgid "INNER TUBE!"
 msgstr "BOUÉE !"
 
-#: scripts/ui/hud.gd:808
+#: scripts/ui/hud.gd:859
 msgid "INK CLOUD!"
 msgstr "NUAGE D'ENCRE !"
 
-#: scripts/ui/hud.gd:809
+#: scripts/ui/hud.gd:860
 msgid "SURF'S UP!"
 msgstr "SURF !"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:862
 msgid "CLOSE CALL!"
 msgstr "C'ÉTAIT JUSTE !"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:862
 msgid "PHEW!"
 msgstr "OUF !"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:862
 msgid "TOO CLOSE!"
 msgstr "TROP PRÈS !"
 
-#: scripts/ui/hud.gd:811
+#: scripts/ui/hud.gd:862
 msgid "WHOA!"
 msgstr "WAOUH !"
 
-#: scripts/ui/hud.gd:814
+#: scripts/ui/hud.gd:865
 msgid "+%d shells"
 msgstr "+%d coquillages"
 
-#: scripts/ui/hud.gd:816 scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:867 scripts/ui/hud.gd:870
 msgid "PERFECT!"
 msgstr "PARFAIT !"
 
-#: scripts/ui/hud.gd:819
+#: scripts/ui/hud.gd:870
 msgid "Near misses give you stamina"
 msgstr "Esquiver de justesse rend de l'énergie"
 
-#: scripts/ui/hud.gd:821
+#: scripts/ui/hud.gd:872
 msgid "Too tired!"
 msgstr "Trop fatigué !"
 
-#: scripts/ui/hud.gd:825
+#: scripts/ui/hud.gd:876
 msgid "Turn hard when the red lane locks!"
 msgstr "Vire à fond quand la bande rouge se fige !"
 
-#: scripts/ui/hud.gd:827
+#: scripts/ui/hud.gd:878
 msgid "SAVED BY THE TUBE!"
 msgstr "SAUVÉ PAR LA BOUÉE !"
 
-#: scripts/ui/hud.gd:829
+#: scripts/ui/hud.gd:880
 msgid "Ouch! Jelly!"
 msgstr "Aïe ! Méduse !"
 
-#: scripts/ui/hud.gd:831
+#: scripts/ui/hud.gd:882
 msgid "BONK!"
 msgstr "BONG !"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:884
 msgid "Find an island or a coconut"
 msgstr "Trouve une île ou une noix de coco"
 
-#: scripts/ui/hud.gd:833
+#: scripts/ui/hud.gd:884
 msgid "Out of breath!"
 msgstr "À bout de souffle !"
 
-#: scripts/ui/hud.gd:835
+#: scripts/ui/hud.gd:886
 msgid "THE SEA IS DIPPING..."
 msgstr "LA MER SE CREUSE..."
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:888
 msgid "MEGALODON WAVE!"
 msgstr "VAGUE DU MÉGALODON !"
 
-#: scripts/ui/hud.gd:837
+#: scripts/ui/hud.gd:888
 msgid "Sprint as it reaches you"
 msgstr "Sprinte quand elle t'atteint"
 
-#: scripts/ui/hud.gd:839
+#: scripts/ui/hud.gd:890
 msgid "WAVE RIDER!"
 msgstr "ROI DE LA VAGUE !"
 
-#: scripts/ui/hud.gd:841
+#: scripts/ui/hud.gd:892
 msgid "SWAMPED!"
 msgstr "SUBMERGÉ !"
 
-#: scripts/ui/hud.gd:843
+#: scripts/ui/hud.gd:894
 msgid "Boat!"
 msgstr "Bateau !"
 
-#: scripts/ui/hud.gd:843
+#: scripts/ui/hud.gd:894
 msgid "Swim behind it, or sprint past first"
 msgstr "Passe derrière, ou sprinte devant"
 
-#: scripts/ui/hud.gd:846
+#: scripts/ui/hud.gd:897
 msgid "WHAM!"
 msgstr "VLAN !"
 
-#: scripts/ui/hud.gd:848
+#: scripts/ui/hud.gd:899
 msgid "BOAT BONK!"
 msgstr "BING, LE BATEAU !"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:901
 msgid "Buoy line!"
 msgstr "Ligne de bouées !"
 
-#: scripts/ui/hud.gd:850
+#: scripts/ui/hud.gd:901
 msgid "Swim through a green gap"
 msgstr "Passe entre les bouées vertes"
 
-#: scripts/ui/hud.gd:852
+#: scripts/ui/hud.gd:903
 msgid "NET!"
 msgstr "FILET !"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:904
 msgid "Caught in a net!"
 msgstr "Pris dans un filet !"
 
-#: scripts/ui/hud.gd:853
+#: scripts/ui/hud.gd:904
 msgid "Push hard to tear free"
 msgstr "Pousse fort pour te libérer"
 
-#: scripts/ui/hud.gd:855
+#: scripts/ui/hud.gd:906
 msgid "Free!"
 msgstr "Libre !"
 
-#: scripts/ui/hud.gd:857
+#: scripts/ui/hud.gd:908
 msgid "Shark in the net!"
 msgstr "Requin dans le filet !"
 
-#: scripts/ui/hud.gd:859
+#: scripts/ui/hud.gd:910
 msgid "WHIRLPOOL!"
 msgstr "TOURBILLON !"
 
-#: scripts/ui/hud.gd:861
+#: scripts/ui/hud.gd:912
 msgid "Dizzy shark!"
 msgstr "Requin étourdi !"
 
-#: scripts/ui/hud.gd:892
+#: scripts/ui/hud.gd:943
 msgid "SPRINT NOW!"
 msgstr "SPRINTE !"
 
-#: scripts/ui/hud.gd:967
-msgid "TIRED!"
-msgstr "FATIGUE !"
+#: scripts/ui/shell_shop.gd:166
+msgid "%d h left"
+msgstr "Encore %d h"
 
-#: scripts/ui/wardrobe.gd:273
+#: scripts/ui/shell_shop.gd:24
+msgid "Shell shop"
+msgstr "Boutique"
+
+#: scripts/ui/shell_shop.gd:48
+msgid "Every shell you earn counts twice, for good"
+msgstr "Chaque coquillage gagné compte double, pour toujours"
+
+#: scripts/ui/shell_shop.gd:50
+msgid "Restore purchases"
+msgstr "Restaurer les achats"
+
+#: scripts/ui/shell_shop.gd:68 scripts/ui/shell_shop.gd:166
+msgid "%s shells"
+msgstr "%s coquillages"
+
+#: scripts/ui/shell_shop.gd:68
+msgid "No ads between swims"
+msgstr "Pas de pub entre les parties"
+
+#: scripts/ui/shell_shop.gd:81
+msgid "Worth %s · Save %d%%"
+msgstr "Valeur : %s · −%d%%"
+
+#: scripts/ui/shell_shop.gd:86
+msgid "Not now"
+msgstr "Pas maintenant"
+
+#: scripts/ui/shell_shop.gd:93
+msgid "One time only · %d h left"
+msgstr "Offre unique · encore %d h"
+
+#: scripts/ui/wardrobe.gd:296
 msgid "Nothing"
 msgstr "Rien"
 
-#: scripts/ui/wardrobe.gd:275
+#: scripts/ui/wardrobe.gd:298
 msgid "Hood Up"
 msgstr "Capuche mise"
 
-#: scripts/ui/wardrobe.gd:275
+#: scripts/ui/wardrobe.gd:298
 msgid "No Hat"
 msgstr "Sans chapeau"
 
-#: scripts/ui/wardrobe.gd:275
+#: scripts/ui/wardrobe.gd:298
 msgid "Skin"
 msgstr "Peau"
 
-#: scripts/ui/wardrobe.gd:279
+#: scripts/ui/wardrobe.gd:302
 msgid "ALL BARE"
 msgstr "SANS RIEN"
 
-#: scripts/ui/wardrobe.gd:279
+#: scripts/ui/wardrobe.gd:302
 msgid "CHOSEN"
 msgstr "CHOISI"
 
-#: scripts/ui/wardrobe.gd:279
+#: scripts/ui/wardrobe.gd:302
 msgid "WEARING IT"
 msgstr "DÉJÀ PORTÉ"
 
-#: scripts/ui/wardrobe.gd:282
+#: scripts/ui/wardrobe.gd:305
 msgid "TAKE IT OFF"
 msgstr "ENLEVER"
 
-#: scripts/ui/wardrobe.gd:284
+#: scripts/ui/wardrobe.gd:307
 msgid "CHOOSE"
 msgstr "CHOISIR"
 
-#: scripts/ui/wardrobe.gd:284
+#: scripts/ui/wardrobe.gd:307
 msgid "WEAR IT"
 msgstr "PORTER"
 
-#: scripts/ui/wardrobe.gd:287
+#: scripts/ui/wardrobe.gd:310
 msgid "BUY"
 msgstr "ACHETER"
 
-#: scripts/ui/wardrobe.gd:289
+#: scripts/ui/wardrobe.gd:312
 msgid "STILL NEED"
 msgstr "IL MANQUE"
 
-#: scripts/ui/wardrobe.gd:341
+#: scripts/ui/wardrobe.gd:366
 msgid "Chosen"
 msgstr "Choisi"
 
-#: scripts/ui/wardrobe.gd:341
+#: scripts/ui/wardrobe.gd:366
 msgid "Wearing"
 msgstr "Porté"
 
-#: scripts/ui/wardrobe.gd:343
+#: scripts/ui/wardrobe.gd:368
 msgid "Yours"
 msgstr "À toi"
 
 #: scripts/view/ocean_view.gd:769
 msgid "BEST"
 msgstr "RECORD"
-
-#~ msgid ""
-#~ "How far can you swim before\n"
-#~ "the shark gets you?"
-#~ msgstr ""
-#~ "Jusqu'où nageras-tu avant\n"
-#~ "que le requin t'attrape ?"
