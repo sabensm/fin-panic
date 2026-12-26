@@ -11,6 +11,7 @@ extends Node
 ## BITE=0,-5 (with WHEN=caught): the first shark catches you there, metres from the first island's middle. SKIP=0.6 touches that long after the bite.
 ## GOALS=3 (with WHEN=caught) finishes that many goals first: the tallest results sheet.
 ## PAUSE=1 opens the pause card (settings, on the title); BEST=640 sets the record before the run (use --debug-save=fresh).
+## MONEY=shop|starter|both opens the shell shop, the starter offer, or the shop with the offer on; DOUBLED=1 with WHEN=caught presses "watch an ad".
 ## NOHUD=1 hides every overlay (clean backgrounds for mockups).
 ## HEAVY=130000 lists what fills any shot with more triangles than that.
 ## env: EVERY (s, default 2), COUNT (default 12), START (s before the first, default 1.5)
@@ -65,6 +66,11 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if OS.get_environment("MONEY") != "" and _t > 0.5:
+		if OS.get_environment("MONEY") != "shop":
+			Deals.note_run(20, true)
+		_main.call("_open_shells", OS.get_environment("MONEY") == "starter")
+		OS.set_environment("MONEY", "")
 	if OS.get_environment("NOHUD") != "":
 		_main.hud.visible = false
 		_main.shop.modulate.a = 0.0
@@ -122,6 +128,9 @@ func _process(dt: float) -> void:
 			g.done = true
 			g.have = g.need
 		OS.set_environment("GOALS", "")
+	if OS.get_environment("DOUBLED") != "" and _main.get("state") == _main.State.OVER:
+		OS.set_environment("DOUBLED", "")
+		_main.hud.doubled()
 	if _when == "caught":
 		if held and held.mode == RunSim.Mode.CAUGHT:
 			_when = ""

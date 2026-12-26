@@ -1,6 +1,6 @@
 # Chomp Chase
 
-Godot 4.7 iOS game (Mobile renderer, portrait). Bundle id `com.slip3studios.finpanic`. Made from `sabensm/godot-ios-template`.
+Godot 4.7 iOS game (Mobile renderer, portrait). Bundle id `com.slip3studios.chompchase`. Made from `sabensm/godot-ios-template`.
 
 - Build: `./build.sh device | sim | xcode | archive`
 - Checks: `tools/smoke_test.sh`

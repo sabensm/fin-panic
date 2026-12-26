@@ -99,6 +99,10 @@ case $MODE in
     xcrun simctl launch "$UDID" $BUNDLE ;;
   archive)
     grep -q '^const REVIEW_DEMO := false$' scripts/game_services.gd || { echo "FAIL: GameServices.REVIEW_DEMO is on"; exit 1; }
+    # Real ads and purchases only: no empty keys or units, and not Google's sample AdMob app.
+    if grep -qE '^const REVENUECAT_KEY := ""|"unit": ""' scripts/game_services.gd || grep -q 'GADApplicationIdentifier="ca-app-pub-3940256099942544' export_presets.cfg; then
+      echo "FAIL: fill in the RevenueCat key and ad units (scripts/game_services.gd) and the AdMob app id (export_presets.cfg)"; exit 1
+    fi
     BUILD_NUM=$(date +%Y%m%d%H%M)
     sed -i '' "s/^application\/version=.*/application\/version=\"$BUILD_NUM\"/" export_presets.cfg
     # Keep config/version = the App Store version (analytics app_version and anything keyed on it read this).

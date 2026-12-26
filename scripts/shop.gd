@@ -1,6 +1,6 @@
 class_name Shop
 extends RefCounted
-## What the wardrobe costs, in shells. Shells are only earned by swimming; there is no real-money price anywhere.
+## What the wardrobe costs, in shells. Shells are earned by swimming, or bought in packs (scripts/ui/shell_shop.gd); nothing here has a real-money price.
 ## A free item (Cosmetics.ITEMS "free") has no price; everything else must have one here.
 ## A run earns about 10 (casual) to 20 (decent) shells plus about 5 from goals. Beaches cost about what clothes do (Mike, 2026-12-23: "just
 ## introductions, they're not worth a ton in gameplay"): all ten come to about one swimmer's whole wardrobe.

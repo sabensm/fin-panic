@@ -23,6 +23,8 @@ static func save_defaults() -> Dictionary:
 		"outfit": {},  # slot -> item id worn; "" = nothing. His, plus "who" is swimming and the "beach"
 		"outfit_her": {},  # the same for the second swimmer
 		"shells": 0,  # to spend (scripts/shop.gd)
+		"starter_until": 0,  # when the starter offer ends (unix; 0 = not opened yet; scripts/deals.gd)
+		"starter_paid": 0,  # 1 = its shells have been given
 		"goals": {},  # the three on the go and how far each kind has got (scripts/goals.gd)
 	}
 
@@ -43,6 +45,8 @@ const SAVE_SYNC := {
 	"outfit_her": "newest",
 	"shells": "sum",
 	"goals": "newest",
+	"starter_until": "max",
+	"starter_paid": "max",
 }
 
 
@@ -62,8 +66,8 @@ static func settings_defaults() -> Dictionary:
 
 
 # --- Analytics (addons/slip3/analytics.gd) ---------------------------------------------------------------------
-## PostHog project key (phc_..., public, safe in client code) and host. Empty key = no analytics.
-const ANALYTICS_KEY := ""
+## PostHog project key (phc_..., public, safe in client code) and host: project "Chomp Chase" (847829, IPs discarded). Empty key = no analytics.
+const ANALYTICS_KEY := "phc_pgfmooY9PVvoR49RWKBsBVsLDTRK5D9AbX8zibgouvix"
 const ANALYTICS_HOST := "https://us.i.posthog.com"
 
 
@@ -73,15 +77,23 @@ static func analytics_props() -> Dictionary:
 
 
 # --- Store (addons/slip3/store.gd) -----------------------------------------------------------------------------
-## RevenueCat public SDK key (appl_...). Empty = no store (debug builds fake one so the UI can be built).
-const REVENUECAT_KEY := ""
-const PRODUCT_PREFIX := "com.slip3studios.finpanic."
+## RevenueCat public SDK key (appl_...), project "Chomp Chase" (proj121937b8, app app1b2fc27465). Empty = no store (debug builds fake one so the UI can be built).
+const REVENUECAT_KEY := "appl_TmINGLWOuxUrPAszqxdYkeIkyIL"
+const PRODUCT_PREFIX := "com.slip3studios.chompchase."
 ## Our id -> {name, kind: "once" (non-consumable) | "pack" (consumable), price (debug fake store only),
 ## no_ads: true if owning it removes interstitials, amount: what a pack holds (for grant_pack)}. End a product's line
 ## with `# i18n` so its name is translated on the store sheet.
 const PRODUCTS := {
-	# &"no_ads": {"name": "Remove Ads", "kind": "once", "price": "$2.99", "no_ads": true},  # i18n
-	# &"coins_small": {"name": "Pile of Coins", "kind": "pack", "price": "$0.99", "amount": 500},
+	# no_ads comes first: the kit's Settings sells the first product marked no_ads. What each does: scripts/deals.gd.
+	&"no_ads": {"name": "Remove Ads", "kind": "once", "price": "$2.99", "no_ads": true},  # i18n
+	&"shell_doubler": {"name": "Shell Doubler", "kind": "once", "price": "$2.99"},  # i18n
+	&"starter_pack": {"name": "New Swimmer Pack", "kind": "once", "price": "$1.99", "no_ads": true},  # i18n
+	# A run earns 25-60 shells with its goals; the whole wardrobe and every beach cost about 9,200.
+	&"shells_1": {"name": "Handful of Shells", "kind": "pack", "price": "$0.99", "amount": 250},  # i18n
+	&"shells_2": {"name": "Bucket of Shells", "kind": "pack", "price": "$1.99", "amount": 550},  # i18n
+	&"shells_3": {"name": "Beach Bag of Shells", "kind": "pack", "price": "$4.99", "amount": 1500},  # i18n
+	&"shells_4": {"name": "Boatload of Shells", "kind": "pack", "price": "$9.99", "amount": 3300},  # i18n
+	&"shells_5": {"name": "Treasure Chest of Shells", "kind": "pack", "price": "$19.99", "amount": 7500},  # i18n
 }
 ## RevenueCat entitlement that also means "no interstitials" (a bundle that includes Remove Ads).
 const NO_ADS_ENTITLEMENT := "no_ads"
@@ -89,7 +101,8 @@ const NO_ADS_ENTITLEMENT := "no_ads"
 
 ## A consumable was bought (once per App Store transaction): give the player what it holds. The kit saves after.
 static func grant_pack(id: StringName, amount: int) -> void:
-	push_warning("GameServices.grant_pack: nothing grants %s (%d)" % [id, amount])
+	Save.add("shells", amount)
+	Analytics.track(&"shells_bought", {"product": String(id), "amount": amount})
 
 
 # --- Ads (addons/slip3/ads.gd) ---------------------------------------------------------------------------------
@@ -97,11 +110,11 @@ static func grant_pack(id: StringName, amount: int) -> void:
 ## Debug builds always load Google's test units. The AdMob app id goes in export_presets.cfg
 ## (plugins_plist/GADApplicationIdentifier) with plugins/Slip3Ads=true.
 const AD_UNITS := {
-	&"bonus": {"kind": "rewarded", "unit": "", "daily": 0},
-	&"break": {"kind": "interstitial", "unit": "", "daily": 0},
+	&"double_shells": {"kind": "rewarded", "unit": "ca-app-pub-8021562128267909/2629010522", "daily": 0},
+	&"between_swims": {"kind": "interstitial", "unit": "ca-app-pub-8021562128267909/1232168374", "daily": 0},
 }
 ## Interstitial pacing: none in the first FREE breaks, then at most every EVERY-th break, GAP seconds apart.
-const INTER_FREE_BREAKS := 5
+const INTER_FREE_BREAKS := 10  # Mike, 2026-12-22: none in a player's first 10 runs ever
 const INTER_EVERY := 3
 const INTER_GAP_SEC := 120
 ## true only for `./build.sh device-review` (the App Review screen recording): a release build that loads
@@ -119,8 +132,8 @@ const REVIEW_FROM_DAY := 1
 # --- Screens (addons/slip3/ui/) --------------------------------------------------------------------------------
 ## Links in Settings and on the store sheet. Empty = the row is left out. Apple needs a privacy policy URL in App
 ## Store Connect anyway; the same page goes here.
-const PRIVACY_URL := ""
-const SUPPORT_URL := ""
+const PRIVACY_URL := "https://slip3studios.com/chomp-chase/privacy/"
+const SUPPORT_URL := "https://slip3studios.com/contact/"
 ## Apple's standard licence is fine for most games; only fill this in if the game has its own terms.
 const TERMS_URL := ""
 ## Colour overrides for the screen kit, by name: ink, paper, accent, good, muted, shade, white

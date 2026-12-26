@@ -25,7 +25,7 @@ func _row(g: Dictionary) -> Control:
 	var words := Slip3Ui.label(Goals.text(g), 27, GOOD if g.done else INK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	top.add_child(words)
-	top.add_child(Slip3Ui.label("%d" % int(g.pay), 28, GOOD if g.done else INK))
+	top.add_child(Slip3Ui.label("%d" % (int(g.pay) * Deals.mult()), 28, GOOD if g.done else INK))
 	top.add_child(ShellIcon.new(40.0))
 	v.add_child(top)
 	var under := Slip3Ui.hbox(12)

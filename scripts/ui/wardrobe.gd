@@ -1,11 +1,13 @@
 class_name Wardrobe
 extends Control
 ## The shop and dressing room in one: the swimmer on the beach above, one row of things to wear below, swiped sideways. A tap
-## tries it on (nothing is spent); the big button buys it, wears it or takes it off. Shells only.
-## Two rooms, top left: the swimmer (who, body type, clothes) and the beaches.
-## Room kept for later (Mike, 2026-12-22): Seas as a third button top left, a "+" for shell packs right of the wallet.
+## tries it on (nothing is spent); the big button buys it, wears it or takes it off.
+## Two rooms, top left: the swimmer (who, body type, clothes) and the beaches. The "+" by the
+## wallet and the "still need" button open the shell shop (ShellShop).
+## Room kept for later (Mike, 2026-12-22): Seas as a third button top left.
 
 signal closed
+signal shells_pressed  ## they want more shells
 signal try_on(outfit: Dictionary, slot: StringName)
 
 const INK := UiBits.INK
@@ -33,6 +35,8 @@ var _act_words: Label
 var _act_shell: ShellIcon
 var _act_price: Label
 var _back: Button
+var _plus: Button
+var _short := false  ## the big button leads to the shell shop
 
 
 func _init() -> void:
@@ -126,6 +130,19 @@ func _ready() -> void:
 	_pill = make_pill()
 	_wallet = _pill.get_meta("label")
 	add_child(_pill)
+	_plus = Slip3Ui.button("", UiBits.GREEN, 28)
+	UiBits.paint(_plus, UiBits.GREEN, Color.WHITE, 32, 8)
+	_plus.custom_minimum_size = Vector2(88, 88)
+	_plus.size = Vector2(88, 88)
+	_plus.draw.connect(func() -> void:
+		var c := _plus.size * 0.5 + Vector2(0, -4)
+		for d: Vector2 in [Vector2(18, 0), Vector2(0, 18)]:
+			_plus.draw_line(c - d, c + d, Color.WHITE, 11.0, true))
+	_plus.pressed.connect(func() -> void: shells_pressed.emit())
+	add_child(_plus)
+	Store.changed.connect(func() -> void:
+		if visible:
+			_refresh())
 	resized.connect(_layout)
 	_pill.resized.connect(_layout)
 	_panel.resized.connect(_layout)
@@ -193,7 +210,10 @@ func _layout() -> void:
 	_panel.size = Vector2(wide, h)
 	_panel.position = Vector2((size.x - wide) * 0.5, size.y - h)
 	_rooms_box.position = Vector2(22.0, maxf(i.y, 18.0) + 10.0)
-	_pill.position = Vector2(size.x - _pill.size.x - 22.0, maxf(i.y, 18.0) + 10.0)
+	var top := maxf(i.y, 18.0) + 10.0
+	_plus.position = Vector2(size.x - _plus.size.x - 22.0, top)
+	var right := _plus.position.x - 10.0 if _plus.visible else size.x - 22.0
+	_pill.position = Vector2(right - _pill.size.x, top + (_plus.size.y - _pill.size.y) * 0.5)
 
 
 func open() -> void:
@@ -241,6 +261,9 @@ func _try(id: StringName) -> void:
 
 func _refresh() -> void:
 	_wallet.text = Slip3Ui.fmt_int(Shop.wallet())
+	_plus.visible = Deals.open()
+	_short = false
+	UiBits.paint(_act, UiBits.GREEN)
 	var outfit := Cosmetics.outfit()
 	var who: StringName = outfit[&"who"]
 	for s: StringName in _tabs:  # each tab wears what they wear
@@ -287,7 +310,9 @@ func _refresh() -> void:
 		_say_act(tr("BUY"), Slip3Ui.fmt_int(price))
 	else:
 		_say_act(tr("STILL NEED"), Slip3Ui.fmt_int(Shop.price(_pick) - Shop.wallet()))
-		_act.disabled = true
+		_short = Deals.open()
+		_act.disabled = not _short
+		UiBits.paint(_act, UiBits.NAVY)
 
 
 func _say_act(words: String, shells := "") -> void:
@@ -361,6 +386,9 @@ static func _pic_of(id: StringName, outfit: Dictionary) -> Texture2D:
 
 
 func _do() -> void:
+	if _short:
+		shells_pressed.emit()
+		return
 	if _pick == &"":
 		Cosmetics.take_off(_slot)
 		Feel.play(&"wear")
@@ -370,6 +398,7 @@ func _do() -> void:
 	elif Shop.buy(_pick):
 		Feel.play(&"buy")
 		Haptics.notify("success")
+		Analytics.track(&"item_bought", {"item": String(_pick), "slot": String(_slot), "price": Shop.price(_pick)})
 	Save.flush()
 	_try(_pick)
 
